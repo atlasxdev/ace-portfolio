@@ -154,7 +154,6 @@ export class Drive implements Town {
   // things you can play with, kept here so they're right from the first frame
   private mark = 0;
   private stage = -1;
-  private readonly bag = new Set<string>();
   private readonly car = { on: 0, t: 0, back: false, x: 0 };
 
   private readonly calm = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
@@ -366,7 +365,7 @@ export class Drive implements Town {
     const { world } = this;
     if (!world) return;
     world.things.tarp.o.visible = !tall;
-    world.lay(tall, this.bag);
+    world.lay(tall);
     for (const pin of this.pins) {
       const { el } = pin;
       const tarp = el.dataset.pin === "tarp";
@@ -619,11 +618,8 @@ export class Drive implements Town {
     this.wake();
   };
 
-  setGood = (n: number, inside: boolean) => {
-    const id = `good${n}`;
-    if (inside) this.bag.add(id);
-    else this.bag.delete(id);
-    this.world?.send(id, inside, this.state.tall, this.calm?.matches ?? false);
+  run = (n: number) => {
+    if (!this.calm?.matches) this.world?.run(`good${n}`);
     this.wake();
   };
 
@@ -856,7 +852,7 @@ export class Drive implements Town {
     }
     for (const { el, at } of this.spots) {
       if (this.sections[at].hasAttribute("data-off")) continue;
-      if (this.state.tall && el.closest(".goods")) {
+      if (this.state.tall && el.closest(".machines")) {
         // no room for tags on a phone: there they're a list of buttons
         el.style.transform = "";
         continue;

@@ -11,7 +11,7 @@ import {
   TextureLoader,
   Vector3,
 } from "three";
-import { Build, type Maker, type Pic, type Pin, type Vec3 } from "./kit";
+import { aside, Build, type Maker, type Pic, type Pin, type Vec3 } from "./kit";
 import { roadZ } from "./land";
 import type { Light } from "./light";
 import type { Thing } from "./motion";
@@ -28,9 +28,8 @@ const lotFor = (id: string): Maker => LOTS[id] ?? TOWN1.lot;
 
 /** Where a part goes, for a stop at (x, z). */
 function placeOf(part: Part, x: number, z: number) {
-  return (tall: boolean, inBag: boolean): Vec3 => {
-    const spots = (inBag && part.bag) || part.at;
-    const at = (tall && spots.tall) || spots.wide;
+  return (tall: boolean): Vec3 => {
+    const at = (tall && part.at.tall) || part.at.wide;
     return [x + at[0], at[1], z + at[2]];
   };
 }
@@ -112,8 +111,16 @@ export function makeLots(scene: Scene, paint: Material, glass: Material, onload:
         m.rotation.y = part.turn ?? 0;
       }
       const place = placeOf(part, x, z);
-      const thing = stand(part.id, made, ...place(false, false));
+      const thing = stand(part.id, made, ...place(false));
       thing.place = place;
+      thing.moving = part.moving?.map(({ make, at }) => {
+        const piece = new Build();
+        aside(() => make(piece, piece));
+        const o = piece.mesh(paint);
+        o.scale.setScalar(part.scale);
+        thing.o.add(o);
+        return { o, at: (u) => at(u).map((v, i) => (i < 3 ? v! * part.scale : v!)) as ReturnType<typeof at> };
+      });
       if (part.off) thing.o.visible = false;
     }
   };

@@ -174,8 +174,7 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
 
   /** The spot `up` from a thing and `out` towards you. */
   const spotAt = (id: string, up: number, out: number, w: number, h: number) => {
-    const { spot, home } = things[id];
-    const [x, y, z] = spot ?? home;
+    const [x, y, z] = things[id].home;
     return toScreen(point.set(x, y + up, z + out), w, h);
   };
 
@@ -301,7 +300,7 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
     pickAt,
     poke,
     jump: motion.jump,
-    send: motion.send,
+    run: motion.run,
     lay: motion.lay,
     stage: motion.stage,
     /** Something is still moving, so there's another frame to draw. */

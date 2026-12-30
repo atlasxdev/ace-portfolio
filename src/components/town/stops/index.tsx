@@ -3,7 +3,7 @@
 import { About, Certificates, Blackboard, Hero, Plaques, Roadmap } from "@/components/town/stops/story";
 import { BlogGate, Newspaper, type PostCard } from "@/components/town/stops/blog";
 import { Signpost } from "@/components/town/stops/contact";
-import { ApproachList, Cinema, Goods, Jobs, Store } from "@/components/town/stops/work";
+import { ApproachList, Cinema, Workshop, Jobs, Store } from "@/components/town/stops/work";
 import { HERO } from "@/town/road";
 
 /** What stands at each stop, by its id in src/town/road.ts. */
@@ -24,7 +24,7 @@ export function StopAt({ id, posts }: { id: string; posts: PostCard[] }) {
     case "store":
       return <Store />;
     case "talyer":
-      return <Goods />;
+      return <Workshop />;
     case "line":
       return <Certificates />;
     case "campus":

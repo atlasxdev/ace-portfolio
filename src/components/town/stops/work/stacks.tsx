@@ -13,19 +13,22 @@ import {
   Webhook,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 
-import { useTap, useTown } from "@/components/town/context";
+import { useParked, useTap, useTown, useTownState } from "@/components/town/context";
 import { Stop, Title } from "@/components/town/stop";
 import { COMPACT } from "@/components/town/stops/work/compact";
 import { Spot } from "@/components/town/stops/work/spot";
-import { Mark } from "@/components/town/tools";
+import { Mark, Tools } from "@/components/town/tools";
 import { Button } from "@/components/ui/button";
 import { SHELVES, usedIn, WIDE } from "@/data/shelves";
-import { CAPABILITIES, type Tech } from "@/data/stacks";
+import { SERVICES } from "@/data/services";
+import type { Tech } from "@/data/stacks";
 import { writeToAce } from "@/lib/mail";
 import { cn } from "@/lib/utils";
 import { projectHref } from "@/town/road";
+
+const never = () => () => {};
 
 /** The ones that aren't a product, so they've no logo. */
 const ICONS: Record<string, LucideIcon> = {
@@ -148,56 +151,84 @@ function Uses({ tool }: { tool: Tech }) {
   );
 }
 
-const GOODS = CAPABILITIES.flat();
-
-/** What I do, laid out on a mat: what you put in the bayong goes into a message to me. */
-export function Goods() {
+/**
+ * What I do, as a workshop: a machine for each service that runs when you tap
+ * it, and a job sheet with what you get, where I've done it and what with.
+ */
+export function Workshop() {
   const town = useTown();
-  /** In the order they went in, which is the order the message lists them. */
-  const [picked, setPicked] = useState<number[]>([]);
-  const count = picked.length;
+  const plain = useTownState((s) => s.plain);
+  const parked = useParked("talyer");
+  const [on, setOn] = useState(0);
+  // Without scripts or 3D there are no machines to tap, so every sheet is laid out to read.
+  const scripts = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
 
-  const pick = (n: number) => {
-    const inside = !picked.includes(n);
-    setPicked(inside ? [...picked, n] : picked.filter((p) => p !== n));
-    town.setGood(n, inside);
-    // The bayong feels it land.
-    if (inside) setTimeout(() => town.hop("bayong", 0.5), 400);
+  const start = (n: number) => {
+    setOn(n);
+    town.run(n);
   };
   useTap((id) => {
-    const good = /^good(\d)$/.exec(id);
-    if (!good) return false;
-    pick(Number(good[1]));
+    const tapped = /^good(\d)$/.exec(id);
+    if (!tapped) return false;
+    start(Number(tapped[1]));
     return true;
   });
-  const ask = () => {
-    writeToAce(`Hi Ace, I need help with:\n${picked.map((n) => `- ${GOODS[n]}`).join("\n")}\n`);
-  };
+  // The one on the sheet is running as you pull up, so it's plain that they do.
+  const arrive = useEffectEvent(() => town.run(on));
+  useEffect(() => {
+    if (parked) arrive();
+  }, [parked]);
 
   return (
     <Stop id="talyer" still>
-      <ul className="goods">
-        {GOODS.map((name, i) => (
-          <Spot key={name} id={`good${i}`} out={1.9}>
-            <button type="button" aria-pressed={picked.includes(i)} onClick={() => pick(i)}>
+      <ul className="machines">
+        {SERVICES.map(({ name }, i) => (
+          <Spot key={name} id={`good${i}`} out={3.4}>
+            <button type="button" aria-pressed={i === on} onClick={() => start(i)}>
               {/* Hyphens that don't break, so "End-to-end" stays on one line. */}
-              {name.replace(/-to-/g, "‑to‑")}
+              {name.replace(/-to-/g, "\u2011to\u2011")}
             </button>
           </Spot>
         ))}
       </ul>
-      <div className="bagbar">
+      <div className="job">
         <Title of="talyer">What I do</Title>
-        <p role="status">
-          {count
-            ? `${count} in the bayong. Tap one again to put it back.`
-            : "Take what you need. It all goes in the bayong, then into a message to me."}
-        </p>
-        {count > 0 && (
-          <Button className={cn(COMPACT, "portrait:px-4")} onClick={ask}>
-            Ask me about {count === 1 ? "it" : count === 2 ? "both" : `these ${count}`}
-          </Button>
-        )}
+        {/* All of them stay on the page, hidden or not, so search engines read every one. */}
+        <div aria-live="polite" data-scrolls>
+          {SERVICES.map(({ name, line, projects, tools }, i) => (
+            <article key={name} hidden={scripts && !plain && i !== on}>
+              <div>
+                <h3>{name}</h3>
+                <p>{line}</p>
+                <Button
+                  className={cn(COMPACT, "mt-3")}
+                  onClick={() =>
+                    writeToAce(`Hi Ace, I need help with ${name.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}.`)
+                  }>
+                  Ask me about this
+                </Button>
+              </div>
+              <div>
+                <h4>Where I&rsquo;ve done it</h4>
+                <ul className="job-done">
+                  {projects.map((title) => (
+                    <li key={title}>
+                      <Link href={projectHref(title)} scroll={false}>
+                        {title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <h4>What with</h4>
+                <Tools names={tools} on={`job${i}`} />
+              </div>
+            </article>
+          ))}
+        </div>
       </div>
     </Stop>
   );

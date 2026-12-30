@@ -12,15 +12,15 @@ import {
 import { Build, clamp, mix, reseed, type Vec3 } from "./kit";
 import { C } from "./things";
 
-/** Something in the town that stands on its own, so it can hop, be sent somewhere or be swapped. */
+/** Something in the town that stands on its own, so it can hop, run or be swapped. */
 export type Thing = {
   o: Group;
   /** Where it stands, or will once it lands. */
   home: Vec3;
-  /** Where words about it go: its own place, even while it's in the bag. */
-  spot?: Vec3;
-  /** Where it goes on a wide or a tall screen, in the bag or out of it. Only the ones that can move have this. */
-  place?: (tall: boolean, inBag: boolean) => Vec3;
+  /** Where it goes on a wide or a tall screen, for the ones that differ. */
+  place?: (tall: boolean) => Vec3;
+  /** The pieces of a machine that move when it runs, and where each is u (0 to 1) of the way through. */
+  moving?: { o: Mesh; at: (u: number) => [x: number, y: number, z: number, tip?: number] }[];
 };
 
 /** A hop is a move that ends where it began; the landing squashes, the way Ag's does. */
@@ -41,6 +41,8 @@ function makeFish(paint: Material) {
 /** How long the house takes to come up, and the dust to settle. */
 const RISE = 340;
 const DUST = 560;
+/** How long a machine runs for. */
+const RUN = 2600;
 
 function makeDust(paint: Material) {
   const b = new Build();
@@ -78,22 +80,29 @@ export function makeMotion(scene: Scene, paint: Material, things: Record<string,
   };
 
   /** Puts everything where it goes on this screen. Wide and tall ones lay the same things out differently. */
-  const lay = (tall: boolean, bag: ReadonlySet<string> = new Set()) => {
+  const lay = (tall: boolean) => {
     for (const [id, t] of Object.entries(things)) {
       if (!t.place) continue;
-      t.home = t.place(tall, bag.has(id));
-      t.spot = t.place(tall, false);
+      t.home = t.place(tall);
       if (!moves.has(id)) t.o.position.set(...t.home);
     }
   };
 
-  /** Sends a thing to the bag, or back out. `quiet` puts it there without the jump. */
-  const send = (id: string, inBag: boolean, tall: boolean, quiet = false) => {
-    const t = things[id];
-    if (!t?.place) return;
-    t.home = t.place(tall, inBag);
-    if (quiet) t.o.position.set(...t.home);
-    else move(id, 5.4, 460);
+  const runs = new Map<string, number>();
+  /** Starts a machine, or starts it over. */
+  const run = (id: string) => {
+    if (things[id]?.moving) runs.set(id, performance.now());
+  };
+  const drawRuns = (now: number) => {
+    for (const [id, t0] of runs) {
+      const u = (now - t0) / RUN;
+      for (const { o, at } of things[id].moving!) {
+        const [x, y, z, tip = 0] = u < 1 ? at(Math.max(0, u)) : [0, 0, 0];
+        o.position.set(x, y, z);
+        o.rotation.z = tip;
+      }
+      if (u >= 1) runs.delete(id);
+    }
   };
 
   const puffs = makeDust(paint);
@@ -196,15 +205,16 @@ export function makeMotion(scene: Scene, paint: Material, things: Record<string,
   return {
     jump,
     lay,
-    send,
+    run,
     stage,
     splash,
     tick(now: number) {
       drawMoves(now);
+      drawRuns(now);
       drawRise(now);
       drawSplash(now);
     },
     /** Something is still in the air. */
-    busy: () => moves.size > 0 || rising !== null || splashed !== null,
+    busy: () => moves.size > 0 || runs.size > 0 || rising !== null || splashed !== null,
   };
 }

@@ -12,14 +12,14 @@ export type Town = {
   go(id: string, now?: boolean): void;
   /** Drives one stop on or back. */
   step(by: 1 | -1): void;
-  /** Makes a thing in the town hop: a landmark, a good, the bayong. */
+  /** Makes a thing in the town hop: a landmark, a machine, the tindera. */
   hop(id: string, height?: number): void;
   /** Sends the jeepney to a landmark on the Experience map. */
   setMark(n: number): void;
   /** How far up the house is, 0 to 4. */
   setStage(n: number): void;
-  /** Puts a good in the bayong, or takes it out. */
-  setGood(n: number, inside: boolean): void;
+  /** Runs a machine in the workshop. */
+  run(n: number): void;
   /** Ag says something from the jeepney's roof, happily if you like. */
   say(line: string, opts?: { ms?: number; happy?: boolean }): void;
   /** The hour to light the town by, or null for the time in Calamba now. */

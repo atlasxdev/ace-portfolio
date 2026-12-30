@@ -68,9 +68,9 @@ const EYES = {
     { high: 13, look: 6.4, side: -8, pan: -5, fit: 60, jeep: 0 },
   ],
   talyer: [
-    { high: 44, look: 0, ahead: -4, pan: 2, fit: 65, tall: 33, sy: 0.02, jeep: -21 },
-    { high: 34, look: 0, ahead: 0, fit: 27, sy: 0.18, jeep: -24 },
-    { high: 46, look: 0, ahead: -4, pan: 2, fit: 78, sy: 0.05, jeep: -21 },
+    { high: 46, look: 0, ahead: -5, pan: 2, fit: 66, tall: 36, sy: 0.075, jeep: -21 },
+    { high: 54, look: 0, ahead: -3.4, fit: 29.5, sy: 0.2, jeep: -26 },
+    { high: 50, look: 0, ahead: -5, pan: 2, fit: 78, sy: 0.075, jeep: -21 },
   ],
   lot: [
     { high: 14, look: 10.4, pan: -2.6, fit: 64, tall: 31, jeep: -27 },

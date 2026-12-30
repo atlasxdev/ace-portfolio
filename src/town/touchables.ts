@@ -1,5 +1,5 @@
-// The places you play with: the roadmap, the list and its house, the bayong, and the tarpaulin in the plaza.
-// A `part` is something that stands on its own, so it can hop, be picked up or be swapped.
+// The places you play with: the roadmap, the list and its house, and the tarpaulin in the plaza.
+// A `part` is something that stands on its own, so it can hop or be swapped.
 import * as THREE from "three";
 import { aside, rr, pick, noise, clamp, type Build, type Maker, type Vec3 } from "./kit";
 import { cinema } from "./cinema";
@@ -7,6 +7,7 @@ import { MILESTONES } from "./road";
 import { housePlan, plot } from "./places";
 import { signpost } from "./signpost";
 import { store, tindera, WINDOW } from "./store";
+import { floor, MACHINE_AT, MACHINES, type Moving, shed } from "./workshop";
 import { C, person, bush } from "./things";
 
 /** Where a part stands from its stop, on a wide screen and on a tall one. No `tall` means the same place on both. */
@@ -24,8 +25,8 @@ export type Part = {
   /** Drawn in light rather than paint: as bright at night as by day, and without a shadow. */
   chalk?: boolean;
   at: Spot;
-  /** Where it goes when it's in the bag. */
-  bag?: Spot;
+  /** The pieces of it that move when it runs. */
+  moving?: Moving[];
 };
 
 const PAVE = "#dcd3c0";
@@ -228,168 +229,6 @@ function mailbox(b: Build) {
   b.at(6.8, 0.2, -1.8, 0, () => bush(b, 1.3));
 }
 
-// ── What I do: a bayong, and the goods on a banig ──────────────────────────
-const strip = ["#e6c582", "#d9ae62", "#e6c582", "#c62d1f", "#e6c582", "#d9ae62", "#1f7a45", "#e6c582", "#d9ae62"];
-function bayong(b: Build) {
-  const W = 11;
-  const D = 6.4;
-  const H = 8.6;
-  const n = 11;
-  const r = 8;
-  const tap = (y: number) => 0.84 + 0.16 * (y / H);
-  const face = (w: number, off: number, turn: number) =>
-    b.at(0, 0, 0, turn, () => {
-      for (let i = 0; i < n; i++)
-        for (let j = 0; j < r; j++) {
-          const cw = w / n;
-          const ch = H / r;
-          const up = (i + j) % 2;
-          const k = tap(j * ch);
-          const k2 = tap((j + 1) * ch);
-          const z = off * k + (up ? 0.16 : 0);
-          const z2 = off * k2 + (up ? 0.16 : 0);
-          const x0 = -w / 2 + i * cw;
-          const x1 = x0 + cw;
-          b.quad(
-            [x0 * k, j * ch, z],
-            [x1 * k, j * ch, z],
-            [x1 * k2, (j + 1) * ch, z2],
-            [x0 * k2, (j + 1) * ch, z2],
-            up ? strip[i % 9] : strip[(j * 2 + 3) % 9],
-            0.05,
-          );
-        }
-    });
-  face(W, D / 2, 0);
-  face(W, D / 2, Math.PI);
-  face(D, W / 2, Math.PI / 2);
-  face(D, W / 2, -Math.PI / 2);
-  b.box(W * 0.86, 0.2, D * 0.86, "#8a6533", 0, H - 2.2, 0);
-  for (const s of [-1, 1]) {
-    b.box(W + 0.5, 0.6, 0.5, "#b98a43", 0, H - 0.3, (s * D) / 2);
-    b.box(0.5, 0.6, D + 0.5, "#b98a43", (s * W) / 2, H - 0.3, 0);
-    let p: Vec3 | null = null;
-    for (let i = 0; i <= 10; i++) {
-      const a = (Math.PI * i) / 10;
-      const q: Vec3 = [Math.cos(a) * 2.9, H + 0.1 + Math.sin(a) * 4.4, s * (D / 2 + 0.1 + Math.sin(a) * 0.4)];
-      if (p) b.bar(p, q, 0.5, "#c62d1f");
-      p = q;
-    }
-  }
-  // spring onions and pechay, so it never looks empty
-  for (let i = 0; i < 7; i++)
-    b.bar([-3.8 + i * 0.3, H - 2, -1.4], [-5 + i * 0.5, H + rr(3, 4.6), -1.8], 0.3, pick(["#4c9a3c", "#6db546"]));
-  for (let i = 0; i < 4; i++)
-    b.ball(
-      1.1,
-      pick(["#5fae45", "#86c952"]),
-      2.6 + (i % 2) * 1.3,
-      H + 0.2 + (i > 1 ? 0.7 : 0),
-      -1.4 + (i % 3) * 0.4,
-      [1, 0.8, 1],
-    );
-}
-const GOODS: Maker[] = [
-  (b) => {
-    for (let i = 0; i < 5; i++) {
-      const a = -0.5 + i * 0.25;
-      b.bar([Math.sin(a) * 0.4, 2.2, 0], [Math.sin(a) * 2.2, 1.1, 0.5], 0.62, "#ffce3a");
-      b.bar([Math.sin(a) * 2.2, 1.1, 0.5], [Math.sin(a) * 2.6, 0.35, 1], 0.5, "#f7bb1c");
-    }
-    b.box(0.6, 0.7, 0.6, "#7a5b2a", 0, 2.1, 0);
-  }, // saging
-  (b) => {
-    b.ball(1.35, "#e0862a", 0, 1.35, 0, [0.95, 1.15, 0.95], 1);
-    for (let i = 0; i < 7; i++) {
-      const a = (i / 7) * Math.PI * 2;
-      b.geo(new THREE.ConeGeometry(0.26, 1.7, 4), "#4c9a3c", {
-        p: [Math.sin(a) * 0.4, 3.3, Math.cos(a) * 0.4],
-        r: [Math.cos(a) * 0.4, 0, -Math.sin(a) * 0.4],
-      });
-    }
-  }, // pinya
-  (b) => {
-    b.ball(1.5, "#6fb243", 0, 1.35, 0, [1, 0.95, 1], 1);
-    b.geo(new THREE.CylinderGeometry(0.75, 0.95, 0.3, 8), "#fff8e8", { p: [0, 2.75, 0] });
-    b.bar([0.2, 2.8, 0], [0.8, 4.1, 0.2], 0.16, C.red);
-  }, // buko
-  (b) => {
-    b.geo(new THREE.CapsuleGeometry(0.75, 1.9, 2, 7), "#6a3a8f", { p: [0, 0.8, 0.1], r: [0, 0.3, Math.PI / 2 - 0.12] });
-    b.geo(new THREE.ConeGeometry(0.75, 0.8, 6), "#4c9a3c", { p: [1.9, 1.05, -0.4], r: [0, 0.3, -Math.PI / 2] });
-  }, // talong
-  (b) => {
-    for (const [x, z, c] of [
-      [-0.9, 0.2, "#ffb52e"],
-      [0.9, 0, "#ff9d2e"],
-      [0, 0.4, "#ffc94a"],
-    ] as const)
-      b.ball(0.98, c, x, z > 0.3 ? 2.1 : 0.85, 0, [1.05, 0.86, 0.8], 1);
-    b.geo(new THREE.ConeGeometry(0.3, 1.1, 4), "#4c9a3c", { p: [0.4, 3.1, 0], r: [0, 0, -0.9] });
-  }, // mangga
-  (b) => {
-    b.geo(new THREE.CylinderGeometry(0.62, 0.8, 2.5, 7), "#ffd34d", { p: [0.1, 1.5, 0], r: [0, 0, -0.35] }, 0.12);
-    for (const s of [-1, 1])
-      b.quad(
-        [s * 0.9 - 0.5, 0.1, 0.2],
-        [s * 0.9 + 0.3, 0.1, 0.3],
-        [s * 1.25 + 0.6, 1.9, 0],
-        [s * 1.05 + 0.2, 2.1, 0],
-        "#86c952",
-      );
-  }, // mais
-  (b) => {
-    b.geo(new THREE.CylinderGeometry(1.25, 0.8, 3.2, 6), "#7fb7cf", {
-      p: [0, 0.8, 0],
-      r: [0, 0, Math.PI / 2],
-      s: [0.75, 1, 0.5],
-    });
-    b.tri([-1.6, 0.8, 0], [-2.7, 1.8, 0], [-2.7, -0.1, 0], "#5d97b0");
-    b.geo(new THREE.ConeGeometry(0.94, 1.3, 6), "#a9d3e2", {
-      p: [2.2, 0.8, 0],
-      r: [0, 0, -Math.PI / 2],
-      s: [1, 1, 0.62],
-    });
-    b.ball(0.16, INK, 2, 1.05, 0.55);
-    b.tri([-0.4, 1.6, 0], [0.8, 1.6, 0], [0, 2.4, 0], "#5d97b0");
-  }, // bangus
-  (b) => {
-    for (let i = 0; i < 5; i++) {
-      b.bar(
-        [-1.5 + i * 0.7, 0.35 + (i % 2) * 0.3, 0.5],
-        [-0.6 + i * 0.55, 1.6 + (i % 3) * 0.3, -0.1],
-        0.44,
-        i % 3 ? "#d23a2a" : "#e5573f",
-      );
-      b.bar(
-        [-0.6 + i * 0.55, 1.6 + (i % 3) * 0.3, -0.1],
-        [-0.45 + i * 0.55, 2.1 + (i % 3) * 0.3, -0.15],
-        0.16,
-        "#4c9a3c",
-      );
-    }
-  }, // sili
-  (b) => {
-    b.box(3.4, 0.35, 2.4, WOOD, 0, 0, 0);
-    for (const [x, z, y] of [
-      [-0.95, 0.45, 0],
-      [0.35, 0.5, 0],
-      [-0.3, -0.5, 0],
-      [1.05, -0.4, 0],
-      [0, 0, 0.75],
-    ])
-      b.ball(0.78, "#d99a4e", x, 0.75 + y, z, [1, 0.72, 0.9], 1, 0.06);
-  }, // pandesal
-];
-/** Laid out on the banig: two rows on a wide screen, three to a row on a tall one. */
-const GOOD_AT: Spot[] = GOODS.map((_, i) => ({
-  wide: i < 5 ? [-10 + i * 9.7, 0.35, -14.4] : [-5.6 + (i - 5) * 10, 0.35, 2.4],
-  tall: [((i % 3) - 1) * 7.4, 0.35, -3.4 + Math.floor(i / 3) * 5.6],
-}));
-const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-/** Where the bayong stands. */
-const BAG: Required<Spot> = { wide: [-23, 0.35, -8], tall: [0, 0.35, -12.6] };
-const inBag = (i: number): Vec3 => [-3.4 + (i % 5) * 1.7, 6.9 + (i > 4 ? 0.9 : 0), i > 4 ? 1.1 : 0.1];
-
 /** Where the house on the list goes up. */
 const HOUSE: Spot = { wide: [17, 0, 0] };
 
@@ -417,16 +256,20 @@ export const parts = (LOTS: Record<string, Maker>): Record<string, Part[]> => ({
     { id: "stage-plan", make: (b) => aside(() => housePlan(b)), scale: 1.15, at: HOUSE, chalk: true },
   ],
   talyer: [
-    { id: "bayong", make: bayong, scale: 1.12, turn: 0.16, at: BAG },
-    ...GOODS.map((make, i) => ({
+    {
+      id: "shed",
+      make: (b) => aside(() => shed(b)),
+      scale: 1.05,
+      turn: 0.16,
+      // a phone has room for the machines and no more
+      at: { wide: [-25, 0.3, -9.4], tall: [0, -80, 0] },
+    },
+    ...MACHINES.map(({ base, moving }, i) => ({
       id: "good" + i,
-      make,
+      make: ((b, g) => aside(() => base(b, g))) as Maker,
+      moving,
       scale: 1.6,
-      at: GOOD_AT[i],
-      bag: {
-        wide: add(inBag(i), BAG.wide),
-        tall: add(inBag(i), BAG.tall),
-      },
+      at: MACHINE_AT[i],
     })),
   ],
 });
@@ -445,21 +288,7 @@ export const TOWN3: Record<string, Maker> = {
     ])
       b.at(x, 0, z, 0, () => bush(b, 1.1));
   },
-  talyer(b) {
-    b.box(68, 0.3, 32, PAVE, 3, 0, -7);
-    // the banig
-    const cols = ["#e8c987", "#dcb469", "#d8584a", "#e8c987", "#3f9a68", "#dcb469", "#e8c987", "#4a78cf"];
-    for (let i = 0; i < 49; i++)
-      for (let j = 0; j < 28; j++)
-        b.quad(
-          [-15 + i, 0.34, 8.6 - j],
-          [-14 + i, 0.34, 8.6 - j],
-          [-14 + i, 0.34, 7.6 - j],
-          [-15 + i, 0.34, 7.6 - j],
-          i < 1 || i > 47 || j < 1 || j > 26 ? "#c62d1f" : (i + j) % 2 ? cols[(i * 3 + j) % 8] : "#efd8a2",
-          0.03,
-        );
-  },
+  talyer: (b) => aside(() => floor(b)),
 };
 /** The fiesta tarpaulin in the plaza, on two bamboo poles. */
 export function tarp(b: Build) {

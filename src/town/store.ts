@@ -78,7 +78,7 @@ const PACKED: Pack[] = [
 const KIND = [0, 2, 1, 3, 4, 5, 0, 4, 1];
 
 /** Corrugated iron between two edges, with some of it gone to rust. */
-function yero(b: Build, x0: number, x1: number, low: [y: number, z: number], high: [y: number, z: number]) {
+export function yero(b: Build, x0: number, x1: number, low: [y: number, z: number], high: [y: number, z: number]) {
   const n = Math.round((x1 - x0) / 0.62);
   const w = (x1 - x0) / n;
   for (let i = 0; i < n; i++) {

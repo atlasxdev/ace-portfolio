@@ -19,7 +19,7 @@ const TOUR: Record<string, Told> = {
   awards: { line: "Both of these came from work.", ask: "What did Ace win these for?", side: "down" },
   w0: { line: "This is how Ace works.", ask: "How does Ace start a project?", side: "down" },
   store: { line: "Tap a tool to see where Ace used it.", ask: "What’s Ace’s main stack?", side: "down" },
-  talyer: { line: "Need any of these done?", ask: "What can Ace help me with?", side: "down" },
+  talyer: { line: "Tap a machine and watch it work.", ask: "What can Ace help me with?", side: "down" },
   line: { line: "You can check every one of these.", ask: "Which certificates does Ace have?", side: "down" },
   campus: { line: "Where Ace studied.", ask: "What did Ace study?", side: "down" },
   roadmap: {
