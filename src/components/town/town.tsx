@@ -196,7 +196,7 @@ export function Town({ posts, children }: { posts: PostCard[]; children: React.R
             type="button"
             className="ag-bubble"
             onClick={() => openChat(tourOf(town.getState().near)?.ask)}>
-            <AgFace className="ag-bubble-face w-21 [@media(max-height:680px)]:w-14" />
+            <AgFace className="ag-bubble-face w-21 [@media(max-height:680px),(max-width:1180px)]:w-14" />
             <span className="ag-line" role="status" />
             <span className="ag-ask" />
           </button>

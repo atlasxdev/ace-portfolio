@@ -1,5 +1,5 @@
 import { DATA } from "@/data/resume";
-import { HERO, stopAt } from "./road";
+import { HERO } from "./road";
 
 /** Where Ag's card goes: over Ag, leaning on or back; under the jeepney; off either end of it; or under the arch. */
 export type Side = "up" | "back" | "down" | "under" | "ahead" | "behind" | "arch";
@@ -18,7 +18,7 @@ const TOUR: Record<string, Told> = {
   office: { line: "Ace’s jobs so far.", ask: "What does Ace do now?", side: "down" },
   awards: { line: "Both of these came from work.", ask: "What did Ace win these for?", side: "down" },
   w0: { line: "This is how Ace works.", ask: "How does Ace start a project?", side: "down" },
-  "arch-stacks": { line: "Every tool Ace builds with.", ask: "What’s Ace’s main stack?", side: "back" },
+  store: { line: "Tap a tool to see where Ace used it.", ask: "What’s Ace’s main stack?", side: "down" },
   talyer: { line: "Need any of these done?", ask: "What can Ace help me with?", side: "down" },
   line: { line: "You can check every one of these.", ask: "Which certificates does Ace have?", side: "down" },
   campus: { line: "Where Ace studied.", ask: "What did Ace study?", side: "down" },
@@ -31,10 +31,6 @@ const TOUR: Record<string, Told> = {
   news: { line: "Ace writes up what got built, and how.", ask: "Which post should I read first?", side: "down" },
   lot: { line: "Drop Ace a letter here.", ask: "Is Ace open to new work?", side: "down" },
 };
-const STALLS: Told = { line: "One stall for each kind of tool.", ask: "What is Ace strongest at?", side: "back" };
 
 /** Ag's part of the tour at a stop. */
-export function tourOf(id: string): Told | null {
-  if (TOUR[id]) return TOUR[id];
-  return stopAt(id)?.brgy?.id === "stacks" ? STALLS : null;
-}
+export const tourOf = (id: string): Told | null => TOUR[id] ?? null;

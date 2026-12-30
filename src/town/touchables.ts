@@ -6,6 +6,7 @@ import { cinema } from "./cinema";
 import { MILESTONES } from "./road";
 import { housePlan, plot } from "./places";
 import { signpost } from "./signpost";
+import { store, tindera, WINDOW } from "./store";
 import { C, person, bush } from "./things";
 
 /** Where a part stands from its stop, on a wide screen and on a tall one. No `tall` means the same place on both. */
@@ -400,6 +401,15 @@ export const parts = (LOTS: Record<string, Maker>): Record<string, Part[]> => ({
     scale: s,
     at: { wide: [x, mapY(x, z) - 0.05, z] },
   })),
+  store: [
+    {
+      id: "tindera",
+      make: (b) => aside(() => tindera(b)),
+      scale: 3,
+      turn: -0.25,
+      at: { wide: [WINDOW, 3.6, -2.2] },
+    },
+  ],
   lot: [{ id: "mailbox", make: mailbox, scale: 1.3, turn: -0.1, at: { wide: [21.5, 0, 0.4], tall: [18, 0, 0.4] } }],
   w0: [
     ...[0, 1, 2, 3, 4].map((i) => ({ id: "stage" + i, make: LOTS["w" + i], scale: 1.15, at: HOUSE, off: true })),
@@ -424,6 +434,7 @@ export const parts = (LOTS: Record<string, Maker>): Record<string, Part[]> => ({
 /** Lots that replace the old ones. */
 export const TOWN3: Record<string, Maker> = {
   cinema,
+  store,
   roadmap: map,
   office,
   lot: signpost,

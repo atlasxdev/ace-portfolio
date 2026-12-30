@@ -1,25 +1,150 @@
 "use client";
 
+import {
+  ArrowLeftRight,
+  Boxes,
+  Database,
+  Infinity as Loop,
+  KeyRound,
+  type LucideIcon,
+  ShoppingCart,
+  Store as Shop,
+  Terminal,
+  Webhook,
+} from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 import { useTap, useTown } from "@/components/town/context";
-import { Stop, Title, Words } from "@/components/town/stop";
+import { Stop, Title } from "@/components/town/stop";
 import { COMPACT } from "@/components/town/stops/work/compact";
 import { Spot } from "@/components/town/stops/work/spot";
+import { Mark } from "@/components/town/tools";
 import { Button } from "@/components/ui/button";
-import { CAPABILITIES, STACK_GROUPS } from "@/data/stacks";
+import { SHELVES, usedIn, WIDE } from "@/data/shelves";
+import { CAPABILITIES, type Tech } from "@/data/stacks";
 import { writeToAce } from "@/lib/mail";
 import { cn } from "@/lib/utils";
+import { projectHref } from "@/town/road";
 
-/** The way into Stacks. */
-export function StacksGate() {
+/** The ones that aren't a product, so they've no logo. */
+const ICONS: Record<string, LucideIcon> = {
+  SQL: Database,
+  Shell: Terminal,
+  "REST APIs": ArrowLeftRight,
+  Webhooks: Webhook,
+  Authentication: KeyRound,
+  "E-commerce configuration": ShoppingCart,
+  "Inventory management": Boxes,
+  "Storefront design": Shop,
+  "CI/CD": Loop,
+};
+
+/** Long words that may break in the middle on a small label. */
+const SOFT: Record<string, string> = {
+  Authentication: "Authenti\u00adcation",
+  "E-commerce configuration": "E\u2011commerce configu\u00adration",
+  "Inventory management": "Inventory manage\u00adment",
+};
+
+function Picture({ name }: { name: string }) {
+  const Icon = ICONS[name];
+  return Icon ? <Icon className="mark" aria-hidden /> : <Mark name={name} on="store" />;
+}
+
+/**
+ * Everything I build with, in the sari-sari store: every tool on a shelf with
+ * its kind. Taking one down says which projects it was used in.
+ */
+export function Store() {
+  const town = useTown();
+  const [taken, setTaken] = useState<Tech | null>(null);
+
+  const take = (tool: Tech) => {
+    setTaken(tool === taken ? null : tool);
+    if (tool !== taken) town.hop("tindera", 0.8);
+  };
+  useTap((id) => {
+    if (id !== "tindera") return false;
+    // she picks the next one for you
+    const all = SHELVES.flat().flatMap((bay) => bay.group.items);
+    take(all[(taken ? all.indexOf(taken) + 1 : 0) % all.length]);
+    return true;
+  });
+
   return (
-    <Stop id="arch-stacks">
-      <Words>
-        <Title of="arch-stacks">Everything I build with</Title>
-        <p>The full set, grouped by what it’s for. Each group has its own stall at the market.</p>
-      </Words>
+    <Stop id="store" still>
+      <div className="store" data-pin="store" data-em={WIDE * 2}>
+        <div className="store-name">
+          <Title of="store">Everything I build with</Title>
+          <p>Grouped by what it&rsquo;s for.</p>
+        </div>
+        <div className="shelves" data-scrolls>
+          {SHELVES.map((bays) => (
+            <div key={bays[0].group.group} className="shelf">
+              {bays.map(({ group: { group, items }, x, w, shade }) => (
+                <section
+                  key={group}
+                  style={
+                    {
+                      "--x": `${(x / WIDE) * 100}%`,
+                      "--w": `${(w / WIDE) * 100}%`,
+                      "--n": items.length,
+                      "--shade": shade,
+                    } as React.CSSProperties
+                  }>
+                  <h3>
+                    <span>{group}</span>
+                  </h3>
+                  <ul>
+                    {items.map((tool) => (
+                      <li key={tool.name}>
+                        <button type="button" aria-pressed={tool === taken} onClick={() => take(tool)}>
+                          <Picture name={tool.name} />
+                          <span>{SOFT[tool.name] ?? tool.name}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          ))}
+        </div>
+        <div className="slate" role="status">
+          {taken ? <Uses tool={taken} /> : <p>Tap a tool, and it says here where I used it.</p>}
+        </div>
+      </div>
     </Stop>
+  );
+}
+
+/** Where a tool was used, going by the projects' own pages. */
+function Uses({ tool }: { tool: Tech }) {
+  const { projects, here } = usedIn(tool);
+  return (
+    <>
+      <strong>{tool.name}</strong>
+      {projects.length > 0 || here ? (
+        <ul>
+          {projects.map((title) => (
+            <li key={title}>
+              <Link href={projectHref(title)} scroll={false}>
+                {title}
+              </Link>
+            </li>
+          ))}
+          {here && <li>This website</li>}
+        </ul>
+      ) : (
+        <p>
+          Not in one of the projects here.{" "}
+          <button type="button" onClick={() => writeToAce(`Hi Ace, what have you used ${tool.name} for?`)}>
+            Ask me about it
+          </button>
+        </p>
+      )}
+    </>
   );
 }
 
@@ -74,22 +199,6 @@ export function Goods() {
           </Button>
         )}
       </div>
-    </Stop>
-  );
-}
-
-/** Three stalls at the market, and every tool on them by name. */
-export function Stalls({ n }: { n: number }) {
-  return (
-    <Stop id={`m${n}`} className="stalls">
-      <Words>
-        {STACK_GROUPS.slice(n * 3, n * 3 + 3).map(({ group, items }) => (
-          <div key={group}>
-            <h3>{group}</h3>
-            <p>{items.map((tool) => tool.name).join(", ")}</p>
-          </div>
-        ))}
-      </Words>
     </Stop>
   );
 }

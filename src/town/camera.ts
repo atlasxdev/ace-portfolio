@@ -1,3 +1,4 @@
+import { WIDE } from "@/data/shelves";
 import { HERO, POSTERS_ACROSS, ROOM, stopAt, type Stop } from "./road";
 
 /** Where the camera stands for a stop. */
@@ -22,8 +23,8 @@ export type Eye = {
   tall?: number;
 };
 
-/** For wide screens, tall ones, and short wide ones when they differ. */
-type Eyes = [wide: Eye, tall: Eye, short?: Eye];
+/** For wide screens and tall ones, and for the short wide ones and the nearly square ones when those differ. */
+type Eyes = [wide: Eye, tall: Eye, short?: Eye, square?: Eye];
 
 const NOTE: Eyes = [
   { high: 13, look: 5, side: -7, sy: 0.15, jeep: -14 },
@@ -32,14 +33,13 @@ const NOTE: Eyes = [
 
 const EYES = {
   hero: [
-    { high: 15, look: 6.5, side: -5, sx: 0.02, jeep: -35.4 },
+    { high: 15, look: 6.5, side: -5, sx: 0.02, sy: 0.035, jeep: -35.4 },
     { high: 46, look: 2, side: -4, sx: 0.02, sy: -0.005, jeep: 9 },
   ],
   panel: [
     { high: 11.5, look: 6.4, side: -11, sx: -0.2, jeep: -13.5 },
     { high: 19, look: 4, side: -7, sx: 0.01, sy: 0.19 },
   ],
-  note: NOTE,
   arch: NOTE,
   home: [
     { high: 12.5, look: 8.4, side: -3, pan: -16.4, fit: 43, tall: 20, jeep: -25 },
@@ -50,6 +50,12 @@ const EYES = {
     { high: 14, look: 12.4, pan: -8, fit: POSTERS_ACROSS * 12.4 + 22, tall: 37, jeep: -ROOM.cinema[1] },
     { high: 22, look: 6, fit: 57, sy: 0.2, jeep: -14 },
     { high: 14, look: 13.4, pan: -8, fit: POSTERS_ACROSS * 12.4 + 22, tall: 33, jeep: -ROOM.cinema[1] },
+  ],
+  store: [
+    { high: 14, look: 14.4, pan: -4.5, fit: WIDE + 25, tall: 38, jeep: 9 - ROOM.store[1] },
+    { high: 22, look: 6, fit: WIDE + 9, sy: 0.2, jeep: -14 },
+    { high: 14, look: 12.4, pan: -4.5, fit: WIDE + 25, tall: 28.4, jeep: 9 - ROOM.store[1] },
+    { high: 14, look: 13.2, pan: -7.6, fit: WIDE + 16.8, jeep: 9 - ROOM.store[1] },
   ],
   roadmap: [
     { high: 42, look: 0, ahead: -14, pan: -10, fit: 78, tall: 36, sy: 0.085, jeep: -36 },
@@ -104,9 +110,9 @@ function eyesFor(stop: Stop | undefined): Eyes {
   return EYES.wide;
 }
 
-export const eyeFor = (id: string, screen: { tall: boolean; short: boolean }): Eye => {
-  const [wide, tall, short] = eyesFor(id === HERO ? undefined : stopAt(id));
-  return screen.tall ? tall : (screen.short && short) || wide;
+export const eyeFor = (id: string, screen: { tall: boolean; short: boolean; square: boolean }): Eye => {
+  const [wide, tall, short, square] = eyesFor(id === HERO ? undefined : stopAt(id));
+  return screen.tall ? tall : (screen.short && short) || (screen.square && square) || wide;
 };
 
 /** Where the road is closed. */

@@ -148,8 +148,8 @@ export function makeLots(scene: Scene, paint: Material, glass: Material, onload:
     const g = new Build();
     arch(b, g, q.label, q.color);
     const gate = stand(`gate-${q.id}`, meshes(b, g), q.arch, 0, roadZ(q.arch) - 7.6);
-    if (q.id === "projects") {
-      // The cinema fills a phone from side to side, so there the arch stands in front of it.
+    if (q.id === "projects" || q.id === "stacks") {
+      // The cinema and the store fill a phone from side to side, so there the arch stands in front of it.
       const { home } = gate;
       const { x, z } = STOPS.find((s) => s.id === q.stops[0])!;
       gate.place = (tall) => (tall ? [x - 17.5, 0, z + 5.4] : home);

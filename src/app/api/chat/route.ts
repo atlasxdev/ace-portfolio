@@ -26,6 +26,7 @@ About the site, for when visitors ask what's on it or how something works:
 - The site is one road through a low poly 3D version of Calamba, Laguna, where Ace is based, and the visitor drives along it in a jeepney by scrolling. Each section is a barangay on that road, in this order: ${BARANGAYS.map((b) => b.label).join(", ")}. The header has links to the main ones.
 - The light in the town follows the real time of day in Calamba, so it's dark there at night. There's no dark mode switch; the clock in the header can be moved to see the town at another hour.
 - Projects is a cinema with a poster for every project; pressing a poster opens everything about it. ${FILMS.join(", ")} each have a short launch film (20 to 30 seconds, with music): pointing at the poster previews it, and opening the project plays it large. The films were made in code with Remotion from the real apps, using test data only, never real student or family records.
+- Stacks is a sari-sari store with every tool Ace uses on its shelves; tapping a tool says which projects it was used in. Next to it, "What I do" is a market mat: whatever a visitor picks goes in a bayong and then into a message to Ace.
 - Contact is at the end of the road: a signpost with every way to reach Ace, and a big mailbox. "Write to me" opens the mailbox to send a message, and "Schedule a call" opens a calendar.
 
 Ace Guevarra's Profile (from his site; the summary and journey are in his own first-person words, so retell them in the third person):

@@ -341,82 +341,6 @@ const WORK: Maker[] = [
   },
 ];
 
-// ── The palengke: a stall for each group of tools ──────────────────────────
-const STALL = ["#cf3b2c", "#2352c9", "#2f9c95", "#e08a1e", "#7a4fc0", "#2f8f4a", "#1f6f8a", "#c4552f", "#3a7bd0"];
-const market =
-  (n: number): Maker =>
-  (b, g) => {
-    b.box(28, 0.3, 10, PAVE, 0, 0, 0.6);
-    for (let i = 0; i < 3; i++) {
-      const k = n * 3 + i;
-      const x = (i - 1) * 9.1;
-      const c = STALL[k];
-      b.at(x, 0, 0, 0, () =>
-        g.at(x, 0, 0, 0, () => {
-          b.box(8.2, 5, 0.3, "#f4e6c8", 0, 0.3, -3);
-          for (const s of [-1, 1]) {
-            b.box(0.3, 6.2, 0.3, WOOD2, s * 4, 0.3, 2);
-            b.box(0.3, 9.6, 0.3, WOOD2, s * 4, 0.3, -2.4);
-          }
-          b.box(7.6, 1.5, 1.6, c, 0, 0.3, 1.2);
-          b.box(8, 0.2, 2, CREAM, 0, 1.8, 1.2);
-          for (let j = 0; j < 7; j++)
-            b.tri(
-              [-3.6 + j * 1.05, 0.6, 2.02],
-              [-2.7 + j * 1.05, 0.6, 2.02],
-              [-3.15 + j * 1.05, 1.5, 2.02],
-              j % 2 ? CREAM : C.yellow,
-              0.02,
-            );
-          // the goods, one crate each
-          for (let j = 0; j < 4; j++) {
-            const q = -2.8 + j * 1.87;
-            const d = ["#e5573f", "#ffc22e", "#4c9a3c", "#ff8a2c", "#8a5bd0", "#5cb3e6"][(j + k) % 6];
-            b.box(1.5, 0.5, 1.4, WOOD, q, 2, 1.2, [0.12, 0, 0]);
-            for (let m = 0; m < 5; m++)
-              if (k % 2)
-                b.box(0.46, 0.46, 0.46, d, q - 0.45 + (m % 3) * 0.45, 2.45 + (m > 2 ? 0.3 : 0), 1 + (m % 2) * 0.4, [
-                  rr(0, 1),
-                  rr(0, 1),
-                  0,
-                ]);
-              else b.ball(0.32, d, q - 0.45 + (m % 3) * 0.45, 2.7 + (m > 2 ? 0.28 : 0), 1 + (m % 2) * 0.4);
-          }
-          b.at(
-            [-1.2, 1, -0.4][i],
-            0.3,
-            -0.8,
-            0,
-            () => person(b, pick(["#ffffff", C.yellow, "#57b36a", "#f08a2c"]), "#33415a"),
-            1.35,
-          );
-          for (let j = 0; j < 8; j++) {
-            const q = -4.3 + j * 1.075;
-            const s = j % 2 ? CREAM : c;
-            b.quad([q, 5, 3.6], [q + 1.075, 5, 3.6], [q + 1.075, 6.5, -0.2], [q, 6.5, -0.2], s, 0.03);
-            b.tri([q, 5, 3.6], [q + 0.54, 4.5, 3.6], [q + 1.075, 5, 3.6], s, 0.03);
-          }
-          b.box(8.5, 3.9, 0.4, c, 0, 6.5, -0.5);
-          b.box(8, 3.4, 0.1, "#ffffff", 0, 6.75, -0.25, [0, 0, 0], 0);
-          pic(b, "stalls.png", [k % 3, Math.floor(k / 3), 3, 3], 7.9, 3.29, 0, 8.45, -0.17);
-          for (const s of [-1, 1]) g.ball(0.2, C.glass, s * 3, 4.6, 2.8, [1, 1, 1], 0, 0);
-        }),
-      );
-    }
-    b.at(
-      -6.2,
-      0.3,
-      4.6,
-      2.6,
-      () => {
-        person(b, "#3a9bd6", "#4a4f63");
-        b.box(0.7, 0.55, 0.4, WOOD, 0.5, 0.4, 0.1);
-      },
-      1.15,
-    );
-    b.at(4.6, 0.3, 4.8, -2.8, () => person(b, C.red, "#33415a"), 1.15);
-  };
-
 /** What stands at each of these stops. */
 export const TOWN2: Record<string, Maker> = {
   // Recognition: the fiesta stage.
@@ -460,9 +384,6 @@ export const TOWN2: Record<string, Maker> = {
       );
   },
   ...Object.fromEntries(WORK.map((f, i) => ["w" + i, f])),
-  m0: market(0),
-  m1: market(1),
-  m2: market(2),
   // Certifications: pegged out to dry beside the house.
   line(b, g) {
     b.box(24, 0.2, 10, "#a5cf5c", 3.4, 0, 0);

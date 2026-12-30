@@ -2,6 +2,10 @@ import type { Step } from "./letters";
 
 /** Clash Display outlines for the barangay arches, cap height = 1: how wide each letter is, and its path. */
 export const SIGN: Record<string, { w: number; p: Step[] }> = {
+  "-": {
+    w: 0.46,
+    p: [["M", 0.06, 0.3], ["L", 0.06, 0.48], ["L", 0.4, 0.48], ["L", 0.4, 0.3], ["Z"]],
+  },
   B: {
     w: 1.0343,
     p: [

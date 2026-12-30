@@ -1,4 +1,5 @@
 import { DATA } from "@/data/resume";
+import { WIDE } from "@/data/shelves";
 
 /**
  * The road through town: where everything stands, in order, with no 3D in it,
@@ -6,7 +7,7 @@ import { DATA } from "@/data/resume";
  *
  * Every section of the site is a barangay on the same road. The ones with a
  * `page` have their own address and open on their welcome arch; the others
- * live at `/#id`. Those, the cinema and the roadmap keep their arch beside their first stop.
+ * live at `/#id`. Those, and any that are `whole`, keep their arch beside their first stop.
  */
 
 export type Project = (typeof DATA.projects)[number];
@@ -34,8 +35,8 @@ export const slug = (s: string) =>
 /** Its address, which opens it over the cinema. */
 export const projectHref = (title: string) => `/projects#${slug(title)}`;
 
-/** panel: words beside the building. note: words on the lake, under it. arch: the way into a barangay. */
-export type Kind = "panel" | "note" | "arch";
+/** panel: words with the building. arch: the way into a barangay, with its words on the lake. */
+export type Kind = "panel" | "arch";
 
 export type Barangay = {
   id: string;
@@ -65,9 +66,7 @@ export type Stop = {
 };
 
 type Plan = Omit<Barangay, "arch"> & {
-  /** Its stops have their words on the lake. */
-  note?: boolean;
-  /** One stop is the whole of it, arch and all. */
+  /** Its page opens on its first stop, which has the arch beside it. */
   whole?: boolean;
 };
 
@@ -81,8 +80,8 @@ const PLAN: Plan[] = [
     label: "Stacks",
     color: "#6b45b8",
     page: "/tech-stacks",
-    note: true,
-    stops: ["talyer", "m0", "m1", "m2"],
+    stops: ["store", "talyer"],
+    whole: true,
   },
   { id: "certifications", label: "Certifications", color: "#27803f", stops: ["line"] },
   { id: "education", label: "Education", color: "#2f69bd", stops: ["campus"] },
@@ -97,6 +96,7 @@ export const ROOM: Record<string, [on: number, arch: number, r: number]> = {
   roadmap: [92, 36, 28],
   lot: [84, 27, 24],
   w0: [70, -1, 19],
+  store: [WIDE / 2 + 62, WIDE / 2 + 9, WIDE / 2 + 9],
   talyer: [60, 0, 33],
 };
 
@@ -108,6 +108,7 @@ const NAMES: Record<string, string> = {
   office: "Experience",
   roadmap: "Journey",
   w0: "Approach",
+  store: "Tools",
   talyer: "What I do",
   news: "Blog posts",
   lot: "Contact",
@@ -118,9 +119,7 @@ const HREFS: Record<string, string> = {
   cinema: "/projects",
   roadmap: "/journey",
   talyer: "/tech-stacks#what-i-do",
-  m0: "/tech-stacks#frontend",
-  m1: "/tech-stacks#ai-and-automation",
-  m2: "/tech-stacks#cloud-and-testing",
+  store: "/tech-stacks",
   news: "/blog#posts",
   lot: "/#contact",
 };
@@ -129,7 +128,7 @@ function build() {
   const stops: Stop[] = [{ id: "home", x: HOME, z: 0, kind: "panel", r: 13, name: "Calamba", href: "/#about" }];
   const barangays: Barangay[] = [];
   let x = HOME;
-  for (const { note, whole, ...plan } of PLAN) {
+  for (const { whole, ...plan } of PLAN) {
     const brgy: Barangay = { ...plan, arch: 0 };
     barangays.push(brgy);
     if (brgy.page && !whole) {
@@ -138,20 +137,17 @@ function build() {
       stops.push({ id: `arch-${brgy.id}`, x, z: 0, kind: "arch", brgy, r: 9, name: brgy.label, href: brgy.page });
     }
     brgy.stops.forEach((id, i) => {
-      const onLake = Boolean(note) && id !== "talyer";
-      const stall = id[0] === "m";
-      const prev = stops[stops.length - 1];
-      if (i) x += onLake && prev.kind === "note" ? (stall ? 31 : 28) : prev.id === "talyer" ? 70 : 46;
+      if (i) x += stops[stops.length - 1].r + (ROOM[id]?.[2] ?? 13) + 20;
       else x += ROOM[id]?.[0] ?? (brgy.page ? 42 : 60);
       if (!i && (!brgy.page || whole)) brgy.arch = x - (ROOM[id]?.[1] ?? 13);
       stops.push({
         id,
         x,
         z: 0,
-        kind: onLake ? "note" : "panel",
+        kind: "panel",
         brgy,
-        r: ROOM[id]?.[2] ?? (stall ? 15 : onLake ? 10 : ["office", "line", "awards", "campus"].includes(id) ? 17 : 13),
-        name: NAMES[id] ?? (stall ? "Tools" : brgy.label),
+        r: ROOM[id]?.[2] ?? (["office", "line", "awards", "campus"].includes(id) ? 17 : 13),
+        name: NAMES[id] ?? brgy.label,
         href: HREFS[id] ?? `/#${brgy.id}`,
       });
     });
@@ -179,6 +175,9 @@ export const hrefOf = (id: string) => (id === HERO ? "/" : (stopAt(id)?.href ?? 
 const OLD: Record<string, string> = {
   "/#projects": "cinema",
   "/#capabilities": "talyer",
+  "/tech-stacks#frontend": "store",
+  "/tech-stacks#ai-and-automation": "store",
+  "/tech-stacks#cloud-and-testing": "store",
   "/#blog": "news",
   "/#contact-cta": "lot",
   "/schedule": "lot",

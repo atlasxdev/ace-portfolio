@@ -1,5 +1,5 @@
 /* The work: the cinema and a project's own page, the company IDs, the
-   roadmap, the list on the yellow pad, the goods and the market stalls.
+   roadmap, the list on the yellow pad, the goods and the store.
 
    `.panel.pad` names both classes on purpose: town.css's own media queries
    come out after this file, so a plain `.pad` would lose to them. */
@@ -654,24 +654,167 @@
     line-height: 1.35;
   }
 
-  /* ── The market: three stalls, each with its tools under it ──────────── */
-  /* --u is a unit of the town in pixels, so the words stand under their stalls. */
-  .stalls .words {
+  /* ── The store: a unit of store.ts is 2em, so a shelf is 8.4em ────────── */
+  .store {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0 calc(var(--u, 1.78vw) * 0.9);
-    width: calc(var(--u, 1.78vw) * 27.3);
+    grid-template-rows: minmax(0, 1fr) 7.8em;
+    grid-template-columns: 37em 1fr;
+    overflow: visible;
+    color: #0d2f3a;
   }
 
-  .stalls h3 {
-    margin-bottom: 6px;
-    font: 600 22px/1.15 var(--font-display);
+  .shelves {
+    display: grid;
+    grid-row: 1;
+    grid-column: 1/-1;
+    grid-auto-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .shelf {
+    position: relative;
+    min-height: 0;
+  }
+
+  /* One group's bay, under its own signboard. */
+  .shelf section {
+    position: absolute;
+    inset: 0 auto 0.8em var(--x);
+    display: flex;
+    flex-direction: column;
+    width: var(--w);
+  }
+
+  .shelf h3 {
+    flex: none;
+    height: 1.9em;
+    padding: 0 0.5em;
+    color: #fff;
+    font-size: 1em;
+    line-height: 1.8;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .shelf h3 span {
+    font: 700 max(13px, 1.42em) / 1 var(--font-sans);
+    letter-spacing: 0;
+  }
+
+  .shelf ul {
+    display: grid;
+    flex: 1;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    min-height: 0;
+    padding: 0.7em 0 0.15em;
+  }
+
+  .shelf li {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    min-width: 0;
+    min-height: 0;
+    padding: 0 0.72em;
+  }
+
+  .shelf button {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2em;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: 0;
+    background: #fffaf0;
+    color: #0d2f3a;
+    text-align: center;
+    transition: translate 0.16s;
+  }
+
+  .shelf button span:not(.mark) {
+    font-size: max(12px, 1.2em);
+    font-weight: 700;
     letter-spacing: -0.02em;
+    line-height: 1;
+    text-wrap: balance;
   }
 
-  .stalls p {
-    font-size: 16px;
-    line-height: 1.42;
+  .shelf :is(.mark svg, img.mark, svg.mark) {
+    width: auto;
+    max-width: 5em;
+    height: max(16px, 1.75em);
+  }
+
+  .shelf svg.mark {
+    color: #3d5960;
+  }
+
+  .shelf button:is(:hover, :focus-visible) {
+    translate: 0 -0.35em;
+  }
+
+  .shelf button[aria-pressed="true"] {
+    background: #ffc22e;
+    translate: 0 -0.5em;
+  }
+
+  /* What's written on the counter. */
+  .store-name {
+    display: flex;
+    flex-direction: column;
+    grid-row: 2;
+    justify-content: center;
+    padding-left: 1em;
+    color: #fff;
+  }
+
+  .store-name :is(h1, h2) {
+    font-size: 2.7em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .store-name p {
+    margin-top: 0.4em;
+    font-size: max(13px, 1.35em);
+    line-height: 1.2;
+  }
+
+  .slate {
+    display: flex;
+    flex-direction: column;
+    grid-row: 2;
+    gap: 0.2em;
+    justify-content: center;
+    margin: 0.5em 0.4em 0.4em;
+    padding: 0 1.4em;
+    background: #21423a;
+    border: 0.45em solid #7a4b2c;
+    color: #f4f7ee;
+    font-size: 1em;
+  }
+
+  .slate strong {
+    font: 600 1.7em/1.1 var(--font-display);
+  }
+
+  .slate :is(p, li) {
+    font-size: max(13px, 1.35em);
+    line-height: 1.25;
+  }
+
+  .slate ul {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.3em;
+  }
+
+  .slate :is(a, button) {
+    color: #ffd35c;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   /* ── Narrower desktops ───────────────────────────────────────────────── */
@@ -693,6 +836,51 @@
 
   /* The goods stand closer together on both of these, and their signs with them. */
   @media (max-width: 1180px) and (min-aspect-ratio: 1/1), (max-height: 680px) and (min-aspect-ratio: 1/1) {
+    .shelf ul {
+      padding-top: 0.5em;
+    }
+
+    .shelf li {
+      padding: 0 0.3em;
+    }
+
+    .shelf button {
+      gap: 0.5px;
+    }
+
+    .shelf button span:not(.mark) {
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      line-height: 1.02;
+    }
+
+    .shelf :is(.mark svg, img.mark, svg.mark) {
+      height: 12.5px;
+    }
+
+    .store-name p {
+      display: none;
+    }
+
+    /* The tool and its projects run on, so they take two lines and not three. */
+    .slate {
+      display: block;
+      align-content: center;
+      padding: 0 1em;
+      line-height: 1.15;
+    }
+
+    .slate :is(p, ul, li) {
+      display: inline;
+      line-height: 1.15;
+    }
+
+    .slate :is(strong, li) {
+      margin-right: 0.6em;
+      font-size: max(13px, 1.35em);
+    }
+
     .poster-still {
       aspect-ratio: 2.6/1;
     }
@@ -802,14 +990,111 @@
     .bagbar :is(h1, h2) {
       font-size: 30px;
     }
-
-    .stalls p {
-      line-height: 1.4;
-    }
   }
 
   /* ── Tall screens: the words go under the town ───────────────────────── */
   @media (max-aspect-ratio: 1/1) {
+    /* The shelves come down into a panel, with the slate always in reach under them. */
+    .store {
+      position: absolute;
+      inset: auto 12px 76px;
+      display: flex;
+      flex-direction: column;
+      height: 57vh;
+      overflow: hidden;
+      background: #1c6d72;
+      font-size: 10px;
+    }
+
+    .store-name {
+      padding: 13px 14px 11px;
+    }
+
+    .store-name :is(h1, h2) {
+      font-size: 25px;
+    }
+
+    .shelves {
+      display: block;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+      background: #5b3a22;
+    }
+
+    .shelf {
+      display: block;
+    }
+
+    .shelf section {
+      position: static;
+      width: auto;
+      padding-bottom: 14px;
+    }
+
+    .shelf h3 {
+      height: auto;
+      padding: 7px 12px;
+      background: var(--shade);
+      text-align: left;
+    }
+
+    .shelf h3 span {
+      font-size: 16px;
+    }
+
+    .shelf ul {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      padding: 8px 10px 0;
+    }
+
+    .shelf li {
+      padding: 0;
+    }
+
+    .shelf button {
+      gap: 6px;
+      min-height: 74px;
+      padding: 7px 4px;
+    }
+
+    .shelf button span:not(.mark) {
+      font-size: 14px;
+    }
+
+    .shelf :is(.mark svg, img.mark, svg.mark) {
+      max-width: 56px;
+      height: 23px;
+    }
+
+    /* One left over fills its row. */
+    .shelf li:last-child:nth-child(3n + 1) {
+      grid-column: 1/-1;
+    }
+
+    .shelf li:last-child:nth-child(3n + 1) button {
+      flex-direction: row;
+      gap: 10px;
+      min-height: 50px;
+    }
+
+    .slate {
+      min-height: 76px;
+      margin: 8px;
+      padding: 9px 12px;
+    }
+
+    .slate strong {
+      font-size: 18px;
+    }
+
+    .slate :is(p, li) {
+      font-size: 15.5px;
+    }
+
     /* The bill, pasted up under the cinema: a phone can't show eight posters on a wall. */
     .bill {
       position: absolute;
@@ -1041,21 +1326,6 @@
 
     .bagbar p {
       font-size: 16px;
-    }
-
-    .stalls .words {
-      grid-template-columns: 1fr;
-      gap: 10px;
-      width: min(560px, 100%);
-    }
-
-    .stalls h3 {
-      margin-bottom: 1px;
-      font-size: 18px;
-    }
-
-    .stalls p {
-      line-height: 1.45;
     }
   }
 

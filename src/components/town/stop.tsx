@@ -46,7 +46,7 @@ export function Panel({ className, children }: { className?: string; children: R
   );
 }
 
-/** Words on the lake, for arches and stalls. */
+/** Words on the lake, for arches. */
 export function Words({ className, children }: { className?: string; children: React.ReactNode }) {
   return <div className={cn("words", className)}>{children}</div>;
 }

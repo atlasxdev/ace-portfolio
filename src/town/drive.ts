@@ -704,7 +704,7 @@ export class Drive implements Town {
   /** The camera between stop i and the next one, t of the way there. */
   private shot(i: number, t: number, tall = this.state.tall) {
     const { w, h, need } = this;
-    const screen = { tall, short: this.short };
+    const screen = { tall, short: this.short, square: w / h < 1.5 };
     const j = Math.min(LAST, i + 1);
     const a = eyeFor(IDS[i], screen);
     const b = eyeFor(IDS[j], screen);
@@ -901,7 +901,7 @@ export class Drive implements Town {
     const jeep = this.world!.jeepAt(w, h);
     const arch = this.world!.archAt(w, h);
     // room for Ag's head, which stands out over the top of the card
-    const under = this.short ? 16 : 30;
+    const under = this.short || w < 1181 ? 16 : 30;
     const place: Record<Side, [number, number]> = {
       down: [jeep.x - wide * 0.4, jeep.y + under],
       under: [jeep.x - 34, jeep.y + under],
