@@ -3,7 +3,7 @@ import type { Town, TownState } from "@/components/town/context";
 import { eyeFor, LOST, type Eye } from "./camera";
 import { hourInCalamba, phaseOf } from "./clock";
 import { type Side, tourOf } from "./guide";
-import { BARANGAYS, CLOSED, HERO, hrefOf, PROJECT_IDS, STOPS } from "./road";
+import { BARANGAYS, CLOSED, HERO, hrefOf, STOPS } from "./road";
 import type { makeWorld, World } from "./world";
 
 /** The page elements the town is drawn in and driven with. */
@@ -363,8 +363,10 @@ export class Drive implements Town {
     for (const pin of this.pins) {
       const { el } = pin;
       const tarp = el.dataset.pin === "tarp";
-      if (tall && tarp) {
-        // on a tall screen the tarpaulin is an ordinary card
+      // how many letters wide it is, for a wall of words
+      const em = Number(el.dataset.em);
+      if (tall && (tarp || em)) {
+        // on a tall screen the tarpaulin and the walls are ordinary cards
         el.style.cssText = "";
         pin.size = null;
         continue;
@@ -377,7 +379,7 @@ export class Drive implements Town {
       pin.size = [w, h];
       el.style.width = `${w}px`;
       el.style.height = `${h}px`;
-      el.style.fontSize = `${tarp ? Math.min(w / 60, h / 35) : Math.min(w / 40, h / 8.6)}px`;
+      el.style.fontSize = `${em ? w / em : tarp ? Math.min(w / 60, h / 35) : Math.min(w / 40, h / 8.6)}px`;
     }
   }
 
@@ -537,11 +539,6 @@ export class Drive implements Town {
     const hit = this.under(e);
     if (!hit) return;
     for (const fn of this.taps) if (fn(hit.id)) return;
-    const isle = /^isle(\d+)$/.exec(hit.id);
-    if (isle) {
-      this.go(PROJECT_IDS[Number(isle[1])]);
-      return;
-    }
     if (hit.id === "jeep") {
       this.say("Beep beep!", { ms: 1200, happy: true });
       return;
@@ -852,11 +849,12 @@ export class Drive implements Town {
     const arch = this.world!.archAt(w, h);
     const place: Record<Side, [number, number]> = {
       down: [jeep.x - wide * 0.4, jeep.y + 14],
+      under: [jeep.x - 34, jeep.y + 14],
       ahead: [jeep.front + 18, jeep.y - high * 0.8],
       behind: [jeep.back - wide - 18, jeep.y - high],
       back: [x - wide + 34, y - high - 16],
       up: [x - 18, y - high - 16],
-      arch: [arch.x - wide / 2, arch.y + 12],
+      arch: [arch.x - wide / 2, arch.y - high * 0.5],
     };
     const at = (side: Side) => {
       const [left, top] = place[side];
@@ -869,7 +867,17 @@ export class Drive implements Town {
       this.side = guide?.side ?? "up";
       if (guide) {
         const taken = [...this.sections[near].querySelectorAll(WORDS)].map((el) => el.getBoundingClientRect());
-        taken.push(new DOMRect(jeep.back, y, jeep.front - jeep.back, jeep.y - y));
+        taken.push(new DOMRect(jeep.back, y, jeep.front - jeep.back, jeep.y - y), arch.sign);
+        // the whole of the map, not only the flags on it
+        const map = [...this.sections[near].querySelectorAll(".flags li, .map-print")].map((el) =>
+          el.getBoundingClientRect(),
+        );
+        if (map.length) {
+          const l = Math.min(...map.map((r) => r.left));
+          const t = Math.min(...map.map((r) => r.top));
+          const right = Math.max(...map.map((r) => r.right));
+          taken.push(new DOMRect(l, t, right - l, Math.max(...map.map((r) => r.bottom)) - t));
+        }
         const covered = (side: Side) => {
           const [left, top] = at(side);
           return taken.reduce((sum, r) => {
@@ -883,8 +891,10 @@ export class Drive implements Town {
       }
       bubble.dataset.side = this.side;
     }
-    bubble.style.translate = at(this.side)
-      .map((v) => `${v.toFixed(1)}px`)
-      .join(" ");
+    const [left, top] = at(this.side);
+    bubble.style.translate = `${left.toFixed(1)}px ${top.toFixed(1)}px`;
+    // where the tail is: always at the one it's coming from, however far the card had to move
+    const from = this.side === "arch" ? arch.x : this.side === "down" || this.side === "under" ? jeep.x : x;
+    bubble.style.setProperty("--tail", `${clamp(from - left, 14, wide - 14).toFixed(0)}px`);
   }
 }

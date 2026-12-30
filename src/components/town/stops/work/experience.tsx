@@ -7,16 +7,16 @@ import { Rich } from "@/components/town/rich";
 import { Panel, Stop, Title } from "@/components/town/stop";
 import { swing } from "@/components/town/stops/swing";
 import { DATA } from "@/data/resume";
-import { hrefOf, type ProjectId } from "@/town/road";
+import { projectHref } from "@/town/road";
 
 /** What each line of a job was about, in the order the lines come in the data, and the project it became. */
-const ABOUT: Record<string, { what: string; at?: ProjectId }[]> = {
+const ABOUT: Record<string, { what: string; at?: string }[]> = {
   "VizServe Private Limited": [
-    { what: "Admissions portal", at: "school" },
-    { what: "Hiring pipeline", at: "hiring" },
-    { what: "Background checks", at: "hiring" },
-    { what: "School records", at: "records" },
-    { what: "Online store", at: "store" },
+    { what: "Admissions portal", at: "Online Admission System" },
+    { what: "Hiring pipeline", at: "Recruitment Process Automation" },
+    { what: "Background checks", at: "Recruitment Process Automation" },
+    { what: "School records", at: "Student Information System" },
+    { what: "Online store", at: "HAPI Online Store" },
   ],
   "Lamina Studios": [{ what: "Driver registration" }, { what: "Forms that save" }],
 };
@@ -53,7 +53,7 @@ export function Jobs() {
                   const about = ABOUT[job.company]?.[i];
                   return (
                     <li key={line}>
-                      {about && <b>{about.at ? <Link href={hrefOf(about.at)}>{about.what}</Link> : about.what}</b>}{" "}
+                      {about && <b>{about.at ? <Link href={projectHref(about.at)}>{about.what}</Link> : about.what}</b>}{" "}
                       <Rich text={line.replace(/^- /, "")} />
                     </li>
                   );

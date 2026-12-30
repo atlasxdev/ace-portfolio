@@ -92,6 +92,8 @@ export const DATA = {
   projects: [
     {
       title: "HAPI Online Store",
+      line: "A school’s uniforms and supplies, sold online.",
+      still: "/projects/hapi-store.jpg",
       href: "https://hapistore.hfse.edu.sg/",
       dates: "2026 — Present",
       active: true,
@@ -103,6 +105,7 @@ export const DATA = {
     },
     {
       title: "Online Admission System",
+      line: "Parents enrol online, and drafts save themselves.",
       href: "https://enrol.hfse.edu.sg/",
       dates: "2025 — Present",
       active: true,
@@ -134,6 +137,7 @@ export const DATA = {
     },
     {
       title: "Student Information System",
+      line: "One record behind grades and report cards.",
       href: "",
       dates: "2026 — Present",
       active: true,
@@ -153,6 +157,8 @@ export const DATA = {
     },
     {
       title: "HFSE Web Properties",
+      line: "A school’s website, and its careers portal.",
+      still: "/projects/hfse-web.jpg",
       href: "https://careers.hfse.edu.sg/",
       dates: "2025 — Present",
       active: true,
@@ -164,6 +170,8 @@ export const DATA = {
     },
     {
       title: "Fathom AI MCP Server",
+      line: "Puts meeting notes in front of Claude.",
+      still: "/projects/fathom-mcp.jpg",
       href: "/blog/fathom-mcp-server",
       dates: "2025",
       active: true,
@@ -175,6 +183,8 @@ export const DATA = {
     },
     {
       title: "Recruitment Process Automation",
+      line: "Screening, from three days to the same day.",
+      still: "/projects/recruitment.jpg",
       href: "/blog/recruitment-automation",
       dates: "2025 — 2026",
       active: true,
@@ -186,6 +196,7 @@ export const DATA = {
     },
     {
       title: "Marginalia",
+      line: "Your notes become flashcards and quizzes.",
       href: "https://marginalia.aceguevarra.xyz/",
       dates: "2026",
       active: true,
@@ -208,6 +219,7 @@ export const DATA = {
     },
     {
       title: "Diabetes Meal Assistant",
+      line: "Type a meal, see what it does to blood sugar.",
       href: "https://diabetes-meal-assistant.vercel.app/",
       dates: "2025",
       active: true,

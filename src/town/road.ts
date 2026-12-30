@@ -6,34 +6,20 @@ import { DATA } from "@/data/resume";
  *
  * Every section of the site is a barangay on the same road. The ones with a
  * `page` have their own address and open on their welcome arch; the others
- * live at `/#id`. Those, and the roadmap, keep their arch beside their first stop.
+ * live at `/#id`. Those, the cinema and the roadmap keep their arch beside their first stop.
  */
 
-/** Which building each project gets. A new project needs a name here and a lot in places.ts. */
-export const PROJECT_AT = {
-  school: "Online Admission System",
-  records: "Student Information System",
-  study: "Marginalia",
-  carinderia: "Diabetes Meal Assistant",
-  store: "HAPI Online Store",
-  sign: "HFSE Web Properties",
-  tower: "Fathom AI MCP Server",
-  hiring: "Recruitment Process Automation",
-} as const;
-
-export type ProjectId = keyof typeof PROJECT_AT;
-export const PROJECT_IDS = Object.keys(PROJECT_AT) as ProjectId[];
 export type Project = (typeof DATA.projects)[number];
 
-const homeless = DATA.projects.filter((p) => !Object.values<string>(PROJECT_AT).includes(p.title));
-if (homeless.length || DATA.projects.length !== PROJECT_IDS.length) {
-  throw new Error(
-    `Give every project a building in src/town/road.ts. Check: ${homeless.map((p) => p.title).join(", ")}`,
-  );
-}
+/** What's showing at the cinema: the ones with a film first. */
+export const PROJECTS: Project[] = [...DATA.projects].sort(
+  (a, b) => Number(Boolean(b.video)) - Number(Boolean(a.video)),
+);
+/** Two rows of posters, so the cinema gets wider as there's more to show. */
+export const POSTERS_ACROSS = Math.max(4, Math.ceil(PROJECTS.length / 2));
 
-export const projectAt = (id: ProjectId): Project => DATA.projects.find((p) => p.title === PROJECT_AT[id])!;
-export const isProject = (id: string): id is ProjectId => id in PROJECT_AT;
+/** A still from its film, or a picture of it. */
+export const stillOf = (p: Project) => p.video?.poster ?? p.still ?? "";
 
 /** How many milestones the roadmap has to fit. */
 export const MILESTONES = DATA.journey.length;
@@ -44,6 +30,9 @@ export const slug = (s: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
+
+/** Its address, which opens it over the cinema. */
+export const projectHref = (title: string) => `/projects#${slug(title)}`;
 
 /** panel: words beside the building. note: words on the lake, under it. arch: the way into a barangay. */
 export type Kind = "panel" | "note" | "arch";
@@ -83,7 +72,7 @@ type Plan = Omit<Barangay, "arch"> & {
 };
 
 const PLAN: Plan[] = [
-  { id: "projects", label: "Projects", color: "#d23a2a", page: "/projects", stops: PROJECT_IDS },
+  { id: "projects", label: "Projects", color: "#d23a2a", page: "/projects", stops: ["cinema"], whole: true },
   { id: "experience", label: "Experience", color: "#2352c9", stops: ["office"] },
   { id: "recognition", label: "Recognition", color: "#c97a12", stops: ["awards"] },
   { id: "approach", label: "Approach", color: "#1f827b", stops: ["w0"] },
@@ -104,6 +93,7 @@ const PLAN: Plan[] = [
 
 /** The big ones need more road: how far on they stand, how far before them their arch is, and how wide they are. */
 export const ROOM: Record<string, [on: number, arch: number, r: number]> = {
+  cinema: [POSTERS_ACROSS * 6.2 + 62, POSTERS_ACROSS * 6.2 + 11, POSTERS_ACROSS * 6.2 + 5],
   roadmap: [92, 36, 28],
   w0: [70, -1, 19],
   talyer: [60, 0, 33],
@@ -113,6 +103,7 @@ export const ROOM: Record<string, [on: number, arch: number, r: number]> = {
 export const HOME = 82;
 
 const NAMES: Record<string, string> = {
+  cinema: "Projects",
   office: "Experience",
   roadmap: "Journey",
   w0: "Approach",
@@ -124,6 +115,7 @@ const NAMES: Record<string, string> = {
 
 /** The addresses that aren't just the barangay's own. */
 const HREFS: Record<string, string> = {
+  cinema: "/projects",
   roadmap: "/journey",
   talyer: "/tech-stacks#what-i-do",
   m0: "/tech-stacks#frontend",
@@ -141,7 +133,7 @@ function build() {
     const brgy: Barangay = { ...plan, arch: 0 };
     barangays.push(brgy);
     if (brgy.page && !whole) {
-      x += brgy.id === "projects" ? 62 : 50;
+      x += 50;
       brgy.arch = x;
       stops.push({ id: `arch-${brgy.id}`, x, z: 0, kind: "arch", brgy, r: 9, name: brgy.label, href: brgy.page });
     }
@@ -159,8 +151,8 @@ function build() {
         kind: onLake ? "note" : "panel",
         brgy,
         r: ROOM[id]?.[2] ?? (stall ? 15 : onLake ? 10 : ["office", "line", "awards", "campus"].includes(id) ? 17 : 13),
-        name: isProject(id) ? PROJECT_AT[id] : (NAMES[id] ?? (stall ? "Tools" : brgy.label)),
-        href: isProject(id) ? `/projects#${slug(PROJECT_AT[id])}` : (HREFS[id] ?? `/#${brgy.id}`),
+        name: NAMES[id] ?? (stall ? "Tools" : brgy.label),
+        href: HREFS[id] ?? `/#${brgy.id}`,
       });
     });
   }
@@ -185,7 +177,7 @@ export const hrefOf = (id: string) => (id === HERO ? "/" : (stopAt(id)?.href ?? 
 
 /** Section links from before the redesign, so old links still land. */
 const OLD: Record<string, string> = {
-  "/#projects": "arch-projects",
+  "/#projects": "cinema",
   "/#capabilities": "talyer",
   "/#blog": "news",
   "/#contact-cta": "lot",

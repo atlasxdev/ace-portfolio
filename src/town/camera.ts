@@ -1,4 +1,4 @@
-import { HERO, stopAt, type Stop } from "./road";
+import { HERO, POSTERS_ACROSS, ROOM, stopAt, type Stop } from "./road";
 
 /** Where the camera stands for a stop. */
 export type Eye = {
@@ -46,10 +46,10 @@ const EYES = {
     { high: 19, look: 4, side: -7, sx: 0.01, sy: 0.2 },
     { high: 12.5, look: 9.6, side: -3, pan: -15, fit: 47, tall: 17, jeep: -25 },
   ],
-  "arch-projects": [
-    { high: 58, look: 0, ahead: 31, pan: 3, fit: 74, tall: 42, jeep: -5 },
-    { high: 84, look: 0, ahead: 45, fit: 32, sy: 0.07 },
-    { high: 52, look: 0, ahead: 34, pan: 3, fit: 78, jeep: -5 },
+  cinema: [
+    { high: 14, look: 12.4, pan: -8, fit: POSTERS_ACROSS * 12.4 + 22, tall: 37, jeep: -ROOM.cinema[1] },
+    { high: 22, look: 6, fit: 57, sy: 0.2, jeep: -14 },
+    { high: 14, look: 13.4, pan: -8, fit: POSTERS_ACROSS * 12.4 + 22, tall: 33, jeep: -ROOM.cinema[1] },
   ],
   roadmap: [
     { high: 42, look: 0, ahead: -14, pan: -10, fit: 78, tall: 36, sy: 0.085, jeep: -36 },

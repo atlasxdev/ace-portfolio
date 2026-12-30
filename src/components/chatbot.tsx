@@ -35,7 +35,7 @@ import { writeToAce } from "@/lib/mail";
 import { QUICK } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { tourOf } from "@/town/guide";
-import { PROJECT_AT, PROJECT_IDS } from "@/town/road";
+import { projectHref } from "@/town/road";
 
 type Message = {
   id: number;
@@ -376,11 +376,6 @@ export default function Chatbot({ asked = null }: { asked?: string | null }) {
     router.push("/schedule");
   };
 
-  const showProject = (title: string) => {
-    const building = PROJECT_IDS.find((id) => PROJECT_AT[id] === title);
-    if (building) drive(building);
-  };
-
   const brief = () => {
     if (busy) return;
     setScreen(null);
@@ -593,7 +588,6 @@ export default function Chatbot({ asked = null }: { asked?: string | null }) {
                               onAsk={ask}
                               onContact={messageAce}
                               onSchedule={schedule}
-                              onShow={showProject}
                               onLeave={leave}
                             />
                           ),
@@ -755,7 +749,6 @@ function AssistantMessage({
   onAsk,
   onContact,
   onSchedule,
-  onShow,
   onLeave,
 }: {
   message: Message;
@@ -763,7 +756,6 @@ function AssistantMessage({
   onAsk: (text: string) => void;
   onContact: () => void;
   onSchedule: () => void;
-  onShow: (title: string) => void;
   onLeave: () => void;
 }) {
   const typed = useTypedText(message.content, !!message.streaming);
@@ -812,7 +804,6 @@ function AssistantMessage({
                   key={p.title}
                   {...p}
                   className={projects.length > 1 ? "w-[84%] md:w-auto" : "w-full md:w-auto"}
-                  onShow={onShow}
                   onLeave={onLeave}
                 />
               ))}
@@ -867,11 +858,9 @@ function ProjectCard({
   tag,
   summary,
   className,
-  onShow,
   onLeave,
 }: NonNullable<ReturnType<typeof findChatProject>> & {
   className?: string;
-  onShow: (title: string) => void;
   onLeave: () => void;
 }) {
   const label = tag ? (LINK_TEXT[tag] ?? `Read the ${tag.toLowerCase()}`) : "Open it";
@@ -881,9 +870,12 @@ function ProjectCard({
       <h3>{title}</h3>
       <p className="mt-1 mb-3 line-clamp-3 text-sm text-muted-foreground">{summary}</p>
       <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-1">
-        <button type="button" onClick={() => onShow(title)} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "hover:bg-card")}>
+        <Link
+          href={projectHref(title)}
+          onClick={onLeave}
+          className={cn(buttonVariants({ variant: "outline", size: "sm" }), "hover:bg-card")}>
           Show me
-        </button>
+        </Link>
         {href?.startsWith("/") ? (
           <Link href={href} onNavigate={onLeave} className={link}>
             {label}

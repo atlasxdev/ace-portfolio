@@ -1,12 +1,14 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { useEffect } from "react";
 
 import { Rich } from "@/components/town/rich";
 import { Tools } from "@/components/town/tools";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import type { Project } from "@/town/road";
+import { openChat } from "@/lib/chat-events";
+import { type Project, stillOf } from "@/town/road";
 
 /** "2025 — Present" as a person would say it. */
 export const years = (dates: string) => dates.replace(" — ", " to ").replace("Present", "now");
@@ -38,7 +40,7 @@ export function ProjectLinks({ links, onLeave }: { links: Project["links"]; onLe
   );
 }
 
-/** Everything about a project over the town: its film in full, with sound, then all of the words. */
+/** Everything about a project over the town: its film in full, with sound, or a picture of it, then all of the words. */
 export function ProjectPage({
   project,
   open,
@@ -50,18 +52,10 @@ export function ProjectPage({
 }) {
   const { video } = project;
 
-  // Back drives the town to the last stop, so the page can't stay lying over it.
-  useEffect(() => {
-    if (!open) return;
-    const close = () => onOpenChange(false);
-    addEventListener("popstate", close);
-    return () => removeEventListener("popstate", close);
-  }, [open, onOpenChange]);
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sheet" aria-describedby={undefined}>
-        {video && (
+        {video ? (
           <video
             className="film-full"
             controls
@@ -73,6 +67,8 @@ export function ProjectPage({
             <source src={video.src.replace(/\.mp4$/, "-540p.mp4")} type="video/mp4" media="(max-width: 767px)" />
             <source src={video.src} type="video/mp4" />
           </video>
+        ) : (
+          <Image className="film-full" src={stillOf(project)} alt="" width={1280} height={720} />
         )}
         <div className="project-text">
           <DialogTitle className="text-[42px] leading-[1.06] portrait:text-[32px]">{project.title}</DialogTitle>
@@ -83,6 +79,14 @@ export function ProjectPage({
           <h3>Built with</h3>
           <Tools names={project.technologies} on="project" />
           <ProjectLinks links={project.links} onLeave={() => onOpenChange(false)} />
+          <Button
+            className="self-start"
+            onClick={() => {
+              onOpenChange(false);
+              openChat(`How did Ace build ${project.title}?`);
+            }}>
+            Ask Ag how it was built
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

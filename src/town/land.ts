@@ -16,7 +16,7 @@ const isTown = (x: number) => smooth(HOME - 18, HOME - 4, x);
 
 const ROADMAP = stopAt("roadmap")!.x;
 const SHOP = stopAt("talyer")!.x;
-const ISLANDS = stopAt("arch-projects")!.x;
+const CINEMA = stopAt("cinema")!.x;
 
 const nearArch = (x: number, r = 5) => BARANGAYS.some((b) => Math.abs(b.arch - x) < r);
 /** The map and the market mat lie flat on the ground and go a long way back. */
@@ -29,8 +29,7 @@ const nearLot = (x: number, more = 0) =>
     if (s.id === "home") return Math.abs(s.x - 8 - x) < s.r + more + 18;
     return Math.abs(s.x + (s.r > 15 && !ROOM[s.id] ? 4 : 0) - x) < s.r + more;
   });
-const onLake = (x: number, r = 15) =>
-  Math.abs(ISLANDS - x) < r + 26 || STOPS.some((s) => s.kind !== "panel" && Math.abs(s.x - x) < r);
+const onLake = (x: number, r = 15) => STOPS.some((s) => s.kind !== "panel" && Math.abs(s.x - x) < r);
 
 /** How high the ground is: a beach in front, flat by the road, then hills. */
 function height(x: number, z: number) {
@@ -144,7 +143,8 @@ function sideStreets(b: Build) {
 function powerLines(b: Build) {
   const poles: [x: number, z: number][] = [];
   for (let x = HOME + 31; x < X1 - 10; x += 23) {
-    poles.push([x + (nearArch(x, 4) ? 7 : 0), roadZ(x) - (nearMap(x, 34) ? 39 : 19)]);
+    const far = nearMap(x, 34) || Math.abs(x - CINEMA) < ROOM.cinema[2] + 6;
+    poles.push([x + (nearArch(x, 4) ? 7 : 0), roadZ(x) - (far ? 39 : 19)]);
   }
   poles.forEach(([x, z], i) => {
     b.cyl(0.13, 0.2, 9.4, 6, "#a7a08f", x, -0.3, z);
@@ -430,6 +430,7 @@ function trees(b: Build) {
     const x = rr(X0 + 10, X1 - 10);
     if (nearArch(x, 7) || nearMap(x, 28)) continue;
     const d = rnd() > 0.4 ? rr(5, 7.6) : nearLot(x, -2) ? -5.2 : rr(-8, -5.5);
+    if (d < 0 && Math.abs(x - CINEMA) < ROOM.cinema[2]) continue;
     put(x, d, () => (rnd() > 0.35 ? bush(b, rr(0.6, 1.2)) : rock(b, rr(0.4, 0.8))));
   }
   for (const s of STOPS) {

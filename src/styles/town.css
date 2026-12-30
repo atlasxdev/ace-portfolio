@@ -399,35 +399,29 @@
     text-decoration-color: currentColor;
   }
 
+  /* Its tail, at whoever is talking. */
   .ag-bubble::after {
     content: "";
     position: absolute;
-    left: 12px;
+    left: calc(var(--tail, 20px) - 9px);
     top: 100%;
     width: 18px;
     height: 12px;
     background: inherit;
-    clip-path: polygon(0 0, 100% 0, 0 100%);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
   }
 
-  .ag-bubble[data-side="back"] {
-    transform-origin: calc(100% - 30px) 100%;
+  .ag-bubble:is([data-side="up"], [data-side="back"]) {
+    transform-origin: var(--tail, 20px) 100%;
   }
 
-  .ag-bubble[data-side="back"]::after {
-    left: auto;
-    right: 30px;
-    clip-path: polygon(0 0, 100% 0, 100% 100%);
+  .ag-bubble:is([data-side="down"], [data-side="under"], [data-side="arch"]) {
+    transform-origin: var(--tail, 20px) 0;
   }
 
-  .ag-bubble:is([data-side="down"], [data-side="arch"]) {
-    transform-origin: 40% 0;
-  }
-
-  .ag-bubble:is([data-side="down"], [data-side="arch"])::after {
-    left: 40%;
+  .ag-bubble:is([data-side="down"], [data-side="under"], [data-side="arch"])::after {
     top: -11px;
-    clip-path: polygon(0 100%, 60% 0, 100% 100%);
+    clip-path: polygon(0 100%, 50% 0, 100% 100%);
   }
 
   .ag-bubble[data-side="ahead"] {

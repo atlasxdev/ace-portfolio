@@ -1,6 +1,5 @@
 import {
   Group,
-  IcosahedronGeometry,
   type Material,
   Mesh,
   MeshBasicMaterial,
@@ -48,7 +47,7 @@ export function makeLots(scene: Scene, paint: Material, glass: Material, onload:
   const pins: Record<string, Pinned> = {};
   const pictures: MeshLambertMaterial[] = [];
   const sheets = new Map<string, Texture>();
-  const loader = new TextureLoader().setPath("/town/art/");
+  const loader = new TextureLoader();
 
   const chalk = new MeshBasicMaterial({ vertexColors: true });
   const meshes = (b: Build, g: Build) => (g.pos.length ? [b.mesh(paint), g.mesh(glass)] : [b.mesh(paint)]);
@@ -70,7 +69,7 @@ export function makeLots(scene: Scene, paint: Material, glass: Material, onload:
   const sheet = (file: string) => {
     let t = sheets.get(file);
     if (!t) {
-      t = loader.load(file, onload);
+      t = loader.load(file[0] === "/" ? file : `/town/art/${file}`, onload);
       t.colorSpace = SRGBColorSpace;
       t.anisotropy = 8;
       sheets.set(file, t);
@@ -80,8 +79,10 @@ export function makeLots(scene: Scene, paint: Material, glass: Material, onload:
   const hang = (pic: Pic, x: number, z: number) => {
     const geometry = new PlaneGeometry(pic.w, pic.h);
     const { uv } = geometry.attributes;
+    const { trim = 0 } = pic;
     for (let i = 0; i < 4; i++) {
-      uv.setXY(i, (pic.c + uv.getX(i)) / pic.cols, 1 - (pic.r + 1 - uv.getY(i)) / pic.rows);
+      const up = trim + uv.getY(i) * (1 - trim * 2);
+      uv.setXY(i, (pic.c + uv.getX(i)) / pic.cols, 1 - (pic.r + 1 - up) / pic.rows);
     }
     const map = sheet(pic.sheet);
     const material = new MeshLambertMaterial({
@@ -132,11 +133,6 @@ export function makeLots(scene: Scene, paint: Material, glass: Material, onload:
     }
     for (const pic of b.pics ?? []) hang(pic, x, z);
     stand(id, meshes(b, g), x, 0, z);
-    if (b.beacon) {
-      const beacon = new Mesh(new IcosahedronGeometry(0.45, 0), new MeshBasicMaterial({ color: "#ff4a36" }));
-      beacon.position.set(b.beacon[0] + x, b.beacon[1], b.beacon[2] + z);
-      scene.add(beacon);
-    }
   };
 
   for (const s of STOPS) {
@@ -150,6 +146,12 @@ export function makeLots(scene: Scene, paint: Material, glass: Material, onload:
     const g = new Build();
     arch(b, g, q.label, q.color);
     const gate = stand(`gate-${q.id}`, meshes(b, g), q.arch, 0, roadZ(q.arch) - 7.6);
+    if (q.id === "projects") {
+      // The cinema fills a phone from side to side, so there the arch stands in front of it.
+      const { home } = gate;
+      const { x, z } = STOPS.find((s) => s.id === q.stops[0])!;
+      gate.place = (tall) => (tall ? [x - 17.5, 0, z + 5.4] : home);
+    }
     if (q.id === "journey") {
       // The map fills a phone from side to side, so there the arch stands behind it.
       const { home } = gate;

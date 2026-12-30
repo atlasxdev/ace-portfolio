@@ -16,6 +16,8 @@ export type Pic = {
   r: number;
   cols: number;
   rows: number;
+  /** How much of its height to leave out, top and bottom. */
+  trim?: number;
   w: number;
   h: number;
   /** The sheet has see-through parts. */
@@ -74,8 +76,6 @@ export class Build {
   m = new THREE.Matrix4();
   pics?: Pic[];
   pins?: Pin[];
-  /** Where the light on top blinks. */
-  beacon?: Vec3;
 
   at(x: number, y: number, z: number, ry: number, fn: () => void, s = 1) {
     const keep = this.m.clone();

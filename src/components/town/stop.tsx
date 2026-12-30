@@ -37,7 +37,7 @@ export function Stop({
   );
 }
 
-/** The panel beside a building. `className` says what it's made of: "billboard", "pad", "paper"… */
+/** The panel beside a building. `className` says what it's made of: "pad", "paper", "envelope"… */
 export function Panel({ className, children }: { className?: string; children: React.ReactNode }) {
   return (
     <div className={cn("panel", className)}>

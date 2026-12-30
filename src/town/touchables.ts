@@ -1,8 +1,9 @@
-// The places you play with: the roadmap, the list and its house, the bayong, the projects on the lake, and the tarpaulin in the plaza.
+// The places you play with: the roadmap, the list and its house, the bayong, and the tarpaulin in the plaza.
 // A `part` is something that stands on its own, so it can hop, be picked up or be swapped.
 import * as THREE from "three";
 import { aside, rr, pick, noise, clamp, type Build, type Maker, type Vec3 } from "./kit";
-import { MILESTONES, PROJECT_IDS } from "./road";
+import { cinema } from "./cinema";
+import { MILESTONES } from "./road";
 import { housePlan, plot } from "./places";
 import { C, person, bush } from "./things";
 
@@ -387,20 +388,6 @@ const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const BAG: Required<Spot> = { wide: [-23, 0.35, -8], tall: [0, 0.35, -12.6] };
 const inBag = (i: number): Vec3 => [-3.4 + (i % 5) * 1.7, 6.9 + (i > 4 ? 0.9 : 0), i > 4 ? 1.1 : 0.1];
 
-// ── Everything I've built: an island for each building ──────────────────────
-/** On a tall screen they go two by two: how far out each pair is, closer together the further they are. */
-const ROWS = [0, 19, 35.2, 49.4];
-const isle = (b: Build) => {
-  b.geo(new THREE.CylinderGeometry(15.4, 13, 2.2, 9), "#e6cf98", { p: [0, -1.1, 0], s: [1, 1, 0.74] });
-  b.geo(new THREE.CylinderGeometry(14, 14.6, 0.7, 9), "#8fc04c", { p: [0, 0, 0], s: [1, 1, 0.74] });
-  for (const [x, z] of [
-    [-11, 5],
-    [11.4, 4],
-    [-12, -3],
-  ])
-    b.at(x, 0.3, z, 0, () => bush(b, 1.4));
-};
-
 /** Where the house on the list goes up. */
 const HOUSE: Spot = { wide: [17, 0, 0] };
 
@@ -430,26 +417,11 @@ export const parts = (LOTS: Record<string, Maker>): Record<string, Part[]> => ({
       },
     })),
   ],
-  "arch-projects": PROJECT_IDS.map((lot, i) => ({
-    id: "isle" + i,
-    make: (b, g) => {
-      isle(b);
-      (LOTS[lot] ?? LOTS.lot)(b, g);
-    },
-    scale: i < 5 ? 0.42 : 0.44,
-    at: {
-      wide: i < 5 ? [-26 + i * 14.6, -0.6, 27] : [-1.5 + (i - 5) * 14.6, -0.6, 52],
-      tall: [
-        (i % 2 ? 11.4 : -11.4) * (1.08 - Math.floor(i / 2) * 0.13),
-        -0.6,
-        26.5 + (ROWS[Math.floor(i / 2)] ?? ROWS[3] + (Math.floor(i / 2) - 3) * 13),
-      ],
-    },
-  })),
 });
 
 /** Lots that replace the old ones. */
 export const TOWN3: Record<string, Maker> = {
+  cinema,
   roadmap: map,
   office,
   lot: mailbox,

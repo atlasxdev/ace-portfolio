@@ -159,8 +159,8 @@ export function makeSky(scene: Scene, shadow: number) {
         const near = STOPS.reduce((a, s) => (Math.abs(s.x - x) < Math.abs(a.x - x) ? s : a));
         lamp.intensity = p.lamp * 520 * clamp(1.5 - Math.abs(near.x - x) / 16);
         lamp.position.set(near.x, 9, near.z + 9);
-        // the roadmap is so wide that its arch needs a lamp of its own
-        const arch = near.id === "roadmap" ? near.brgy!.arch : null;
+        // the widest places need another lamp, for their arch
+        const arch = near.brgy && near.x - near.brgy.arch > 20 ? near.brgy.arch : null;
         lamp2.intensity = arch === null ? 0 : lamp.intensity * 0.8;
         lamp2.position.set(arch ?? 0, 9, near.z + 12);
       } else {

@@ -20,7 +20,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `${DATA.url}/projects`,
       changeFrequency: "monthly",
       priority: 0.8,
-      // The launch films, each on the billboard beside its project's building.
+      // The launch films, each on its project's poster at the cinema.
       videos: DATA.projects.flatMap((p) =>
         p.video
           ? [

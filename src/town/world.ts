@@ -189,14 +189,16 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
     return { x: left, y: top, front, back };
   };
 
-  /** The foot of the arch nearest the camera. */
+  /** The foot of the arch nearest the camera, and the sign across the top of it. */
   const archAt = (w: number, h: number) => {
     const q = BARANGAYS.reduce((a, b) =>
       Math.abs(b.arch - cam.position.x) < Math.abs(a.arch - cam.position.x) ? b : a,
     );
     const { x, z } = things[`gate-${q.id}`].o.position;
     const [left, top] = toScreen(point.set(x, 0, z + 1.6), w, h);
-    return { x: left, y: top, front: left, back: left };
+    const [from, high] = toScreen(point.set(x - 7, 13, z), w, h);
+    const [to, low] = toScreen(point.set(x + 7, 6.4, z), w, h);
+    return { x: left, y: top, sign: new DOMRect(from, high, to - from, low - high) };
   };
 
   // ── Touch ────────────────────────────────────────────────────────────────

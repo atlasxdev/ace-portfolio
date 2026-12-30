@@ -41,7 +41,7 @@ const pic = (
 const shapes: Record<string, THREE.Shape[]> = {};
 const outline = (c: string) => (shapes[c] ||= trace(SIGN[c].p));
 /** Clash Display letters standing off a board, centred on x, no wider than `max`. */
-function word(
+export function word(
   b: Build,
   text: string,
   cap: number,
@@ -419,50 +419,6 @@ const market =
 
 /** What stands at each of these stops. */
 export const TOWN2: Record<string, Maker> = {
-  // Student Information System: the records office, with a report card on the roof.
-  records(b, g) {
-    b.box(17, 0.3, 10.5, PAVE, 0, 0, 0.5);
-    b.box(12.5, 5.6, 6, "#a9c4ee", 0, 0.3, -1);
-    b.box(13.1, 0.6, 6.6, CREAM, 0, 5.9, -1);
-    for (const x of [-4.6, -2.4, 2.4, 4.6]) {
-      g.box(1.5, 2.2, 0.14, C.glass, x, 1.9, 2.05);
-      b.box(1.8, 0.2, 0.36, CREAM, x, 1.7, 2.1);
-    }
-    b.box(2, 3.1, 0.18, "#24386f", 0, 0.3, 2.05);
-    b.box(3.6, 0.3, 1.8, CREAM, 0, 3.7, 2.8);
-    for (const x of [-1.5, 1.5]) b.box(0.26, 3.4, 0.26, CREAM, x, 0.3, 3.5);
-    b.at(0.2, 6.5, -0.8, 0.07, () => {
-      b.box(7.4, 8.6, 0.4, "#fffdf6");
-      b.box(7.4, 1.5, 0.48, "#24386f", 0, 7.1, 0);
-      b.geo(new THREE.CylinderGeometry(0.5, 0.5, 0.6, 8), C.yellow, { p: [-2.9, 7.85, 0], r: [Math.PI / 2, 0, 0] });
-      b.box(3.6, 0.36, 0.56, "#ffffff", -0.1, 7.7, 0);
-      ["#3a9bd6", "#2f9c55", C.yellow, "#ff8a2c", "#3a9bd6"].forEach((c, i) => {
-        const y = 5.9 - i * 1.05;
-        b.box(1.9, 0.3, 0.46, "#7f929b", -2.3, y + 0.16, 0);
-        for (let j = 0; j < 4; j++) b.box(0.82, 0.68, 0.46, j === 3 ? c : "#dfe8ec", -0.5 + j * 1.04, y, 0);
-        b.box(6.6, 0.06, 0.44, "#c9d5da", 0, y - 0.2, 0);
-      });
-      b.box(2.6, 0.22, 0.46, "#7f929b", -1.9, 0.6, 0);
-    });
-    b.at(-6.9, 0.3, 3.4, 0.3, () => {
-      for (let i = 0; i < 3; i++) {
-        b.box(1.5, 1.05, 1.4, "#7d93b8", 0, i * 1.08, 0);
-        b.box(0.5, 0.14, 0.14, CREAM, 0, i * 1.08 + 0.6, 0.75);
-      }
-    });
-    b.at(
-      5.6,
-      0.3,
-      4,
-      -0.4,
-      () => {
-        person(b, "#ffffff", "#24386f");
-        b.box(0.5, 0.65, 0.1, "#fffdf6", 0.36, 0.9, 0.35);
-      },
-      1.2,
-    );
-    b.at(4.1, 0.3, 4.6, 0.2, () => person(b, "#f08a2c", "#33415a"), 1.2);
-  },
   // Recognition: the fiesta stage.
   awards(b) {
     b.box(23, 1.3, 8, "#b8332c", 3, 0, -0.5);

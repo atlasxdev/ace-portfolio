@@ -1,164 +1,135 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import { useCover, useParked, useTownState } from "@/components/town/context";
+import { useCover } from "@/components/town/context";
 import { Rich } from "@/components/town/rich";
-import { Panel, Stop, Title } from "@/components/town/stop";
+import { Stop, Title } from "@/components/town/stop";
+import { useLoading } from "@/components/town/stops/nearby";
 import { ProjectLinks, ProjectPage, years } from "@/components/town/stops/work/project-page";
-import { Spot } from "@/components/town/stops/work/spot";
 import { Tools } from "@/components/town/tools";
-import { Button } from "@/components/ui/button";
-import { hrefOf, PROJECT_AT, PROJECT_IDS, projectAt, stopAt, type Project, type ProjectId } from "@/town/road";
+import { type Project, projectHref, PROJECTS, slug, stillOf } from "@/town/road";
 
-/** The way into Projects: every building on an island of its own, with its name on a sign. */
-export function ProjectsGate() {
+/**
+ * The town cinema: a poster for every project, all of them at once. Pointing
+ * at one plays its film where it hangs, and pressing it opens everything about
+ * it. The address says which is open, so each project has a link of its own.
+ */
+export function Cinema() {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  /** The last one opened, which stays there while its page closes. */
+  const [project, setProject] = useState<Project | null>(null);
+  useCover("project", open);
+
+  const read = useEffectEvent(() => {
+    const asked = PROJECTS.find((p) => location.pathname + location.hash === projectHref(p.title));
+    setOpen(Boolean(asked));
+    if (asked) setProject(asked);
+  });
+  useEffect(() => {
+    const go = () => read();
+    go();
+    addEventListener("popstate", go);
+    addEventListener("hashchange", go);
+    return () => {
+      removeEventListener("popstate", go);
+      removeEventListener("hashchange", go);
+    };
+  }, [pathname]);
+
+  const change = (next: boolean) => {
+    setOpen(next);
+    if (!next) history.replaceState(null, "", "/projects");
+  };
+
   return (
-    <Stop id="arch-projects" still>
-      <div className="shore">
-        <Title of="arch-projects">Everything I’ve built</Title>
-        <p>
-          Every project is a building in this town. Tap one and the jeepney takes you there, to its film or what it
-          does.
-        </p>
+    <Stop id="cinema" still>
+      <div className="bill" data-scrolls>
+        <div className="marquee" data-pin="marquee" data-em="38">
+          <Title of="cinema">Everything I&rsquo;ve built</Title>
+          <p>{PROJECTS.length} projects, now showing. Press a poster.</p>
+        </div>
+        <ul className="posters" data-pin="posters" data-em="68">
+          {PROJECTS.map((p) => (
+            <Poster key={p.title} project={p} />
+          ))}
+        </ul>
       </div>
-      <ul className="isles">
-        {PROJECT_IDS.map((id, i) => (
-          <Spot key={id} id={`isle${i}`} out={4.6}>
-            <Link href={hrefOf(id)}>{PROJECT_AT[id]}</Link>
-          </Spot>
-        ))}
-      </ul>
+      {project && <ProjectPage project={project} open={open} onOpenChange={change} />}
     </Stop>
   );
 }
 
-/** What the boards without a film are painted. */
-const PAINT: Partial<Record<ProjectId, string>> = {
-  store: "#1f7f79",
-  sign: "#1b4aad",
-  tower: "#c62d1f",
-  hiring: "#b04f16",
-};
+function Poster({ project }: { project: Project }) {
+  const { title, line, video } = project;
+  const loading = useLoading("cinema");
+  const film = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
 
-/** A roadside billboard: the project's film up top if it has one, or its name in paint. */
-export function Billboard({ id }: { id: ProjectId }) {
-  const project = projectAt(id);
-  return (
-    <Stop id={id}>
-      <Panel className="billboard">
-        {project.video ? (
-          <FilmBoard id={id} project={project} video={project.video} />
-        ) : (
-          <PaintedBoard id={id} project={project} color={PAINT[id] ?? "#1b4aad"} />
-        )}
-      </Panel>
-    </Stop>
-  );
-}
+  const play = () => {
+    const v = film.current;
+    if (!v || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // React leaves `muted` out of the server's HTML, and without it browsers refuse to play.
+    v.muted = true;
+    v.play().catch(() => {});
+  };
+  const stop = () => {
+    setPlaying(false);
+    film.current?.pause();
+  };
 
-function PaintedBoard({ id, project, color }: { id: ProjectId; project: Project; color: string }) {
   return (
-    <div className="ad painted" data-project={project.title} style={{ "--paint": color } as React.CSSProperties}>
-      <div>
-        <Title of={id}>{project.title}</Title>
+    <li data-project={title}>
+      <Link
+        href={projectHref(title)}
+        className="poster"
+        onPointerEnter={(e) => e.pointerType === "mouse" && play()}
+        onPointerLeave={stop}
+        onFocus={play}
+        onBlur={stop}>
+        <span className="poster-still">
+          <Image
+            src={stillOf(project)}
+            alt=""
+            width={640}
+            height={360}
+            sizes="(max-aspect-ratio: 1/1) 46vw, 270px"
+            loading={loading}
+          />
+          {video && (
+            <>
+              <video
+                ref={film}
+                src={video.src.replace(/\.mp4$/, "-540p.mp4")}
+                preload="none"
+                muted
+                loop
+                playsInline
+                tabIndex={-1}
+                aria-hidden
+                data-playing={playing || undefined}
+                onPlaying={() => setPlaying(true)}
+              />
+              <span className="poster-film">{`Film, 0:${String(video.duration).padStart(2, "0")}`}</span>
+            </>
+          )}
+        </span>
+        <h3>{title}</h3>
+        <span className="poster-line">{line}</span>
+      </Link>
+      {/* What its page says, for readers that can't open it: search engines, and a page without 3D. */}
+      <div className="film-more">
         <p className="meta">{years(project.dates)}</p>
-      </div>
-      <div>
         <p>
           <Rich text={project.description} />
         </p>
-        <Tools names={project.technologies} on={id} />
+        <Tools names={project.technologies} on={slug(title)} />
         <ProjectLinks links={project.links} />
       </div>
-    </div>
-  );
-}
-
-function FilmBoard({ id, project, video }: { id: ProjectId; project: Project; video: NonNullable<Project["video"]> }) {
-  const [open, setOpen] = useState(false);
-  const parked = useParked(id);
-  useCover("project", open);
-
-  return (
-    <>
-      <Film id={id} title={project.title} video={video} playing={parked && !open} onOpen={() => setOpen(true)} />
-      <div className="ad" data-project={project.title}>
-        <div>
-          <Title of={id}>{project.title}</Title>
-          <p className="meta">{years(project.dates)}</p>
-          <Button className="mt-auto self-start" onClick={() => setOpen(true)}>
-            See the project
-          </Button>
-        </div>
-        <div>
-          <p>
-            <Rich text={video.blurb} />
-          </p>
-          <ProjectLinks links={project.links} />
-        </div>
-        {/* What the project page says, for readers that can't open it: search engines, and a page without 3D. */}
-        <div className="film-more">
-          <p>
-            <Rich text={project.description} />
-          </p>
-          <Tools names={project.technologies} on={id} />
-        </div>
-      </div>
-      <ProjectPage project={project} open={open} onOpenChange={setOpen} />
-    </>
-  );
-}
-
-/** The film as the billboard's picture, silent and only while you're parked beside it. Pressing it opens the full one. */
-function Film({
-  id,
-  title,
-  video,
-  playing,
-  onOpen,
-}: {
-  id: ProjectId;
-  title: string;
-  video: NonNullable<Project["video"]>;
-  playing: boolean;
-  onOpen: () => void;
-}) {
-  const film = useRef<HTMLVideoElement>(null);
-  // The four posters wait until you're in Barangay Projects, so they never slow the way in.
-  const nearby = useTownState((s) => s.plain || stopAt(s.near)?.brgy === stopAt(id)?.brgy);
-
-  useEffect(() => {
-    const v = film.current!;
-    // React leaves `muted` out of the server's HTML, and without it browsers refuse to play.
-    v.muted = true;
-    if (playing && !matchMedia("(prefers-reduced-motion: reduce)").matches) v.play().catch(() => {});
-    else v.pause();
-  }, [playing]);
-
-  return (
-    <button
-      type="button"
-      className="film"
-      aria-label={`Watch the ${title} film, ${video.duration} seconds`}
-      onClick={onOpen}>
-      <video
-        ref={film}
-        src={video.src.replace(/\.mp4$/, "-540p.mp4")}
-        poster={nearby ? video.poster : undefined}
-        preload="none"
-        muted
-        loop
-        playsInline
-        tabIndex={-1}
-      />
-      <noscript>
-        {/* eslint-disable-next-line @next/next/no-img-element -- next/image would load it with scripts on too */}
-        <img src={video.poster} alt="" />
-      </noscript>
-      <span className="film-play" />
-      <span className="film-length">{`0:${String(video.duration).padStart(2, "0")}`}</span>
-    </button>
+    </li>
   );
 }

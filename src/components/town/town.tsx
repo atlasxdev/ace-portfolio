@@ -30,7 +30,9 @@ const TITLES: Record<string, string> = {
 /** Sets the address bar and the tab for the stop you're parked at. */
 function label(id: string) {
   const href = hrefOf(id);
-  if (location.pathname + location.hash !== href) history.replaceState(null, "", href);
+  // an address that opens something at this stop, `/projects#marginalia`, stays as it is
+  const inside = location.pathname === href && stopFor(href, location.hash) === id;
+  if (!inside && location.pathname + location.hash !== href) history.replaceState(null, "", href);
   const title = TITLES[href.split("#")[0]];
   document.title = title ? `${title} | ${DATA.name}` : `${DATA.name} - Full-Stack & Automation Engineer`;
 }
@@ -138,6 +140,8 @@ export function Town({ posts, children }: { posts: PostCard[]; children: React.R
     ours.current = a.pathname;
     if (a.pathname + a.hash !== location.pathname + location.hash) {
       history.pushState(null, "", a.pathname + a.hash);
+      // the browser only says so by itself when it follows the link
+      dispatchEvent(new HashChangeEvent("hashchange"));
     }
     town.show(id);
   }
