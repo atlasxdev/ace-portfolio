@@ -5,7 +5,7 @@ import { clamp, rr, pick, type Build, type Maker, type Vec3 } from "./kit";
 import { trace } from "./letters";
 import { SIGN } from "./sign";
 import { C, bush, rock, person, web } from "./things";
-import { STEP, lamina, cup, code } from "./studio";
+import { STEP, cup, code } from "./studio";
 
 const PAVE = "#dcd3c0";
 const WOOD = "#d9a25a";
@@ -463,7 +463,6 @@ export const TOWN2: Record<string, Maker> = {
     );
     b.at(4.1, 0.3, 4.6, 0.2, () => person(b, "#f08a2c", "#33415a"), 1.2);
   },
-  depot: (b, g) => b.at(0, 0.2, 0, 0, () => g.at(0, 0.2, 0, 0, () => lamina(b, g), 0.86), 0.86),
   // Recognition: the fiesta stage.
   awards(b) {
     b.box(23, 1.3, 8, "#b8332c", 3, 0, -0.5);

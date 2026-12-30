@@ -14,26 +14,27 @@ import {
   Mountain,
   Square,
   X,
-  type LucideIcon,
+  type LucideIcon, MapPin
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 
 import type { ChatEvent } from "@/app/api/chat/route";
 import { AgFace } from "@/components/ag-face";
 import { PaletteSnake } from "@/components/palette-snake";
 import { PaletteSource } from "@/components/palette-source";
-import { useCover, useTown } from "@/components/town/context";
-import { writeToAce } from "@/components/town/write";
+import { useCover, useTown, useTownState } from "@/components/town/context";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DATA } from "@/data/resume";
 import { TECH_BAND } from "@/data/stacks";
-import { OPEN_CHAT_EVENT } from "@/lib/chat-events";
+import { OPEN_CHAT_EVENT, questionIn } from "@/lib/chat-events";
 import { findChatProject } from "@/lib/chat-projects";
+import { writeToAce } from "@/lib/mail";
 import { QUICK } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { tourOf } from "@/town/guide";
 import { PROJECT_AT, PROJECT_IDS } from "@/town/road";
 
 type Message = {
@@ -164,9 +165,9 @@ function useTypedText(text: string, animate: boolean) {
   return smooth ? text.slice(0, shown) : text;
 }
 
-export default function Chatbot({ openOnMount = false }: { openOnMount?: boolean }) {
-  // Opened before it had loaded (see DeferredChat): start open.
-  const [isOpen, setIsOpen] = useState(openOnMount);
+/** `asked` is set if it was opened before it had loaded (see DeferredChat): the question it was opened with, or "". */
+export default function Chatbot({ asked = null }: { asked?: string | null }) {
+  const [isOpen, setIsOpen] = useState(asked !== null);
   const [screen, setScreen] = useState<Screen | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -183,7 +184,14 @@ export default function Chatbot({ openOnMount = false }: { openOnMount?: boolean
   const reduced = useReducedMotion();
   const pathname = usePathname();
   const router = useRouter();
-  const starters = isPost(pathname) ? POST_STARTERS : STARTERS;
+  // The question Ag offers at this stop comes first.
+  const near = useTownState((s) => s.near);
+  const here = tourOf(near)?.ask;
+  const starters = isPost(pathname)
+    ? POST_STARTERS
+    : here
+      ? [{ icon: MapPin, text: here }, ...STARTERS.slice(1)]
+      : STARTERS;
 
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -200,11 +208,20 @@ export default function Chatbot({ openOnMount = false }: { openOnMount?: boolean
     isOpenRef.current = isOpen;
   });
 
+  const answer = useEffectEvent((question: string) => {
+    if (question) ask(question);
+  });
   useEffect(() => {
-    const open = () => setIsOpen(true);
+    const open = (e: Event) => {
+      setIsOpen(true);
+      answer(questionIn(e));
+    };
     window.addEventListener(OPEN_CHAT_EVENT, open);
     return () => window.removeEventListener(OPEN_CHAT_EVENT, open);
   }, []);
+  useEffect(() => {
+    if (asked) answer(asked);
+  }, [asked]);
 
   // ⌘K / Ctrl+K toggles the chat from anywhere; "/" opens it unless you're
   // already typing somewhere. Esc closing comes free from the dialog.
@@ -350,8 +367,8 @@ export default function Chatbot({ openOnMount = false }: { openOnMount?: boolean
   };
 
   const messageAce = () => {
-    drive("lot");
-    writeToAce(town);
+    leave();
+    writeToAce();
   };
 
   const schedule = () => {

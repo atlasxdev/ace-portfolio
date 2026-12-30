@@ -2,6 +2,7 @@ import type { Town, TownState } from "@/components/town/context";
 
 import { eyeFor, LOST, type Eye } from "./camera";
 import { hourInCalamba, phaseOf } from "./clock";
+import { type Side, tourOf } from "./guide";
 import { BARANGAYS, CLOSED, HERO, hrefOf, PROJECT_IDS, STOPS } from "./road";
 import type { makeWorld, World } from "./world";
 
@@ -21,7 +22,7 @@ export type Parts = {
 /** The 3D, once it has been downloaded (see load.ts). */
 export type Scenery = {
   makeWorld: typeof makeWorld;
-  /** The landmarks on the Experience map: which building, and where on the paper. */
+  /** The landmarks on the roadmap: which building, and where on the paper. */
   marks: readonly (readonly [string, number, number, number])[];
   /** How far along the map's road each one is, 0 to 1. */
   stopsAt: readonly number[];
@@ -35,10 +36,14 @@ const toward = (a: number, b: number, step: number) => (Math.abs(b - a) <= step 
 
 /** A screenful of scrolling drives this many screenfuls of road. */
 const PACE = 2.2;
+/** What Ag's card keeps clear of at a stop. */
+const WORDS = ".panel:not(.jobs), .map-print, .legend, h1, h2, p, li, button, a";
+/** How long Ag springs about after popping up to speak, in ms. */
+const POP = 1000;
 const IDS = [HERO, ...STOPS.map((s) => s.id)];
 const PLACES = [0, ...STOPS.map((s) => s.x)];
 const LAST = IDS.length - 1;
-const OFFICE = IDS.indexOf("office");
+const ROADMAP = IDS.indexOf("roadmap");
 const KEYS: Record<string, 1 | -1> = {
   ArrowRight: 1,
   ArrowDown: 1,
@@ -132,7 +137,14 @@ export class Drive implements Town {
   // Ag
   private line = "";
   private lineUntil = 0;
-  private lineWide = 0;
+  private lineBox: [number, number] = [0, 0];
+  /** When Ag last popped up to say something about a stop. */
+  private poppedAt = -Infinity;
+  /** Which side of the jeepney the bubble is on, and what that was worked out for. */
+  private side: Side = "up";
+  private spot = "";
+  /** What the bubble has in it. */
+  private said = "";
   private happyUntil = 0;
 
   // things you can play with, kept here so they're right from the first frame
@@ -240,7 +252,17 @@ export class Drive implements Town {
     }
     document.fonts?.addEventListener("loadingdone", this.layout, { signal });
     const clock = setInterval(this.wake, 1000);
-    signal.addEventListener("abort", () => clearInterval(clock));
+    // Ag's card changes size when it first shows, and when its font arrives.
+    const { bubble } = this.parts!;
+    const sized = new ResizeObserver(() => {
+      this.lineBox = [bubble.offsetWidth, bubble.offsetHeight];
+      this.wake();
+    });
+    sized.observe(bubble);
+    signal.addEventListener("abort", () => {
+      clearInterval(clock);
+      sized.disconnect();
+    });
 
     this.layout();
     this.show(start, true);
@@ -596,13 +618,13 @@ export class Drive implements Town {
   };
 
   /**
-   * Where the jeepney is on the Experience map: how much of it is there and
+   * Where the jeepney is on the roadmap: how much of it is there and
    * not on the road, and how far along the map's own road it has got.
    */
   private ride(dt: number) {
     const { car, scenery } = this;
     if (!scenery) return { k: 0, t: 0, back: false };
-    const on = Math.abs(this.at[OFFICE] - this.cur) < this.w * 0.22 ? 1 : 0;
+    const on = Math.abs(this.at[ROADMAP] - this.cur) < this.w * 0.22 ? 1 : 0;
     const to = scenery.stopsAt[this.mark];
     const x = scenery.marks[this.mark][1];
     if (this.calm?.matches) {
@@ -657,7 +679,7 @@ export class Drive implements Town {
     const open = tall ? Math.max(75, (75 * wide) / 0.46) : Math.max(96, 60 * wide);
     const far = (k: number, eye: Eye) => (k ? this.reach(eye, tall) : open);
     // the map is wider than a phone, so there the view slides along it with the jeepney
-    const map = tall ? (i === OFFICE ? 1 - q : j === OFFICE && i !== j ? q : 0) * this.car.x : 0;
+    const map = tall ? (i === ROADMAP ? 1 - q : j === ROADMAP && i !== j ? q : 0) * this.car.x : 0;
     const parked = -need * 0.29;
     return {
       x: mix(PLACES[i], PLACES[j], t),
@@ -719,6 +741,8 @@ export class Drive implements Town {
       const ride = this.ride(dt);
       const jeepAt = lost ? -14 : shot.jeepAt;
       const happy = now < this.happyUntil;
+      const popped = now - this.poppedAt;
+      const popping = popped < POP;
       this.world.render({
         ...shot,
         ...(lost && { x: CLOSED, need: this.need, ...LOST[tall ? "tall" : "wide"] }),
@@ -728,14 +752,17 @@ export class Drive implements Town {
         spin: (shot.x + jeepAt) / 0.754 + ride.t * 90,
         onMap: ride,
         mood: happy ? "happy" : speed > 1.8 ? "down" : speed < -1.8 ? "up" : "hello",
-        squash: clamp(1 + speed * 0.1, 0.72, 1.32) * (happy ? 1 + Math.sin((this.happyUntil - now) / 60) * 0.07 : 1),
+        squash:
+          clamp(1 + speed * 0.1, 0.72, 1.32) *
+          (happy ? 1 + Math.sin((this.happyUntil - now) / 60) * 0.07 : 1) *
+          (popping ? 1 + Math.sin(popped / 62) * 0.3 * Math.exp(-popped / 230) : 1),
         bump: speed && !still ? Math.abs(Math.sin(cur / 60)) * 0.05 * clamp(Math.abs(speed)) : 0,
         lean: still ? 0 : clamp(speed * 0.012, -0.04, 0.04),
       });
       this.follow();
-      this.speak(now, near);
+      this.speak(now, near, cur === target && !speed);
       this.set({ ready: true });
-      busy = this.world.busy() || Boolean(ride.moving);
+      busy = this.world.busy() || Boolean(ride.moving) || now - this.poppedAt < POP;
     }
 
     const changing = Math.abs(want - this.hour) > 0.004;
@@ -794,24 +821,70 @@ export class Drive implements Town {
   }
 
   /** Ag's button and speech bubble, over Ag. */
-  private speak(now: number, near: number) {
+  private speak(now: number, near: number, still: boolean) {
     const { ag, bubble } = this.parts!;
-    const { w, h, cur, speed } = this;
+    const { w, h, speed } = this;
     const { tall, lost } = this.state;
     const [x, y] = this.world!.agAt(w, h);
     ag.style.transform = `translate(${x}px,${y + 26}px)`;
     if (Math.abs(speed) > 2.4 && now > this.lineUntil) this.say(speed > 0 ? "Wheee!" : "Backing up!", { ms: 700 });
-    const line =
-      now < this.lineUntil ? this.line : lost ? "Wrong way!" : cur < w * 0.06 && !tall ? "Scroll and I’ll drive." : "";
-    if (line && bubble.textContent !== line) {
-      bubble.textContent = line;
-      this.lineWide = bubble.offsetWidth;
+    // Between stops it only calls out. At one it's your guide, and stays up as long as you're there.
+    const told = still && !lost && !tall ? tourOf(IDS[near]) : null;
+    const line = now < this.lineUntil ? this.line : lost ? "Wrong way!" : (told?.line ?? "");
+    const guide = line && line === told?.line ? told : null;
+    if (line && this.said !== line) {
+      this.said = line;
+      bubble.querySelector(".ag-line")!.textContent = line;
+      bubble.querySelector(".ag-ask")!.textContent = guide?.ask ?? "";
+      bubble.toggleAttribute("data-guide", Boolean(guide));
+      this.lineBox = [bubble.offsetWidth, bubble.offsetHeight];
+      if (guide && !this.calm?.matches) this.poppedAt = now;
+      // the last thing it said may be on its way out: this one starts again from nothing
+      bubble.removeAttribute("data-up");
+      void bubble.offsetWidth;
     }
-    bubble.style.opacity = line ? "1" : "0";
-    // the jeepney starts near the left edge, where the name is, so there it speaks to the left
-    const left = !near && !tall && !lost;
-    const from = clamp(x - (left ? 132 : 0), 12, Math.max(12, w - this.lineWide - 12));
-    bubble.style.transform = `translate(${from}px,${y - 62}px)`;
-    bubble.toggleAttribute("data-left", left);
+    if (!line) this.said = "";
+    bubble.toggleAttribute("data-up", Boolean(line));
+    if (!line) return;
+
+    const [wide, high] = this.lineBox;
+    const jeep = this.world!.jeepAt(w, h);
+    const arch = this.world!.archAt(w, h);
+    const place: Record<Side, [number, number]> = {
+      down: [jeep.x - wide * 0.4, jeep.y + 14],
+      ahead: [jeep.front + 18, jeep.y - high * 0.8],
+      behind: [jeep.back - wide - 18, jeep.y - high],
+      back: [x - wide + 34, y - high - 16],
+      up: [x - 18, y - high - 16],
+      arch: [arch.x - wide / 2, arch.y + 12],
+    };
+    const at = (side: Side) => {
+      const [left, top] = place[side];
+      return [clamp(left, 12, Math.max(12, w - wide - 12)), clamp(top, 82, h - 74 - high)];
+    };
+    // Its own spot at this stop, or wherever else round the jeepney is clear of the words on this screen.
+    const spot = `${line} ${w} ${h} ${wide} ${high}`;
+    if (this.spot !== spot) {
+      this.spot = spot;
+      this.side = guide?.side ?? "up";
+      if (guide) {
+        const taken = [...this.sections[near].querySelectorAll(WORDS)].map((el) => el.getBoundingClientRect());
+        taken.push(new DOMRect(jeep.back, y, jeep.front - jeep.back, jeep.y - y));
+        const covered = (side: Side) => {
+          const [left, top] = at(side);
+          return taken.reduce((sum, r) => {
+            const across = Math.min(left + wide, r.right) - Math.max(left, r.left);
+            const down = Math.min(top + high, r.bottom) - Math.max(top, r.top);
+            return sum + Math.max(0, across) * Math.max(0, down);
+          }, 0);
+        };
+        const sides = [guide.side, ...(Object.keys(place) as Side[])];
+        this.side = sides.reduce((best, side) => (covered(side) < covered(best) ? side : best));
+      }
+      bubble.dataset.side = this.side;
+    }
+    bubble.style.translate = at(this.side)
+      .map((v) => `${v.toFixed(1)}px`)
+      .join(" ");
   }
 }

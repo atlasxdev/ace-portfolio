@@ -1,23 +1,14 @@
 "use client";
 
-import { About, Certificates, Blackboard, Hero, JourneyGate, Plaques, Postcard } from "@/components/town/stops/story";
+import { About, Certificates, Blackboard, Hero, Plaques, Roadmap } from "@/components/town/stops/story";
 import { BlogGate, Newspaper, type PostCard } from "@/components/town/stops/blog";
-import { CallShed, Signboard } from "@/components/town/stops/contact";
-import {
-  ApproachList,
-  Billboard,
-  ExperienceMap,
-  Goods,
-  ProjectsGate,
-  Stalls,
-  StacksGate,
-} from "@/components/town/stops/work";
+import { CallShed, Envelope } from "@/components/town/stops/contact";
+import { ApproachList, Billboard, Goods, Jobs, ProjectsGate, Stalls, StacksGate } from "@/components/town/stops/work";
 import { HERO, isProject } from "@/town/road";
 
 /** What stands at each stop, by its id in src/town/road.ts. */
 export function StopAt({ id, posts }: { id: string; posts: PostCard[] }) {
   if (isProject(id)) return <Billboard id={id} />;
-  if (/^j\d+$/.test(id)) return <Postcard n={Number(id.slice(1))} />;
   if (/^m\d+$/.test(id)) return <Stalls n={Number(id.slice(1))} />;
   switch (id) {
     case HERO:
@@ -27,7 +18,7 @@ export function StopAt({ id, posts }: { id: string; posts: PostCard[] }) {
     case "arch-projects":
       return <ProjectsGate />;
     case "office":
-      return <ExperienceMap />;
+      return <Jobs />;
     case "awards":
       return <Plaques />;
     case "w0":
@@ -40,14 +31,14 @@ export function StopAt({ id, posts }: { id: string; posts: PostCard[] }) {
       return <Certificates />;
     case "campus":
       return <Blackboard />;
-    case "arch-journey":
-      return <JourneyGate />;
+    case "roadmap":
+      return <Roadmap />;
     case "arch-blog":
       return <BlogGate />;
     case "news":
       return <Newspaper posts={posts} />;
     case "lot":
-      return <Signboard />;
+      return <Envelope />;
     case "shed":
       return <CallShed />;
     default:

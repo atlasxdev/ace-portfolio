@@ -21,7 +21,7 @@ import { GLYPHS, trace, WORDS } from "./letters";
 import { type Light, lightAt } from "./light";
 import { makeLots } from "./lots";
 import { makeMotion } from "./motion";
-import { HOME } from "./road";
+import { HOME, BARANGAYS } from "./road";
 import { makeSky } from "./sky";
 import { ace, C } from "./things";
 
@@ -179,6 +179,26 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
   /** Where Ag's lid is. */
   const agAt = (w: number, h: number) => toScreen(jeep.ag.localToWorld(point.set(0, 2.9, 0)), w, h);
 
+  /** Under the jeepney, and how far its two ends reach. */
+  const jeepAt = (w: number, h: number) => {
+    const { x, y, z } = jeep.o.position;
+    const size = jeep.o.scale.x;
+    const [front] = toScreen(point.set(x + 4.4 * size, y, z + 1.4 * size), w, h);
+    const [left, top] = toScreen(point.set(x, y, z + 1.6 * size), w, h);
+    const [back] = toScreen(point.set(x - 4.6 * size, y, z + 1.4 * size), w, h);
+    return { x: left, y: top, front, back };
+  };
+
+  /** The foot of the arch nearest the camera. */
+  const archAt = (w: number, h: number) => {
+    const q = BARANGAYS.reduce((a, b) =>
+      Math.abs(b.arch - cam.position.x) < Math.abs(a.arch - cam.position.x) ? b : a,
+    );
+    const { x, z } = things[`gate-${q.id}`].o.position;
+    const [left, top] = toScreen(point.set(x, 0, z + 1.6), w, h);
+    return { x: left, y: top, front: left, back: left };
+  };
+
   // ── Touch ────────────────────────────────────────────────────────────────
   const ray = new Raycaster();
   ray.far = 420;
@@ -265,6 +285,8 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
     render,
     aim,
     agAt,
+    jeepAt,
+    archAt,
     pinAt,
     spotAt,
     pickAt,

@@ -280,13 +280,146 @@
     letter-spacing: -0.01em;
   }
 
-  /* ── Experience: the names printed on the map, its flags, its legend ─── */
+  /* ── Experience: a company ID for each job, on its lanyard ───────────── */
+  .panel.jobs {
+    width: min(1060px, 69vw);
+    background: none;
+    clip-path: none;
+  }
+
+  .panel.jobs::before {
+    display: none;
+  }
+
+  /* They swing past its edges, so it can't be a box that scrolls. */
+  .panel.jobs > .in {
+    padding: 0;
+    overflow: visible;
+  }
+
+  .ids {
+    display: grid;
+    grid-template-columns: 1.62fr 1fr;
+    gap: 22px;
+    align-items: start;
+  }
+
+  .id {
+    --strap: #4457a8;
+    --strap-2: #394a92;
+    position: relative;
+    padding: 0 28px 26px;
+    background: linear-gradient(118deg, #ffffff 0 58%, #f1f5f7 58%);
+    color: #0d2f3a;
+    transform-origin: 50% -80px;
+  }
+
+  .id:nth-child(even) {
+    --strap: #23292e;
+    --strap-2: #14181b;
+  }
+
+  /* The lanyard, from past the top of the screen to the slot it's clipped through. */
+  .id::before {
+    content: "";
+    position: absolute;
+    left: calc(50% - 22px);
+    bottom: calc(100% - 20px);
+    width: 44px;
+    height: 60vh;
+    background: linear-gradient(118deg, var(--strap) 50%, var(--strap-2) 50%) 0 0/44px 88px;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), 66% 100%, 34% 100%, 0 calc(100% - 26px));
+  }
+
+  /* The slot. */
+  .id::after {
+    content: "";
+    position: absolute;
+    top: 12px;
+    left: calc(50% - 36px);
+    width: 72px;
+    height: 10px;
+    background: #fff;
+    opacity: 0.9;
+  }
+
+  .id-company {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-inline: -28px;
+    padding: 36px 28px 16px;
+    background: linear-gradient(118deg, var(--strap) 0 54%, var(--strap-2) 54%);
+    color: #fff;
+  }
+
+  .id-company img {
+    width: 68px;
+    height: 68px;
+    padding: 6px;
+    background: #fff;
+    object-fit: contain;
+  }
+
+  .panel .id-company p {
+    display: grid;
+    color: #fff;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+
+  .id-company a {
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .id h3 {
+    margin-top: 18px;
+    color: #b8281b;
+    font: 600 38px/1.04 var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  .id:nth-child(even) h3 {
+    font-size: 30px;
+  }
+
+  .id-dates {
+    display: grid;
+    margin-top: 6px;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+
+  .id-dates strong {
+    font-size: 18px;
+  }
+
+  .id-did {
+    display: grid;
+    gap: 9px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 2px solid #d5dfe3;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+
+  .id-did b {
+    font-weight: 700;
+  }
+
+  [data-t="night"] .id {
+    background: linear-gradient(118deg, #e9eefb 0 58%, #dbe3f5 58%);
+  }
+
+  /* ── Journey: the title printed on the map, its flags, its legend ────── */
   .map-print {
     display: flex;
     flex-direction: column;
     justify-content: center;
     padding: 0 0.4em;
-    color: #5c3408;
+    color: #14461f;
     line-height: 1.1;
   }
 
@@ -302,19 +435,11 @@
     font-weight: 600;
   }
 
-  .map-print[data-pin="vizserve"] {
-    color: #14461f;
-  }
-
   [data-t="dusk"] .map-print {
-    color: #2c1503;
-  }
-
-  [data-t="dusk"] .map-print[data-pin="vizserve"] {
     color: #0a2b12;
   }
 
-  [data-t="night"] .map-print[data-pin] {
+  [data-t="night"] .map-print {
     color: #ffe7ab;
   }
 
@@ -330,6 +455,22 @@
     padding: 0.1em 0.4em;
     background: #1a2440;
     text-shadow: none;
+  }
+
+  .flags button {
+    padding: 6px 12px 7px;
+    font-size: 15px;
+  }
+
+  .flags b {
+    display: block;
+    color: #b8281b;
+    font: 600 17px/1.15 var(--font-display);
+    letter-spacing: -0.01em;
+  }
+
+  .flags button:is(:hover, [aria-pressed="true"]) b {
+    color: inherit;
   }
 
   .flags button[aria-pressed="true"] {
@@ -348,10 +489,11 @@
     bottom: 84px;
     display: grid;
     grid-template-columns: 1fr auto;
-    gap: 6px 34px;
+    gap: 6px 30px;
     align-items: center;
-    width: min(1010px, calc(100vw - 96px));
-    padding: 20px 28px;
+    width: min(1240px, calc(100vw - 96px));
+    min-height: 196px;
+    padding: 22px 28px 20px 24px;
     background: linear-gradient(118deg, #fffaf0 0 58%, #f8eed8 58%);
     color: #0d2f3a;
     translate: -50% 0;
@@ -360,9 +502,15 @@
 
   .legend article {
     display: grid;
-    grid-template-columns: 290px 1fr;
-    gap: 2px 30px;
-    align-items: start;
+    grid-template-columns: 206px 262px 1fr;
+    gap: 2px 26px;
+    align-items: center;
+  }
+
+  .legend img {
+    width: 100%;
+    height: auto;
+    border: 6px solid #fff;
   }
 
   .legend h3 {
@@ -371,14 +519,13 @@
     letter-spacing: -0.02em;
   }
 
-  .legend article > p:not(.who) {
-    grid-row: span 2;
-    font-size: 17px;
+  .legend article > p {
+    font-size: 16px;
     line-height: 1.42;
   }
 
   .legend .who {
-    grid-column: 1/-1;
+    margin-bottom: 4px;
     color: #2a4a55;
     font-size: 16px;
   }
@@ -687,6 +834,55 @@
 
   /* ── Short ones: a laptop with the browser's bars all showing ────────── */
   @media (max-height: 680px) and (min-aspect-ratio: 1/1) {
+    /* Here the longer ID doesn't fit, so it scrolls, and the lanyards go. */
+    .panel.jobs {
+      width: 74vw;
+    }
+
+    .panel.jobs > .in {
+      overflow: hidden auto;
+    }
+
+    .id::before,
+    .id::after {
+      display: none;
+    }
+
+    .id {
+      padding: 0 22px 16px;
+    }
+
+    .id-company {
+      gap: 12px;
+      margin-inline: -22px;
+      padding: 10px 22px;
+    }
+
+    .id-company img {
+      width: 44px;
+      height: 44px;
+      padding: 4px;
+    }
+
+    .id h3,
+    .id:nth-child(even) h3 {
+      margin-top: 12px;
+      font-size: 26px;
+    }
+
+    .id-did {
+      gap: 5px;
+      margin-top: 9px;
+      padding-top: 9px;
+      font-size: 14.5px;
+      line-height: 1.35;
+    }
+
+    .legend img {
+      max-height: 120px;
+      object-fit: cover;
+    }
+
     .shore {
       bottom: 78px;
       width: 340px;
@@ -729,13 +925,14 @@
     .legend {
       bottom: 74px;
       padding: 14px 24px 12px;
+      min-height: 0;
     }
 
     .legend h3 {
       font-size: 24px;
     }
 
-    .legend article > p:not(.who) {
+    .legend article > p {
       font-size: 16px;
     }
 
@@ -764,6 +961,47 @@
 
   /* ── Tall screens: the words go under the town ───────────────────────── */
   @media (max-aspect-ratio: 1/1) {
+    .panel.jobs {
+      width: min(620px, 100%);
+      max-height: 62vh;
+    }
+
+    .panel.jobs > .in {
+      overflow: hidden auto;
+    }
+
+    .ids {
+      grid-template-columns: 1fr;
+    }
+
+    .id::before,
+    .id::after {
+      display: none;
+    }
+
+    .id {
+      padding: 0 20px 20px;
+    }
+
+    .id-company {
+      margin-inline: -20px;
+      padding: 14px 20px;
+    }
+
+    .id h3,
+    .id:nth-child(even) h3 {
+      font-size: 29px;
+    }
+
+    .legend img {
+      display: none;
+    }
+
+    .legend [data-scrolls] {
+      max-height: 32vh;
+      overflow-y: auto;
+    }
+
     .lot-sign button {
       padding: 8px 12px 9px;
       font-size: 15px;
@@ -860,7 +1098,7 @@
       font-size: 25px;
     }
 
-    .legend article > p:not(.who) {
+    .legend article > p {
       margin-top: 6px;
       font-size: 16.5px;
     }

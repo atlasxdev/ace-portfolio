@@ -340,13 +340,63 @@
   }
 
   .ag-bubble {
+    display: grid;
     padding: 9px 15px;
     background: #fff;
     color: #0d2f3a;
     font-weight: 600;
+    text-align: left;
     white-space: nowrap;
     pointer-events: none;
+    visibility: hidden;
     opacity: 0;
+    scale: 0.86;
+    transform-origin: 30px 100%;
+  }
+
+  .ag-bubble[data-up] {
+    visibility: visible;
+    opacity: 1;
+    scale: 1;
+    transition:
+      opacity 0.14s,
+      scale 0.24s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+
+  .ag-bubble:not([data-guide]) :is(.ag-bubble-face, .ag-ask) {
+    display: none;
+  }
+
+  /* At a stop it's a card with a question on it, and pressing it asks. */
+  .ag-bubble[data-guide] {
+    grid-template-columns: auto auto;
+    column-gap: 12px;
+    align-items: center;
+    padding: 9px 16px 11px 11px;
+    line-height: 1.25;
+    pointer-events: auto;
+  }
+
+  .ag-bubble-face {
+    grid-row: span 2;
+    width: 50px;
+  }
+
+  .ag-ask {
+    color: #0d2f3a;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: #ffc22e;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 3px;
+  }
+
+  .ag-bubble[data-guide]:hover {
+    background: #ffc22e;
+  }
+
+  .ag-bubble[data-guide]:hover .ag-ask {
+    text-decoration-color: currentColor;
   }
 
   .ag-bubble::after {
@@ -360,10 +410,53 @@
     clip-path: polygon(0 0, 100% 0, 0 100%);
   }
 
-  .ag-bubble[data-left]::after {
+  .ag-bubble[data-side="back"] {
+    transform-origin: calc(100% - 30px) 100%;
+  }
+
+  .ag-bubble[data-side="back"]::after {
     left: auto;
     right: 30px;
     clip-path: polygon(0 0, 100% 0, 100% 100%);
+  }
+
+  .ag-bubble:is([data-side="down"], [data-side="arch"]) {
+    transform-origin: 40% 0;
+  }
+
+  .ag-bubble:is([data-side="down"], [data-side="arch"])::after {
+    left: 40%;
+    top: -11px;
+    clip-path: polygon(0 100%, 60% 0, 100% 100%);
+  }
+
+  .ag-bubble[data-side="ahead"] {
+    transform-origin: 0 70%;
+  }
+
+  .ag-bubble[data-side="ahead"]::after {
+    left: -11px;
+    top: 44%;
+    width: 12px;
+    height: 18px;
+    clip-path: polygon(100% 0, 100% 100%, 0 50%);
+  }
+
+  .ag-bubble[data-side="behind"] {
+    transform-origin: 100% 70%;
+  }
+
+  .ag-bubble[data-side="behind"]::after {
+    left: 100%;
+    top: 44%;
+    width: 12px;
+    height: 18px;
+    clip-path: polygon(0 0, 0 100%, 100% 50%);
+  }
+
+  /* Pointing at Ag points at what it said. */
+  .ag:hover ~ .ag-bubble[data-guide] {
+    background: #ffc22e;
   }
 
   .town:not([data-ready]) :is(.ag, .ag-bubble) {

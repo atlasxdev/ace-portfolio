@@ -1,4 +1,4 @@
-/* The newspaper (the blog's front page, and every post), the signboard, the
+/* The newspaper (the blog's front page, and every post), the envelope, the mailbox, the
    calendar at the waiting shed, and the end of the road. */
 
 @layer components {
@@ -617,121 +617,309 @@
     break-inside: avoid;
   }
 
-  /* ── The signboard: every building site puts one up ──────────────────── */
-  .board {
-    z-index: 0;
-    width: min(750px, 54vw);
-    max-height: calc(100% - 26px);
-    margin-bottom: 26px;
-    padding: 12px;
-    background: linear-gradient(118deg, #c58d52 0 30%, #b57c42 30% 68%, #a56e37 68%);
+  /* ── Contact: an envelope, addressed to me ───────────────────────────── */
+  .panel.envelope {
+    width: min(760px, 54vw);
+    background: none;
     clip-path: none;
   }
 
-  /* The posts it stands on. */
-  .board::before {
-    z-index: -1;
-    top: 100%;
-    left: 64px;
-    right: 64px;
-    width: auto;
-    height: 260px;
-    background: linear-gradient(
-      90deg,
-      #b57c42 0 13px,
-      #8f5d2d 13px 26px,
-      #0000 26px calc(100% - 26px),
-      #b57c42 calc(100% - 26px) calc(100% - 13px),
-      #8f5d2d calc(100% - 13px)
-    );
-    clip-path: none;
+  .panel.envelope::before {
+    display: none;
   }
 
-  .panel.board > .in {
-    gap: 0;
+  .panel.envelope > .in {
+    display: grid;
+    grid-template-columns: 1fr 132px;
+    gap: 34px 30px;
+    padding: 46px 48px 42px;
+    background:
+      linear-gradient(118deg, #fffaf0 0 56%, #f6ecd9 56%) padding-box,
+      repeating-linear-gradient(118deg, #c62d1f 0 26px, #fffaf0 26px 40px, #1b4aad 40px 66px, #fffaf0 66px 80px)
+        border-box;
+    border: 14px solid transparent;
+    color: #0d2f3a;
+  }
+
+  .envelope :is(h1, h2) {
     padding: 0;
-    background: var(--panel);
-    transition: background 0.5s;
-  }
-
-  .board :is(h1, h2) {
-    padding: 22px 28px;
-    background: linear-gradient(118deg, #d63a2b 0 46%, #c62d1f 46%);
-    color: #fff;
-    font-size: clamp(28px, 3vw, 44px);
+    color: #0d2f3a;
+    font-size: clamp(32px, 3.3vw, 48px);
     line-height: 1.02;
   }
 
-  .board-plans {
-    display: grid;
-    grid-template-columns: 1.35fr 1fr;
+  .panel.envelope p {
+    margin-top: 10px;
+    color: #33474c;
+    font-size: 18px;
   }
 
-  .board-form {
+  .envelope-from .links {
+    gap: 22px;
+    margin-top: 20px;
+  }
+
+  .envelope-stamp {
+    display: grid;
+    align-self: start;
+    place-items: center;
+    aspect-ratio: 5/6;
+    background: linear-gradient(118deg, #8fd0e6 0 52%, #74bfd9 52%);
+    outline: 3px dashed #b9ab8e;
+    outline-offset: 5px;
+    rotate: 2deg;
+  }
+
+  .envelope-stamp img {
+    width: 78%;
+    height: auto;
+  }
+
+  .envelope address {
+    display: grid;
+    grid-column: 1/-1;
+    gap: 3px;
+    justify-self: end;
+    width: min(360px, 70%);
+    font-size: 17px;
+    font-style: normal;
+    line-height: 1.4;
+  }
+
+  .envelope address > * {
+    padding-bottom: 4px;
+    border-bottom: 2px solid #dccfb4;
+  }
+
+  .envelope address > .links {
+    border: 0;
+  }
+
+  .envelope address strong {
+    font: 600 24px/1.2 var(--font-display);
+  }
+
+  .envelope address a {
+    font-weight: 700;
+  }
+
+  /* ── The mailbox ─────────────────────────────────────────────────────── */
+  .mailbox-body {
+    --lid: 74px;
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    max-height: calc(100dvh - 150px);
+    padding: 30px 30px 16px;
+    perspective: 1500px;
+    perspective-origin: 50% 20%;
+  }
+
+  .mailbox-body::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(118deg, #e2483a 0 30%, #cf3527 30% 66%, #b3291c 66%);
+    clip-path: polygon(
+      0 100%,
+      0 78px,
+      26px 26px,
+      84px 0,
+      calc(100% - 84px) 0,
+      calc(100% - 26px) 26px,
+      100% 78px,
+      100% 100%
+    );
+  }
+
+  .mailbox-in {
+    position: relative;
+    display: flex;
+    min-height: 0;
+    padding: 26px 26px 0;
+    background: linear-gradient(#250b09, #45150f);
+    clip-path: polygon(
+      0 100%,
+      0 62px,
+      20px 20px,
+      66px 0,
+      calc(100% - 66px) 0,
+      calc(100% - 20px) 20px,
+      100% 62px,
+      100% 100%
+    );
+  }
+
+  /* Paper is paper, whatever the hour. */
+  .letter,
+  .envelope,
+  .id {
+    --panel: #ffffff;
+    --card: #ffffff;
+    --ink: #0d2f3a;
+    --foreground: #0d2f3a;
+    --body: #33474c;
+    --muted-foreground: #33474c;
+    --input: #748a90;
+    --destructive: #b8281b;
+  }
+
+  .letter {
+    flex: 1;
+    padding: 34px 34px 26px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    background:
+      repeating-linear-gradient(118deg, #c62d1f 0 22px, #fffaf0 22px 34px, #1b4aad 34px 56px, #fffaf0 56px 68px) 0
+        0/100% 10px no-repeat,
+      linear-gradient(118deg, #fffaf0 0 60%, #f7eedd 60%);
+    color: #0d2f3a;
+  }
+
+  .letter > p,
+  .mailbox-front p {
+    text-wrap: balance;
+  }
+
+  .letter > p {
+    margin-top: 6px;
+  }
+
+  .letter-form {
     position: relative;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: 14px;
-    padding: 22px 28px 24px;
+    margin-top: 18px;
   }
 
-  .board-pair {
+  .letter-pair {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 14px;
     width: 100%;
   }
 
-  .board .board-note {
-    color: var(--ink);
+  .letter-note {
     font-weight: 600;
   }
 
-  .board-note:empty {
+  .letter-note:empty {
     display: none;
   }
 
-  .board dl {
+  /* The door is as tall as the opening and hinged at its foot. */
+  .mailbox-door {
+    position: absolute;
+    inset: 30px 30px 16px;
+    transform-origin: 50% 100%;
+    transform-style: preserve-3d;
+    transform: rotateX(-99deg);
+    pointer-events: none;
+    transition: transform 0.36s cubic-bezier(0.5, 0, 0.6, 1);
+  }
+
+  .mailbox-front,
+  .mailbox-door::after {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    clip-path: polygon(
+      0 100%,
+      0 62px,
+      20px 20px,
+      66px 0,
+      calc(100% - 66px) 0,
+      calc(100% - 20px) 20px,
+      100% 62px,
+      100% 100%
+    );
+  }
+
+  .mailbox-front {
     display: flex;
     flex-direction: column;
-    padding: 6px 26px 14px;
-    background: var(--soft);
-    font-size: 18px;
-    line-height: 1.3;
-    transition: background 0.5s;
-  }
-
-  .board dl > div {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    justify-content: center;
-    padding: 9px 0;
-    border-top: 2px solid var(--panel);
-  }
-
-  .board dl > div:first-child {
-    border: 0;
-  }
-
-  .board dt {
-    color: var(--body);
-    font-size: 15px;
-    font-weight: 500;
-  }
-
-  .board dd {
-    font-weight: 700;
-  }
-
-  .board dd a:not([data-slot]) {
-    display: inline-flex;
+    gap: 14px;
     align-items: center;
-    min-height: 32px;
-    font-size: 17px;
-    font-weight: 700;
-    overflow-wrap: anywhere;
+    justify-content: center;
+    padding: 40px;
+    background: linear-gradient(118deg, #e9584a 0 34%, #d63d2e 34% 70%, #bf3022 70%);
+    color: #fff;
+    font-size: 18px;
+    text-align: center;
+  }
+
+  .mailbox-front p {
+    max-width: 400px;
+  }
+
+  .mailbox-sent {
+    font: 600 44px/1.05 var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  /* What you see of it while it hangs open. */
+  .mailbox-door::after {
+    content: "";
+    background: linear-gradient(118deg, #a4261a 0 50%, #8d1e14 50%);
+    transform: rotateX(180deg);
+  }
+
+  .mailbox-body[data-sent] .mailbox-door {
+    transform: none;
+    pointer-events: auto;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .mailbox[data-state="open"] .mailbox-body:not([data-sent]) .mailbox-door {
+      animation: door-open 0.42s cubic-bezier(0.4, 0, 0.3, 1) backwards;
+    }
+
+    .mailbox[data-state="open"] .mailbox-body:not([data-sent]) .letter {
+      animation: letter-out 0.34s 0.2s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mailbox-door,
+    .mailbox-flag {
+      transition: none;
+    }
+  }
+
+  /* The flag: down while you write, up when there's something to collect. */
+  .mailbox-flag {
+    position: absolute;
+    z-index: 1;
+    right: 58px;
+    bottom: 34%;
+    width: 16px;
+    height: 170px;
+    background: linear-gradient(118deg, #ffd15c 50%, #f0ac12 50%);
+    transform-origin: 50% calc(100% - 10px);
+    rotate: 90deg;
+    transition: rotate 0.36s 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+
+  .mailbox-flag::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 74px;
+    height: 48px;
+    background: linear-gradient(118deg, #ffd15c 50%, #f0ac12 50%);
+  }
+
+  .mailbox-flag[data-up] {
+    rotate: 0deg;
+  }
+
+  .mailbox > [data-slot="dialog-close"] {
+    z-index: 2;
   }
 
   /* ── A leaf off the wall calendar ────────────────────────────────────── */
@@ -811,10 +999,6 @@
       font-size: 15.5px;
     }
 
-    .board {
-      width: 60vw;
-    }
-
     .panel.road-closed {
       left: 24px;
     }
@@ -823,23 +1007,42 @@
 
 @layer components {
   @media (max-height: 680px) and (min-aspect-ratio: 1/1) {
+    .panel.envelope > .in {
+      grid-template-columns: 1fr 96px;
+      gap: 14px 24px;
+      padding: 22px 30px 18px;
+    }
+
+    .envelope :is(h1, h2) {
+      font-size: 32px;
+    }
+
+    .envelope address {
+      font-size: 15.5px;
+      line-height: 1.3;
+    }
+
+    .mailbox-body {
+      max-height: calc(100dvh - 104px);
+      padding: 18px 20px 10px;
+    }
+
+    .mailbox-door {
+      inset: 18px 20px 10px;
+    }
+
+    .letter {
+      padding: 24px 26px 16px;
+    }
+
+    .letter-form {
+      gap: 10px;
+      margin-top: 10px;
+    }
+
     .paper :is(h1, h2),
     :is(.leafed, .road-closed) h1 {
       font-size: 26px;
-    }
-
-    .board :is(h1, h2) {
-      padding: 12px 22px;
-      font-size: 28px;
-    }
-
-    .board-form {
-      gap: 10px;
-      padding: 14px 22px 16px;
-    }
-
-    .board textarea {
-      height: 58px;
     }
 
     .leaf {
@@ -858,8 +1061,55 @@
 
 @layer components {
   @media (max-aspect-ratio: 1/1) {
-    .paper,
-    .board {
+    .panel.envelope {
+      width: min(620px, 100%);
+      max-height: 64vh;
+    }
+
+    .panel.envelope > .in {
+      grid-template-columns: 1fr 78px;
+      gap: 18px 18px;
+      padding: 22px 18px 18px;
+      border-width: 10px;
+    }
+
+    .envelope :is(h1, h2) {
+      font-size: 27px;
+    }
+
+    .envelope address {
+      justify-self: stretch;
+      width: auto;
+      font-size: 16px;
+    }
+
+    .mailbox-flag {
+      display: none;
+    }
+
+    .mailbox-body {
+      max-height: none;
+      padding: 16px 14px 10px;
+    }
+
+    .mailbox-door {
+      inset: 16px 14px 10px;
+    }
+
+    .mailbox-in {
+      flex: 1;
+      padding: 18px 12px 0;
+    }
+
+    .letter {
+      padding: 26px 18px 18px;
+    }
+
+    .letter-pair {
+      grid-template-columns: 1fr;
+    }
+
+    .paper {
       width: min(620px, 100%);
       max-height: 64vh;
     }
@@ -1001,35 +1251,6 @@
       text-align: left;
     }
 
-    .board {
-      margin-bottom: 0;
-      padding: 8px;
-    }
-
-    .board::before {
-      left: 40px;
-      right: 40px;
-      height: 40px;
-    }
-
-    .board :is(h1, h2) {
-      padding: 16px 18px;
-      font-size: 27px;
-    }
-
-    .board-plans {
-      display: block;
-    }
-
-    .board-form {
-      gap: 12px;
-      padding: 16px 18px 20px;
-    }
-
-    .board dl {
-      padding: 4px 18px 12px;
-    }
-
     .leaf {
       margin: -24px -22px 4px;
     }
@@ -1054,5 +1275,17 @@
     .road-closed > .in::before {
       margin: -24px -22px 6px;
     }
+  }
+}
+
+@keyframes door-open {
+  from {
+    transform: rotateX(0deg);
+  }
+}
+
+@keyframes letter-out {
+  from {
+    transform: translateY(46px);
   }
 }

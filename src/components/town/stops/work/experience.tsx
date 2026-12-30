@@ -1,118 +1,68 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import Image from "next/image";
+import Link from "next/link";
 
-import { useTap, useTown, useTownState } from "@/components/town/context";
 import { Rich } from "@/components/town/rich";
-import { Stop, Title } from "@/components/town/stop";
-import { COMPACT } from "@/components/town/stops/work/compact";
-import { Spot } from "@/components/town/stops/work/spot";
-import { Button } from "@/components/ui/button";
+import { Panel, Stop, Title } from "@/components/town/stop";
+import { swing } from "@/components/town/stops/swing";
 import { DATA } from "@/data/resume";
-import { cn } from "@/lib/utils";
+import { hrefOf, type ProjectId } from "@/town/road";
 
-const [VIZSERVE, LAMINA] = DATA.work;
+/** What each line of a job was about, in the order the lines come in the data, and the project it became. */
+const ABOUT: Record<string, { what: string; at?: ProjectId }[]> = {
+  "VizServe Private Limited": [
+    { what: "Admissions portal", at: "school" },
+    { what: "Hiring pipeline", at: "hiring" },
+    { what: "Background checks", at: "hiring" },
+    { what: "School records", at: "records" },
+    { what: "Online store", at: "store" },
+  ],
+  "Lamina Studios": [{ what: "Driver registration" }, { what: "Forms that save" }],
+};
 
-/** The map's landmarks in the order its road meets them: which job, which line of it, what came of it, and how high the flag stands. */
-const MARKS = [
-  { job: LAMINA, line: 0, head: "Sign-up, off paper", up: 4.6 },
-  { job: LAMINA, line: 1, head: "Drafts that wait for you", up: 5 },
-  { job: VIZSERVE, line: 0, head: "1,539 applications", up: 5 },
-  { job: VIZSERVE, line: 1, head: "3 days to same-day", up: 4.6 },
-  { job: VIZSERVE, line: 2, head: "Response rates up 25%", up: 4.6 },
-  { job: VIZSERVE, line: 3, head: "Days to minutes", up: 5.4 },
-  { job: VIZSERVE, line: 4, head: "One checkout", up: 4.4 },
-];
-
-type Job = (typeof DATA.work)[number];
-const span = (job: Job) => `${job.start} to ${job.end.replace("Present", "now")}`;
-const lineOf = (job: Job, n: number) => job.description.split("\n")[n].replace(/^- /, "");
-
-const never = () => () => {};
-
-/** Experience as a paper map: a landmark for each thing that came of a job, and the jeepney drives between them. */
-export function ExperienceMap() {
-  const town = useTown();
-  const [mark, setMark] = useState(0);
-  const last = mark === MARKS.length - 1;
-  // Without scripts or 3D there's no driving between them, so all seven are laid out to read.
-  const scripts = useSyncExternalStore(
-    never,
-    () => true,
-    () => false,
-  );
-  const plain = useTownState((s) => s.plain);
-
-  const drive = (n: number) => {
-    setMark(n);
-    town.setMark(n);
-  };
-  useTap((id) => {
-    const tapped = /^mark(\d)$/.exec(id);
-    if (!tapped) return false;
-    drive(Number(tapped[1]));
-    return true;
-  });
-
+/** Experience: a company ID for each job, on its lanyard, with everything done there on it. */
+export function Jobs() {
   return (
-    <Stop id="office" still>
-      <Title of="office" className="sr-only">
-        Experience
-      </Title>
-      {/* Printed on the paper itself. The legend says the same, so these are only for the eyes. */}
-      {[
-        { pin: "lamina", job: LAMINA },
-        { pin: "vizserve", job: VIZSERVE },
-      ].map(({ pin, job }) => (
-        <div key={pin} className="map-print" data-pin={pin} aria-hidden>
-          <b>{job.company}</b>
-          <span>{span(job)}</span>
-        </div>
-      ))}
-      <ul className="flags">
-        {MARKS.map(({ head, up }, i) => (
-          <Spot key={head} id={`mark${i}`} up={up} over>
-            <button type="button" aria-pressed={i === mark} onClick={() => drive(i)}>
-              {head}
-            </button>
-          </Spot>
-        ))}
-      </ul>
-      <div className="legend">
-        {/* All seven stay on the page, hidden or not, so search engines read every one. */}
-        <div aria-live="polite">
-          {MARKS.map(({ job, line, head }, i) => (
-            <article key={head} hidden={scripts && !plain && i !== mark}>
-              <p className="who">
-                <strong>{job.company}</strong> {job.title}, {span(job)}. {job.location}.
-                {job.previousTitle && ` Before that: ${job.previousTitle.replace(" – ", " to ")}.`}
-              </p>
-              <h3>{head}</h3>
-              <p>
-                <Rich text={lineOf(job, line)} />
-              </p>
-              <div className="links">
-                <a href={job.href} target="_blank" rel="noopener">
-                  Company site
-                </a>
+    <Stop id="office">
+      <Panel className="jobs">
+        <Title of="office" className="sr-only">
+          Experience
+        </Title>
+        <ul className="ids">
+          {DATA.work.map((job) => (
+            <li key={job.company} className="id" onPointerEnter={(e) => swing(e, 0.3)}>
+              <div className="id-company">
+                <Image src={job.logoUrl} alt="" width={128} height={128} sizes="64px" />
+                <p>
+                  <a href={job.href} target="_blank" rel="noopener">
+                    {job.company}
+                  </a>
+                  <span>{job.location}</span>
+                </p>
               </div>
-            </article>
+              <h3>{job.title}</h3>
+              <p className="id-dates">
+                <strong>
+                  {job.start} to {job.end.replace("Present", "now")}
+                </strong>
+                {job.previousTitle && <span>Before that: {job.previousTitle.replace(" – ", " to ")}</span>}
+              </p>
+              <ul className="id-did">
+                {job.description.split("\n").map((line, i) => {
+                  const about = ABOUT[job.company]?.[i];
+                  return (
+                    <li key={line}>
+                      {about && <b>{about.at ? <Link href={hrefOf(about.at)}>{about.what}</Link> : about.what}</b>}{" "}
+                      <Rich text={line.replace(/^- /, "")} />
+                    </li>
+                  );
+                })}
+              </ul>
+            </li>
           ))}
-        </div>
-        <div className="legend-drive">
-          <Button
-            variant="outline"
-            className={cn(COMPACT, "text-ink hover:bg-[#f0e2c2] portrait:px-5")}
-            aria-label="Drive back to the one before"
-            disabled={!mark}
-            onClick={() => drive(mark - 1)}>
-            Back
-          </Button>
-          <Button className={cn(COMPACT, "portrait:flex-1 portrait:px-2.5")} onClick={() => drive(last ? 0 : mark + 1)}>
-            {last ? "Back to the start" : "Drive to the next one"}
-          </Button>
-        </div>
-      </div>
+        </ul>
+      </Panel>
     </Stop>
   );
 }

@@ -1,11 +1,11 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 
 import { CalendlyEmbed } from "@/components/calendly-embed";
-import { ContactForm } from "@/components/contact-form";
-import { useCover } from "@/components/town/context";
+import { useCover, useTap } from "@/components/town/context";
 import { Panel, Stop, Title } from "@/components/town/stop";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,57 +17,50 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { DATA } from "@/data/resume";
+import { writeToAce } from "@/lib/mail";
 import { BLANK, useToday } from "@/lib/use-today";
 
 const { email, social } = DATA.contact;
 
-/** The hoarding every building site puts up: what's being built, and who to ask. */
-export function Signboard() {
+/** An envelope, addressed and ready: pressing it, or the mailbox beside it, opens the mailbox. */
+export function Envelope() {
+  useTap((id) => {
+    if (id !== "lot") return false;
+    writeToAce();
+    return true;
+  });
+
   return (
     <Stop id="lot">
-      <Panel className="board">
-        <Title of="lot">Have a system that needs building?</Title>
-        <div className="board-plans">
-          <ContactForm />
-          <dl>
-            <div>
-              <dt>Contractor</dt>
-              <dd>{DATA.name}</dd>
-            </div>
-            <div>
-              <dt>Location</dt>
-              <dd>{DATA.location}</dd>
-            </div>
-            <div>
-              <dt>Open to</dt>
-              <dd>Full-time and contract</dd>
-            </div>
-            <div>
-              <dt>For work, collabs and everything else</dt>
-              <dd>
-                <a href={`mailto:${email}`}>{email}</a>
-              </dd>
-            </div>
-            <div>
-              <dt>Rather talk?</dt>
-              <dd>
-                <Link href="/schedule" scroll={false}>
-                  Schedule a call
-                </Link>
-              </dd>
-            </div>
-            <div>
-              <dt>Elsewhere</dt>
-              <dd className="links">
-                {[social.LinkedIn, social.GitHub].map(({ name, url }) => (
-                  <a key={name} href={url} target="_blank" rel="noopener noreferrer">
-                    {name}
-                  </a>
-                ))}
-              </dd>
-            </div>
-          </dl>
+      <Panel className="envelope">
+        <div className="envelope-from">
+          <Title of="lot">Have a system that needs building?</Title>
+          <p>A role, a project, or a process that should run itself.</p>
+          <div className="links">
+            <Button variant="red" onClick={() => writeToAce()}>
+              Write to me
+            </Button>
+            <Link href="/schedule" scroll={false}>
+              Schedule a call
+            </Link>
+          </div>
         </div>
+        <div className="envelope-stamp" aria-hidden>
+          <Image src="/town/art/ag.png" alt="" width={150} height={170} />
+        </div>
+        <address>
+          <strong>{DATA.name}</strong>
+          <span>{DATA.location}</span>
+          <a href={`mailto:${email}`}>{email}</a>
+          <span>Open to full-time and contract</span>
+          <span className="links">
+            {[social.LinkedIn, social.GitHub].map(({ name, url }) => (
+              <a key={name} href={url} target="_blank" rel="noopener noreferrer">
+                {name}
+              </a>
+            ))}
+          </span>
+        </address>
       </Panel>
     </Stop>
   );

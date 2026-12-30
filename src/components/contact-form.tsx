@@ -1,19 +1,17 @@
 "use client";
 
-import { Check, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { useParked, useTown } from "@/components/town/context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DATA } from "@/data/resume";
-import { PREFILL_EVENT } from "@/lib/prefill";
 
-type Status = "idle" | "sending" | "sent" | "error";
+type Status = "idle" | "sending" | "error";
 
-const MAX_MESSAGE = 5000;
+export const MAX_MESSAGE = 5000;
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const TURNSTILE_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
@@ -48,64 +46,55 @@ function loadTurnstile() {
 }
 
 /** What to say about each field that isn't filled in yet, in the order they're read. */
-const NEEDED = { name: "Add your name first.", email: "Add an email I can reply to.", message: "Tell me what needs building." };
+const NEEDED = {
+  name: "Add your name first.",
+  email: "Add an email I can reply to.",
+  message: "Tell me what needs building.",
+};
 type Field = keyof typeof NEEDED;
 const FIELDS = Object.keys(NEEDED) as Field[];
 
+/** What's been written so far. */
+export type Letter = Record<Field, string>;
+export const EMPTY: Letter = { name: "", email: "", message: "" };
+
 /**
- * The form on the signboard. Posts to /api/contact, which emails the message to
+ * The letter in the mailbox. Posts to /api/contact, which emails the message to
  * Ace and sends the visitor a one-time auto-reply.
  *
  * Bot checks: a honeypot field people never see, the time the form was first
  * rendered (so the route can drop instant submissions), and a Cloudflare
  * Turnstile widget whose token the route verifies with Cloudflare.
  */
-export function ContactForm() {
-  const town = useTown();
+export function ContactForm({
+  letter,
+  onChange,
+  sent,
+  onSent,
+}: {
+  letter: Letter;
+  onChange: (letter: Letter) => void;
+  sent: boolean;
+  onSent: () => void;
+}) {
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
   const [missing, setMissing] = useState<Field | null>(null);
-  const [message, setMessage] = useState("");
   const startedAt = useRef(0);
-  const prefilled = useRef("");
   const widgetEl = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
   // Without a site key there's no widget to wait for.
   const [verified, setVerified] = useState(!TURNSTILE_SITE_KEY);
 
-  // The form is on the road for the whole visit, so Cloudflare is only called
-  // on once somebody stops here or starts typing.
-  const parked = useParked("lot");
-  const [wanted, setWanted] = useState(false);
-  if (parked && !wanted) setWanted(true);
-
-  // Set on mount, not during render: the server render would otherwise stamp
-  // the build time, and every submission would look minutes old.
+  // Set on mount, not during render, which has to stay pure.
   useEffect(() => {
     startedAt.current = Date.now();
   }, []);
 
-  // Words sent over from elsewhere on the road. They replace the last ones sent,
-  // but never what the visitor typed: those go above.
-  useEffect(() => {
-    const fill = (e: Event) => {
-      const text = (e as CustomEvent<string>).detail;
-      const before = prefilled.current;
-      prefilled.current = text;
-      setMessage((typed) =>
-        (!typed.trim() || typed === before ? text : `${typed.trimEnd()}\n\n${text}`).slice(0, MAX_MESSAGE),
-      );
-      setStatus((s) => (s === "sent" ? "idle" : s));
-    };
-    window.addEventListener(PREFILL_EVENT, fill);
-    return () => window.removeEventListener(PREFILL_EVENT, fill);
-  }, []);
-
-  // Rendered explicitly, once it's wanted. It adds a hidden
+  // Rendered explicitly, and again for every new letter. It adds a hidden
   // `cf-turnstile-response` input to the form, which FormData picks up.
-  const sent = status === "sent";
   useEffect(() => {
-    if (!TURNSTILE_SITE_KEY || !wanted || sent) return;
+    if (!TURNSTILE_SITE_KEY || sent) return;
     let cancelled = false;
     loadTurnstile()
       .then((turnstile) => {
@@ -127,7 +116,7 @@ export function ContactForm() {
       if (widgetId.current) window.turnstile?.remove(widgetId.current);
       widgetId.current = null;
     };
-  }, [wanted, sent]);
+  }, [sent]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -165,63 +154,47 @@ export function ContactForm() {
         return;
       }
 
-      form.reset();
-      setMessage("");
       setVerified(!TURNSTILE_SITE_KEY);
-      setStatus("sent");
-      town.say("Sent! Ace will write back.", { happy: true });
+      setStatus("idle");
+      onSent();
     } catch {
       setError("Couldn’t reach the server. Please email me directly.");
       setStatus("error");
     }
   }
 
-  if (sent) {
-    return (
-      <div className="board-form" role="status">
-        <p className="board-note flex items-center gap-2.5">
-          <Check className="size-5 text-available" aria-hidden />
-          Message sent.
-        </p>
-        <p>
-          Thanks — a confirmation is on its way to your inbox, and I&rsquo;ll reply within one to two working days.
-        </p>
-        <Button type="button" variant="outline" onClick={() => setStatus("idle")}>
-          Send another
-        </Button>
-      </div>
-    );
-  }
-
   const sending = status === "sending";
   const flag = (name: Field) =>
     missing === name ? ({ "aria-invalid": true, "aria-describedby": "contact-note" } as const) : {};
+  const field = (name: Field) => ({
+    name,
+    required: true,
+    value: letter[name],
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      onChange({ ...letter, [name]: e.target.value }),
+    ...flag(name),
+  });
 
   return (
-    <form noValidate onSubmit={onSubmit} onFocus={() => setWanted(true)} className="board-form">
-      <p>A role, a project, or a process that should run itself. Tell me what you&rsquo;re working on.</p>
-
-      <div className="board-pair">
+    <form noValidate onSubmit={onSubmit} className="letter-form">
+      <div className="letter-pair">
         <Label>
           Your name
-          <Input name="name" required maxLength={100} autoComplete="name" {...flag("name")} />
+          <Input {...field("name")} maxLength={100} autoComplete="name" />
         </Label>
         <Label>
           Your email
-          <Input name="email" type="email" required maxLength={254} autoComplete="email" {...flag("email")} />
+          <Input {...field("email")} type="email" maxLength={254} autoComplete="email" />
         </Label>
       </div>
 
       <Label>
         What needs building?
+        {/* As tall as what's in it, within reason. */}
         <Textarea
-          name="message"
-          required
+          {...field("message")}
           maxLength={MAX_MESSAGE}
-          rows={4}
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          {...flag("message")}
+          className="field-sizing-content max-h-[min(264px,26dvh)] min-h-[min(132px,16dvh)] [@media(max-height:680px)]:max-h-[20dvh]"
         />
       </Label>
 
@@ -244,7 +217,7 @@ export function ContactForm() {
         {sending ? "Sending" : "Send message"}
       </Button>
 
-      <p id="contact-note" role="status" className="board-note">
+      <p id="contact-note" role="status" className="letter-note">
         {missing && NEEDED[missing]}
         {!missing && status === "error" && (
           <>

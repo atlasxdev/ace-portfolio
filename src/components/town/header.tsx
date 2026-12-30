@@ -6,10 +6,10 @@ import Link from "next/link";
 import { AgFace } from "@/components/ag-face";
 import { ClockButton } from "@/components/town/clock-card";
 import { useTown, useTownState } from "@/components/town/context";
-import { writeToAce } from "@/components/town/write";
 import { Button } from "@/components/ui/button";
 import { DATA } from "@/data/resume";
-import { OPEN_CHAT_EVENT } from "@/lib/chat-events";
+import { openChat } from "@/lib/chat-events";
+import { writeToAce } from "@/lib/mail";
 import { stopAt } from "@/town/road";
 
 const NAV = [
@@ -37,7 +37,7 @@ export function Header() {
         ))}
       </nav>
       <ClockButton />
-      <button type="button" className="ask-ag" onClick={() => dispatchEvent(new Event(OPEN_CHAT_EVENT))}>
+      <button type="button" className="ask-ag" onClick={() => openChat()}>
         <AgFace className="size-8" />
         <span>Ask Ag</span>
       </button>
@@ -46,7 +46,7 @@ export function Header() {
           href="/#contact"
           onClick={(e) => {
             e.preventDefault();
-            writeToAce(town);
+            writeToAce();
           }}>
           Message me
         </Link>

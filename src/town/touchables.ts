@@ -1,8 +1,8 @@
-// The places you play with: the map, the list and its house, the bayong, the projects on the lake, and the tarpaulin in the plaza.
+// The places you play with: the roadmap, the list and its house, the bayong, the projects on the lake, and the tarpaulin in the plaza.
 // A `part` is something that stands on its own, so it can hop, be picked up or be swapped.
 import * as THREE from "three";
 import { aside, rr, pick, noise, clamp, type Build, type Maker, type Vec3 } from "./kit";
-import { PROJECT_IDS } from "./road";
+import { MILESTONES, PROJECT_IDS } from "./road";
 import { housePlan, plot } from "./places";
 import { C, person, bush } from "./things";
 
@@ -31,23 +31,20 @@ const WOOD2 = "#c98f49";
 const CREAM = "#fff6e2";
 const INK = "#0d2f3a";
 
-// ── Experience: a paper map, unfolded beside the road ──────────────────────
-const MAP = { x0: -26, x1: 26, z0: 7.4, z1: -22.3 };
+// ── Journey: a paper roadmap, unfolded beside the road ──────────────────────
+const MAP = { x0: -26, x1: 26, z0: 7.4, z1: -23.65 };
 /** How high the paper is: it leans towards you, with a crease every so often. */
 const mapY = (x: number, z: number) => {
   const f = Math.abs((((((x - MAP.x0) / 8.67) % 2) + 2) % 2) - 1);
   return 0.7 + (MAP.z0 - z) * 0.08 + f * 0.75;
 };
-/** What stands on the map: lot, x, z, size. */
-export const MARKS: [string, number, number, number][] = [
-  ["depot", -20, -4.4, 0.29],
-  ["form", -14.2, -13, 0.72],
-  ["school", -5.6, -4.4, 0.27],
-  ["hiring", 0.4, -13.2, 0.3],
-  ["checks", 7.6, -4.4, 0.42],
-  ["records", 13.8, -13.2, 0.31],
-  ["store", 20.6, -4.4, 0.32],
-];
+/** What stands on the map: lot, x, z, size. A milestone each, in two rows, from the first to now. */
+export const MARKS: [string, number, number, number][] = Array.from({ length: MILESTONES }, (_, i) => [
+  "j" + i,
+  -19.4 + (39.6 * i) / (MILESTONES - 1),
+  i % 2 ? -14.6 : -3,
+  0.4,
+]);
 const bend = new THREE.CatmullRomCurve3(
   [[-25.6, 1.4], ...MARKS.map(([, x, z]) => [x + 0.4, z + 3.5]), [25.4, 1.8]].map(
     ([x, z]) => new THREE.Vector3(x, 0, z),
@@ -89,18 +86,7 @@ function map(b: Build) {
       const cz = z - sz / 2;
       const edge = cx < MAP.x0 + sx || cx > MAP.x1 - sx || cz > MAP.z0 - sz || cz < MAP.z1 + sz;
       const n = noise(cx * 0.16 + 4, cz * 0.16);
-      const viz = cx > -10.2;
-      const c = edge
-        ? CREAM
-        : lake(cx, cz)
-          ? "#79c4de"
-          : viz
-            ? n > 0.56
-              ? "#b5d58d"
-              : "#c6e09f"
-            : n > 0.56
-              ? "#eccb86"
-              : "#f4d89b";
+      const c = edge ? CREAM : lake(cx, cz) ? "#79c4de" : n > 0.56 ? "#b5d58d" : "#c6e09f";
       b.quad(P(x, z), P(x + sx, z), P(x + sx, z - sz), P(x, z - sz), c, edge ? 0.012 : 0.03);
     }
   for (let x = MAP.x0; x < MAP.x1 - 0.01; x += sx) {
@@ -113,7 +99,7 @@ function map(b: Build) {
       0.02,
     );
   }
-  // the route, in dashes, and where one job hands over to the next
+  // the route, in dashes
   for (let i = 0; i < 88; i++) {
     const p = route((i + 0.2) / 88);
     const q = route((i + 0.8) / 88);
@@ -128,15 +114,6 @@ function map(b: Build) {
       0.02,
     );
   }
-  for (let z = MAP.z0 - 2; z > MAP.z1 + 2; z -= 1.5)
-    b.quad(
-      [-10.3, mapY(-10.3, z) + 0.05, z],
-      [-10.05, mapY(-10.05, z) + 0.05, z],
-      [-10.05, mapY(-10.05, z - 0.8) + 0.05, z - 0.8],
-      [-10.3, mapY(-10.3, z - 0.8) + 0.05, z - 0.8],
-      "#8c7a52",
-      0.02,
-    );
   // small trees, printed in relief
   for (let i = 0; i < 46; i++) {
     const x = rr(-24, 24);
@@ -162,50 +139,91 @@ function map(b: Build) {
     [MAP.x1 - 1.4, MAP.z1 + 1.2],
   ])
     b.ball(1, pick(["#9aa39b", "#878f8b"]), x, mapY(x, z) + 0.3, z, [1.2, 0.75, 1]);
-  b.pin("lamina", 13.4, 4.4, -17.6, mapY(-17.6, 6.4) + 0.2, 6.3, true);
-  b.pin("vizserve", 24, 4.4, 3.4, mapY(3.4, 6.4) + 0.2, 6.3, true);
+  b.pin("roadmap", 24, 4.4, -12.4, mapY(-12.4, 6.4) + 0.2, 6.3, true);
 }
-/** What stands on the map and nowhere else. */
-const EXTRA: Record<string, Maker> = {
-  // a clipboard form, half filled in, with its draft saved
-  form(b) {
-    b.box(9, 0.5, 6, PAVE, 0, 0, 0);
-    b.at(0, 0.5, 0, 0, () => {
-      for (const s of [-1, 1]) b.bar([s * 2, 0, -1.6], [s * 1.4, 5, -0.2], 0.3, WOOD2);
-      b.at(0, 0.6, 0.5, 0, () => {
-        b.box(5.6, 6.6, 0.4, "#2352c9");
-        b.box(4.9, 5.7, 0.12, "#ffffff", 0, 0.3, 0.26);
-        b.box(2, 0.7, 0.5, C.chrome, 0, 6.2, 0.1);
-        for (let i = 0; i < 4; i++) {
-          b.box(3.9, 0.72, 0.08, i < 2 ? "#cfe6d3" : "#e3eaee", 0, 4.7 - i * 1.12, 0.34);
-          if (i < 2) {
-            b.bar([1.1, 5.02 - i * 1.12, 0.42], [1.35, 4.8 - i * 1.12, 0.42], 0.16, "#2f9c55");
-            b.bar([1.35, 4.8 - i * 1.12, 0.42], [1.8, 5.3 - i * 1.12, 0.42], 0.16, "#2f9c55");
-          }
-        }
-        b.box(1.7, 0.5, 0.1, C.yellow, 0.95, 0.55, 0.34);
-      });
-    });
-  },
-  // papers going through a scanner, coming out ticked
-  checks(b) {
-    b.box(17, 0.5, 9, PAVE, 0, 0, 0);
-    b.at(0, 0.5, 0, 0, () => {
-      b.box(15, 0.5, 2.4, "#39444b", 0, 2.4, 0.6);
-      b.box(15, 0.24, 0.24, C.yellow, 0, 2.9, 1.8);
-      for (const x of [-6.4, -2.4, 2.4, 6.4]) b.box(0.4, 2.4, 0.4, C.chrome, x, 0, 0.6);
-      for (const [i, x] of [-6.2, -3.8, 3.8, 6.2].entries()) {
-        b.box(1.9, 0.24, 1.5, "#fffdf6", x, 2.95, 0.5);
-        if (i > 1) b.box(0.7, 0.1, 0.7, "#2f9c55", x + 0.4, 3.18, 0.6);
+
+// ── Experience: the office, with somebody on the way in ────────────────────
+function office(b: Build, g: Build) {
+  b.box(17, 0.3, 12, PAVE, 3.4, 0, -0.4);
+  b.at(3, 0.3, -2.6, 0, () =>
+    g.at(3, 0.3, -2.6, 0, () => {
+      b.box(11, 13.4, 6.4, "#4457a8");
+      b.box(11.6, 0.6, 7, CREAM, 0, 13.4, 0);
+      for (let row = 0; row < 3; row++) {
+        b.box(11.3, 0.34, 6.7, CREAM, 0, 4 + row * 3.1, 0);
+        for (const x of [-3.9, -1.3, 1.3, 3.9]) g.box(1.9, 1.9, 0.14, C.glass, x, 4.9 + row * 3.1, 3.2);
       }
-      b.box(4.4, 6.4, 4.6, "#cf3b2c", 0, 0.6, 0.2);
-      b.box(4.8, 0.6, 5, CREAM, 0, 7, 0.2);
-      b.bar([-1.2, 4, 2.6], [-0.3, 3, 2.6], 0.5, "#ffffff");
-      b.bar([-0.3, 3, 2.6], [1.4, 5.4, 2.6], 0.5, "#ffffff");
-      b.at(7.2, 0, -2.4, -0.3, () => person(b, C.yellow, "#33415a"), 1.7);
-    });
-  },
-};
+      g.box(2.8, 3, 0.14, C.glass, 0, 0, 3.24);
+      b.box(4.4, 0.36, 2, "#56c7e3", 0, 3.3, 4);
+      for (const x of [-3.7, 3.7]) g.box(2.3, 2, 0.14, C.glass, x, 1, 3.2);
+      // a screen on the roof, with its work on it
+      b.box(6.4, 4.2, 0.5, INK, 0, 14.4, 0.6);
+      g.box(5.6, 3.4, 0.1, C.glass, 0, 14.8, 0.92);
+      for (const [y, w, c] of [
+        [17.2, 3.2, C.yellow],
+        [16.3, 4.4, "#ffffff"],
+        [15.4, 2.4, C.red],
+      ] as const)
+        b.box(w, 0.42, 0.1, c, (w - 5) / 2, y, 1);
+    }),
+  );
+  // the ID is on its lanyard already
+  const staff = (x: number, z: number, r: number, shirt: string) =>
+    b.at(
+      x,
+      0.3,
+      z,
+      r,
+      () => {
+        person(b, shirt, "#24386f");
+        b.box(0.34, 0.42, 0.08, "#ffffff", 0, 0.98, 0.32);
+      },
+      1.3,
+    );
+  staff(-0.4, 3.4, 0.4, "#56c7e3");
+  staff(6.6, 3.6, -0.5, "#f0b93a");
+  b.at(9.8, 0.3, 2.6, 0, () => bush(b, 1.2));
+}
+
+// ── Contact: a mailbox, with something in it ────────────────────────────────
+function mailbox(b: Build) {
+  b.geo(new THREE.CylinderGeometry(8.6, 9, 0.35, 9), "#8cc653", { p: [0, 0.1, 0], s: [1.1, 1, 0.66] }, 0.05);
+  b.box(1.5, 5.4, 1.5, WOOD, 0, 0.2, -0.6);
+  b.bar([0, 2.4, 0.2], [0, 5.2, 3.2], 0.7, WOOD2);
+  b.at(0, 5.5, -0.4, -0.34, () => {
+    const RED = "#d23a2a";
+    b.box(7.6, 0.5, 11.4, "#a82a1e", 0, 0, 0);
+    b.box(7.2, 3.6, 10.8, RED, 0, 0.5, 0);
+    // its back is half a barrel, in flat faces
+    for (let i = 0; i < 6; i++) {
+      const at = (k: number): [number, number] => {
+        const a = Math.PI * (k / 6);
+        return [Math.cos(a) * 3.6, 4.1 + Math.sin(a) * 3.3];
+      };
+      const [x0, y0] = at(i);
+      const [x1, y1] = at(i + 1);
+      b.quad([x0, y0, 5.4], [x0, y0, -5.4], [x1, y1, -5.4], [x1, y1, 5.4], RED, 0.07);
+      b.tri([0, 4.1, -5.4], [x1, y1, -5.4], [x0, y0, -5.4], "#a82a1e");
+      b.tri([0, 4.1, 5], [x0, y0, 5], [x1, y1, 5], "#3a1210", 0.02);
+    }
+    b.box(6.4, 3.4, 0.3, "#3a1210", 0, 0.6, 5.2);
+    // the letters in it
+    for (const [x, y, r, c] of [
+      [-0.7, 1, 0.08, "#fff6e2"],
+      [0.6, 1.5, -0.1, "#ffffff"],
+    ] as const) {
+      b.box(4.6, 3.4, 0.24, c, x, y, 5.7 - x * 0.2, [0, 0, r]);
+      b.box(0.8, 0.8, 0.1, C.yellow, x + 1.4, y + 2.2, 5.86 - x * 0.2, [0, 0, r]);
+    }
+    // the door, dropped open
+    b.box(7, 0.4, 5.4, "#e5573f", 0, 0.1, 8.2, [0.24, 0, 0]);
+    // the flag, up
+    b.box(0.3, 4.8, 0.6, C.yellow, 4, 3, 1.4);
+    b.box(0.3, 1.6, 2.6, C.yellow, 4, 6.4, 0.5);
+  });
+  b.at(-6.4, 0.2, 1.4, 0, () => bush(b, 1));
+  b.at(6.8, 0.2, -1.8, 0, () => bush(b, 1.3));
+}
 
 // ── What I do: a bayong, and the goods on a banig ──────────────────────────
 const strip = ["#e6c582", "#d9ae62", "#e6c582", "#c62d1f", "#e6c582", "#d9ae62", "#1f7a45", "#e6c582", "#d9ae62"];
@@ -388,9 +406,9 @@ const HOUSE: Spot = { wide: [17, 0, 0] };
 
 /** What stands at each of these stops, beyond its lot. */
 export const parts = (LOTS: Record<string, Maker>): Record<string, Part[]> => ({
-  office: MARKS.map(([lot, x, z, s], i) => ({
+  roadmap: MARKS.map(([lot, x, z, s], i) => ({
     id: "mark" + i,
-    make: EXTRA[lot] ?? LOTS[lot],
+    make: LOTS[lot] ?? LOTS.lot,
     scale: s,
     at: { wide: [x, mapY(x, z) - 0.05, z] },
   })),
@@ -432,7 +450,9 @@ export const parts = (LOTS: Record<string, Maker>): Record<string, Part[]> => ({
 
 /** Lots that replace the old ones. */
 export const TOWN3: Record<string, Maker> = {
-  office: map,
+  roadmap: map,
+  office,
+  lot: mailbox,
   w0: (b) => {
     for (const [x, z] of [
       [29, -4],

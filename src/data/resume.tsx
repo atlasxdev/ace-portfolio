@@ -338,6 +338,7 @@ export const DATA = {
     },
     {
       title: "Frontend Competition — 4th Place",
+      short: "Frontend competition",
       dates: "2022",
       location: "Laguna University",
       description:
@@ -347,6 +348,7 @@ export const DATA = {
     },
     {
       title: "Capstone Project — IGotYou: Multimedia Booking System",
+      short: "Capstone project",
       dates: "2023 - 2024",
       location: "Laguna University",
       description:
@@ -366,6 +368,7 @@ export const DATA = {
 
     {
       title: "Frontend Developer Training — Codebility",
+      short: "Codebility training",
       dates: "July – December 2024",
       location: "Codebility",
       description:
@@ -384,6 +387,7 @@ export const DATA = {
     },
     {
       title: "Promoted to System Engineer I",
+      short: "Promoted",
       dates: "January 2026",
       location: "VizServe Private Limited",
       description:

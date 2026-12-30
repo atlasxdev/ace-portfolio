@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 
-import { OPEN_CHAT_EVENT } from "@/lib/chat-events";
+import { OPEN_CHAT_EVENT, questionIn } from "@/lib/chat-events";
 
 const Chatbot = dynamic(() => import("@/components/chatbot"), { ssr: false });
 
@@ -14,16 +14,18 @@ const Chatbot = dynamic(() => import("@/components/chatbot"), { ssr: false });
  */
 export function DeferredChat() {
   const [ready, setReady] = useState(false);
-  const [pending, setPending] = useState(false);
+  /** Opened before it had loaded, and the question it was opened with, if any. */
+  const [pending, setPending] = useState<string | null>(null);
 
   useEffect(() => {
     if (ready) return;
 
     const load = () => setReady(true);
-    const openChat = () => {
-      setPending(true);
+    const openChat = (question = "") => {
+      setPending(question);
       load();
     };
+    const onOpen = (e: Event) => openChat(questionIn(e));
     const onKey = (e: KeyboardEvent) => {
       const mod = e.metaKey || e.ctrlKey;
       const t = e.target as HTMLElement | null;
@@ -44,16 +46,16 @@ export function DeferredChat() {
     if (document.readyState === "complete") schedule();
     else window.addEventListener("load", schedule, { once: true });
 
-    window.addEventListener(OPEN_CHAT_EVENT, openChat);
+    window.addEventListener(OPEN_CHAT_EVENT, onOpen);
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("load", schedule);
-      window.removeEventListener(OPEN_CHAT_EVENT, openChat);
+      window.removeEventListener(OPEN_CHAT_EVENT, onOpen);
       window.removeEventListener("keydown", onKey);
       if (hasIdle) window.cancelIdleCallback(idle);
       else window.clearTimeout(idle);
     };
   }, [ready]);
 
-  return ready ? <Chatbot openOnMount={pending} /> : null;
+  return ready ? <Chatbot asked={pending} /> : null;
 }

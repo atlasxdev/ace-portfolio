@@ -102,7 +102,7 @@ export function makeJeep(paint: Material, glass: Material) {
   const beam = makeBeam();
   jeep.add(beam);
   jeep.userData.id = "jeep";
-  const office = stopAt("office")!;
+  const roadmap = stopAt("roadmap")!;
 
   return {
     o: jeep,
@@ -124,9 +124,9 @@ export function makeJeep(paint: Material, glass: Material) {
         const { k } = onMap;
         const r = route(onMap.t);
         jeep.position.set(
-          mix(at, office.x + r.x, k),
+          mix(at, roadmap.x + r.x, k),
           mix(0.1 + bump, r.y + bump * 0.4, k) + Math.sin(k * Math.PI) * 5,
-          mix(z, office.z + r.z, k),
+          mix(z, roadmap.z + r.z, k),
         );
         jeep.rotation.y = mix(turn, onMap.back ? r.turn + Math.PI : r.turn, k);
         jeep.scale.setScalar(mix(SIZE, SIZE_ON_MAP, k));

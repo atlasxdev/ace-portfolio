@@ -14,13 +14,13 @@ export const roadZ = (x: number) => 3.2 * Math.sin(x * 0.034 + 0.6) + 1.4 * Math
 /** 0 at the name on the hill, 1 once the town starts. */
 const isTown = (x: number) => smooth(HOME - 18, HOME - 4, x);
 
-const OFFICE = stopAt("office")!.x;
+const ROADMAP = stopAt("roadmap")!.x;
 const SHOP = stopAt("talyer")!.x;
 const ISLANDS = stopAt("arch-projects")!.x;
 
 const nearArch = (x: number, r = 5) => BARANGAYS.some((b) => Math.abs(b.arch - x) < r);
 /** The map and the market mat lie flat on the ground and go a long way back. */
-const nearMap = (x: number, r = 30) => Math.abs(x - OFFICE) < r || Math.abs(x - SHOP) < r + 3;
+const nearMap = (x: number, r = 30) => Math.abs(x - ROADMAP) < r || Math.abs(x - SHOP) < r + 3;
 const nearLot = (x: number, more = 0) =>
   nearArch(x, 9 + more) ||
   Math.abs(x - CLOSED) < 13 ||

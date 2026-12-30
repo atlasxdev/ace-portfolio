@@ -1,4 +1,4 @@
-// Small scenes that a stop is built round: the seven steps of the journey, the Lamina depot and the two awards.
+// Small scenes that a stop is built round: the seven steps of the journey and the two awards.
 import * as THREE from "three";
 import type { Build, Maker, Vec3 } from "./kit";
 import { C, palm, tree, person, web } from "./things";
@@ -187,67 +187,6 @@ export const STEP: Maker[] = [
     b.quad([1.3, 11.4, -0.5], [1.3, 9.3, -0.5], [4.9, 9.9, -0.3], [4.6, 11.3, -0.3], C.yellow);
   },
 ];
-
-// ── The Lamina depot, with its trucks ──────────────────────────────────────
-export const lamina: Maker = (b, g) => {
-  b.geo(new THREE.CylinderGeometry(13, 13.4, 0.7, 9), "#8cc653", { p: [0, -0.35, 0], s: [1, 1, 0.55] });
-  b.box(20, 0.1, 5, "#7a7f8b", 0, 0, 4);
-  b.box(9, 5, 5, "#f3ead6", -3.4, 0, -2.4);
-  b.box(9.7, 0.6, 5.7, "#24407c", -3.4, 5, -2.4);
-  g.box(3, 1.8, 0.14, C.glass, -5.4, 1.9, 0.14);
-  b.box(1.7, 3, 0.16, "#24407c", -1.4, 0, 0.14);
-  b.box(3.4, 0.9, 0.2, C.yellow, -3.4, 3.8, 0.2);
-  const truck = (x: number, z: number, c: string, s: number) =>
-    b.at(
-      x,
-      0,
-      z,
-      0,
-      () =>
-        g.at(
-          x,
-          0,
-          z,
-          0,
-          () => {
-            b.box(5.2, 3, 2.4, "#fffaf0", -1, 0.9, 0);
-            b.box(5.24, 0.5, 2.44, c, -1, 1.3, 0);
-            b.box(1.9, 2, 2.3, c, 2.7, 0.8, 0);
-            g.box(0.1, 0.9, 1.9, C.glass, 3.68, 1.7, 0);
-            g.box(1, 0.8, 0.1, C.glass, 2.9, 1.8, 1.18);
-            b.box(7, 0.3, 2.2, "#2b3238", 0.1, 0.6, 0);
-            for (const q of [-2.4, 2.6])
-              for (const k of [-1, 1]) {
-                b.geo(new THREE.CylinderGeometry(0.62, 0.62, 0.4, 9), "#23272b", {
-                  p: [q, 0.62, k * 1.1],
-                  r: [Math.PI / 2, 0, 0],
-                });
-                b.geo(new THREE.CylinderGeometry(0.28, 0.28, 0.44, 6), C.chrome, {
-                  p: [q, 0.62, k * 1.1],
-                  r: [Math.PI / 2, 0, 0],
-                });
-              }
-          },
-          s,
-        ),
-      s,
-    );
-  truck(5.6, 4, C.red, 1.15);
-  truck(-5.6, 4.6, "#2f9c95", 1);
-  b.at(
-    0.4,
-    0,
-    1.6,
-    0.2,
-    () => {
-      person(b, C.yellow, "#33415a");
-      b.box(0.5, 0.65, 0.1, "#ffffff", 0.36, 0.9, 0.35);
-    },
-    1.5,
-  );
-  b.at(8.5, 0, -1.6, 0, () => tree(b, 1.3));
-  b.at(5.6, 0, -2.8, 0, () => palm(b, 7, 1));
-};
 
 // ── Awards ─────────────────────────────────────────────────────────────────
 const GOLD = "#ffc62e";

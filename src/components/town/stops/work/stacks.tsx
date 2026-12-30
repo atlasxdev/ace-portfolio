@@ -8,7 +8,7 @@ import { COMPACT } from "@/components/town/stops/work/compact";
 import { Spot } from "@/components/town/stops/work/spot";
 import { Button } from "@/components/ui/button";
 import { CAPABILITIES, STACK_GROUPS } from "@/data/stacks";
-import { prefillMessage } from "@/lib/prefill";
+import { writeToAce } from "@/lib/mail";
 import { cn } from "@/lib/utils";
 
 /** The way into Stacks. */
@@ -46,8 +46,7 @@ export function Goods() {
     return true;
   });
   const ask = () => {
-    prefillMessage(`Hi Ace, I need help with:\n${picked.map((n) => `- ${GOODS[n]}`).join("\n")}\n`);
-    town.go("lot");
+    writeToAce(`Hi Ace, I need help with:\n${picked.map((n) => `- ${GOODS[n]}`).join("\n")}\n`);
   };
 
   return (

@@ -51,10 +51,10 @@ const EYES = {
     { high: 84, look: 0, ahead: 45, fit: 32, sy: 0.07 },
     { high: 52, look: 0, ahead: 34, pan: 3, fit: 78, jeep: -5 },
   ],
-  office: [
+  roadmap: [
     { high: 42, look: 0, ahead: -14, pan: -10, fit: 78, tall: 36, sy: 0.085, jeep: -36 },
     { high: 34, look: 0, ahead: -8, fit: 21, sy: 0.075, jeep: -30 },
-    { high: 46, look: 0, ahead: -10, pan: -8, fit: 80, sy: 0.075, jeep: -36 },
+    { high: 36, look: 0, ahead: -9, pan: -9, fit: 88, sy: 0.05, jeep: -36 },
   ],
   w0: [
     { high: 13, look: 6.4, side: -8, pan: -3.4, tall: 22, fit: 52, jeep: 0 },
@@ -66,9 +66,10 @@ const EYES = {
     { high: 34, look: 0, ahead: 0, fit: 27, sy: 0.18, jeep: -24 },
     { high: 46, look: 0, ahead: -4, pan: 2, fit: 78, sy: 0.05, jeep: -21 },
   ],
-  card: [
-    { high: 11.5, look: 6, side: -9, sx: -0.265, jeep: -9.4, zoom: 1.04 },
-    { high: 19, look: 4, side: -7, sx: 0.01, sy: 0.24 },
+  // two company IDs take up more of the screen than any other words
+  office: [
+    { high: 12.5, look: 6.6, side: -9, sx: -0.405, jeep: -12.5, zoom: 1.8 },
+    { high: 19, look: 4, side: -7, pan: -5, sx: 0.01, sy: 0.2, zoom: 1.4 },
   ],
   // the newspaper and the signboard are wide, so the camera steps back and gives them room
   news: [
@@ -96,7 +97,7 @@ function eyesFor(stop: Stop | undefined): Eyes {
   if (stop.kind !== "panel") return EYES[stop.kind];
   if (stop.id === "shed") return EYES.panel;
   if (["awards", "campus", "lot"].includes(stop.id)) return EYES.gate;
-  return stop.brgy?.id === "journey" ? EYES.card : EYES.wide;
+  return EYES.wide;
 }
 
 export const eyeFor = (id: string, screen: { tall: boolean; short: boolean }): Eye => {

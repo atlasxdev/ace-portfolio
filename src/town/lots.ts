@@ -23,13 +23,9 @@ import { parts, tarp, TOWN3, type Part } from "./touchables";
 
 const LOTS: Record<string, Maker> = { ...TOWN1, ...TOWN2, ...TOWN3 };
 const PARTS = parts({ ...TOWN1, ...TOWN2 });
-const LAST_CARD = Object.keys(LOTS).findLast((id) => /^j\d+$/.test(id));
 
 /** What's built at a stop. One that hasn't been modelled yet borrows a plain lot, so the road never has a hole in it. */
-function lotFor(id: string): Maker {
-  if (LOTS[id]) return LOTS[id];
-  return LAST_CARD && /^j\d+$/.test(id) ? LOTS[LAST_CARD] : LOTS.lot;
-}
+const lotFor = (id: string): Maker => LOTS[id] ?? TOWN1.lot;
 
 /** Where a part goes, for a stop at (x, z). */
 function placeOf(part: Part, x: number, z: number) {
@@ -154,7 +150,7 @@ export function makeLots(scene: Scene, paint: Material, glass: Material, onload:
     const g = new Build();
     arch(b, g, q.label, q.color);
     const gate = stand(`gate-${q.id}`, meshes(b, g), q.arch, 0, roadZ(q.arch) - 7.6);
-    if (q.id === "experience") {
+    if (q.id === "journey") {
       // The map fills a phone from side to side, so there the arch stands behind it.
       const { home } = gate;
       const { x, z } = STOPS.find((s) => s.id === q.stops[0])!;

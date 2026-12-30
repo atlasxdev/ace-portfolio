@@ -6,7 +6,7 @@ import { DATA } from "@/data/resume";
  *
  * Every section of the site is a barangay on the same road. The ones with a
  * `page` have their own address and open on their welcome arch; the others
- * keep their arch beside their first stop and live at `/#id`.
+ * live at `/#id`. Those, and the roadmap, keep their arch beside their first stop.
  */
 
 /** Which building each project gets. A new project needs a name here and a lot in places.ts. */
@@ -34,6 +34,9 @@ if (homeless.length || DATA.projects.length !== PROJECT_IDS.length) {
 
 export const projectAt = (id: ProjectId): Project => DATA.projects.find((p) => p.title === PROJECT_AT[id])!;
 export const isProject = (id: string): id is ProjectId => id in PROJECT_AT;
+
+/** How many milestones the roadmap has to fit. */
+export const MILESTONES = DATA.journey.length;
 
 /** `/projects#online-admission-system` */
 export const slug = (s: string) =>
@@ -72,7 +75,12 @@ export type Stop = {
   href: string;
 };
 
-type Plan = Omit<Barangay, "arch"> & { note?: boolean };
+type Plan = Omit<Barangay, "arch"> & {
+  /** Its stops have their words on the lake. */
+  note?: boolean;
+  /** One stop is the whole of it, arch and all. */
+  whole?: boolean;
+};
 
 const PLAN: Plan[] = [
   { id: "projects", label: "Projects", color: "#d23a2a", page: "/projects", stops: PROJECT_IDS },
@@ -89,17 +97,16 @@ const PLAN: Plan[] = [
   },
   { id: "certifications", label: "Certifications", color: "#27803f", stops: ["line"] },
   { id: "education", label: "Education", color: "#2f69bd", stops: ["campus"] },
-  { id: "journey", label: "Journey", color: "#b94a26", page: "/journey", stops: DATA.journey.map((_, i) => `j${i}`) },
+  { id: "journey", label: "Journey", color: "#b94a26", page: "/journey", stops: ["roadmap"], whole: true },
   { id: "blog", label: "Blog", color: "#1b6480", page: "/blog", stops: ["news"] },
   { id: "contact", label: "Contact", color: "#d23a2a", stops: ["lot", "shed"] },
 ];
 
 /** The big ones need more road: how far on they stand, how far before them their arch is, and how wide they are. */
 export const ROOM: Record<string, [on: number, arch: number, r: number]> = {
-  office: [92, 36, 28],
+  roadmap: [92, 36, 28],
   w0: [70, -1, 19],
   talyer: [60, 0, 33],
-  j0: [48, 0, 11],
 };
 
 /** Where the plaza is, the first stop after the name on the hill. */
@@ -107,6 +114,7 @@ export const HOME = 82;
 
 const NAMES: Record<string, string> = {
   office: "Experience",
+  roadmap: "Journey",
   w0: "Approach",
   talyer: "What I do",
   news: "Blog posts",
@@ -116,6 +124,7 @@ const NAMES: Record<string, string> = {
 
 /** The addresses that aren't just the barangay's own. */
 const HREFS: Record<string, string> = {
+  roadmap: "/journey",
   talyer: "/tech-stacks#what-i-do",
   m0: "/tech-stacks#frontend",
   m1: "/tech-stacks#ai-and-automation",
@@ -128,10 +137,10 @@ function build() {
   const stops: Stop[] = [{ id: "home", x: HOME, z: 0, kind: "panel", r: 13, name: "Calamba", href: "/#about" }];
   const barangays: Barangay[] = [];
   let x = HOME;
-  for (const { note, ...plan } of PLAN) {
+  for (const { note, whole, ...plan } of PLAN) {
     const brgy: Barangay = { ...plan, arch: 0 };
     barangays.push(brgy);
-    if (brgy.page) {
+    if (brgy.page && !whole) {
       x += brgy.id === "projects" ? 62 : 50;
       brgy.arch = x;
       stops.push({ id: `arch-${brgy.id}`, x, z: 0, kind: "arch", brgy, r: 9, name: brgy.label, href: brgy.page });
@@ -142,19 +151,16 @@ function build() {
       const prev = stops[stops.length - 1];
       if (i) x += onLake && prev.kind === "note" ? (stall ? 31 : 28) : prev.id === "talyer" ? 70 : 46;
       else x += ROOM[id]?.[0] ?? (brgy.page ? 42 : 60);
-      if (!i && !brgy.page) brgy.arch = x - (ROOM[id]?.[1] ?? 13);
-      const milestone = brgy.id === "journey" ? DATA.journey[i] : null;
+      if (!i && (!brgy.page || whole)) brgy.arch = x - (ROOM[id]?.[1] ?? 13);
       stops.push({
         id,
         x,
         z: 0,
         kind: onLake ? "note" : "panel",
         brgy,
-        r: ROOM[id]?.[2] ?? (stall ? 15 : onLake ? 10 : ["line", "awards", "campus"].includes(id) ? 17 : 13),
-        name: isProject(id) ? PROJECT_AT[id] : (milestone?.title ?? NAMES[id] ?? (stall ? "Tools" : brgy.label)),
-        href: isProject(id)
-          ? `/projects#${slug(PROJECT_AT[id])}`
-          : (HREFS[id] ?? (milestone ? `/journey#milestone-${i + 1}` : `/#${brgy.id}`)),
+        r: ROOM[id]?.[2] ?? (stall ? 15 : onLake ? 10 : ["office", "line", "awards", "campus"].includes(id) ? 17 : 13),
+        name: isProject(id) ? PROJECT_AT[id] : (NAMES[id] ?? (stall ? "Tools" : brgy.label)),
+        href: isProject(id) ? `/projects#${slug(PROJECT_AT[id])}` : (HREFS[id] ?? `/#${brgy.id}`),
       });
     });
   }

@@ -4,6 +4,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { DeferredChat } from "@/components/deferred-chat";
+import { AgFace } from "@/components/ag-face";
+import { Mailbox } from "@/components/mailbox";
 import { ClockCard, ClockProvider } from "@/components/town/clock-card";
 import { TownContext } from "@/components/town/context";
 import { Header } from "@/components/town/header";
@@ -11,8 +13,9 @@ import { RoadBar } from "@/components/town/road-bar";
 import { StopAt } from "@/components/town/stops";
 import type { PostCard } from "@/components/town/stops/blog";
 import { DATA } from "@/data/resume";
-import { OPEN_CHAT_EVENT } from "@/lib/chat-events";
+import { openChat } from "@/lib/chat-events";
 import { Drive } from "@/town/drive";
+import { tourOf } from "@/town/guide";
 import { HERO, hrefOf, STOPS, stopAt, stopFor } from "@/town/road";
 
 /** What the browser tab says at each address, as each page's own metadata has it. */
@@ -77,7 +80,7 @@ export function Town({ posts, children }: { posts: PostCard[]; children: React.R
   const view = useRef<HTMLDivElement>(null);
   const slider = useRef<HTMLInputElement>(null);
   const ag = useRef<HTMLButtonElement>(null);
-  const bubble = useRef<HTMLParagraphElement>(null);
+  const bubble = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!running) return;
@@ -170,14 +173,20 @@ export function Town({ posts, children }: { posts: PostCard[]; children: React.R
             aria-label="Ask Ag, the assistant on the jeepney"
             onClick={() => {
               town.say("Hi, I’m Ag.", { happy: true });
-              dispatchEvent(new Event(OPEN_CHAT_EVENT));
+              openChat();
             }}
           />
-          <p ref={bubble} className="ag-bubble" role="status" />
+          {/* What Ag says. At a stop it's a card, with a question that Ag will answer. */}
+          <button ref={bubble} type="button" className="ag-bubble" onClick={() => openChat(tourOf(state.near)?.ask)}>
+            <AgFace className="ag-bubble-face" />
+            <span className="ag-line" role="status" />
+            <span className="ag-ask" />
+          </button>
           <RoadBar slider={slider} />
         </div>
         {children}
         <DeferredChat />
+        <Mailbox />
       </div>
     </TownContext>
   );
