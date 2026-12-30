@@ -876,7 +876,7 @@ export class Drive implements Town {
     const { w, h, speed } = this;
     const { tall, lost } = this.state;
     const [x, y] = this.world!.agAt(w, h);
-    ag.style.transform = `translate(${x}px,${y + 26}px)`;
+    ag.style.transform = `translate(${x}px,${y + 38}px)`;
     if (Math.abs(speed) > 2.4 && now > this.lineUntil) this.say(speed > 0 ? "Wheee!" : "Backing up!", { ms: 700 });
     // Between stops it only calls out. At one it's your guide, and stays up as long as you're there.
     const told = still && !lost && !tall ? tourOf(IDS[near]) : null;
@@ -900,9 +900,11 @@ export class Drive implements Town {
     const [wide, high] = this.lineBox;
     const jeep = this.world!.jeepAt(w, h);
     const arch = this.world!.archAt(w, h);
+    // room for Ag's head, which stands out over the top of the card
+    const under = this.short ? 16 : 30;
     const place: Record<Side, [number, number]> = {
-      down: [jeep.x - wide * 0.4, jeep.y + 14],
-      under: [jeep.x - 34, jeep.y + 14],
+      down: [jeep.x - wide * 0.4, jeep.y + under],
+      under: [jeep.x - 34, jeep.y + under],
       ahead: [jeep.front + 18, jeep.y - high * 0.8],
       behind: [jeep.back - wide - 18, jeep.y - high],
       back: [x - wide + 34, y - high - 16],
@@ -921,6 +923,8 @@ export class Drive implements Town {
       if (guide) {
         const taken = [...this.sections[near].querySelectorAll(WORDS)].map((el) => el.getBoundingClientRect());
         taken.push(new DOMRect(jeep.back, y, jeep.front - jeep.back, jeep.y - y), arch.sign);
+        // the name on the hill is as wide as this
+        if (!near) taken.push(new DOMRect(w * 0.14, h * 0.32, w * 0.67, h * 0.26));
         // the whole of the map, not only the flags on it
         const map = [...this.sections[near].querySelectorAll(".flags li, .map-print")].map((el) =>
           el.getBoundingClientRect(),

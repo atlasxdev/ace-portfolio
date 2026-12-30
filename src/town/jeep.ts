@@ -41,7 +41,7 @@ export type Ride = {
 
 const SIZE = 1.3;
 const SIZE_ON_MAP = 0.46;
-const AG_SIZE = 0.62;
+const AG_SIZE = 1;
 
 /** A cone of light, brightest at the lamp. */
 function makeBeam() {

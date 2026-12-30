@@ -354,9 +354,9 @@
   }
 
   .ag {
-    width: 64px;
-    height: 64px;
-    margin: -32px 0 0 -32px;
+    width: 92px;
+    height: 92px;
+    margin: -46px 0 0 -46px;
   }
 
   .ag-bubble {
@@ -387,36 +387,62 @@
     display: none;
   }
 
-  /* At a stop it's a card with a question on it, and pressing it asks. */
+  /* At a stop it's a card with a question on it, and pressing it asks. Yellow, like nothing else over the town. */
   .ag-bubble[data-guide] {
     grid-template-columns: auto auto;
-    column-gap: 12px;
+    column-gap: 14px;
     align-items: center;
-    padding: 9px 16px 11px 11px;
-    line-height: 1.25;
+    padding: 10px 18px 13px 10px;
+    background: #ffc22e;
+    font-size: 18px;
+    line-height: 1.2;
     pointer-events: auto;
+    filter: drop-shadow(0 5px 0 #a86a00);
   }
 
   .ag-bubble-face {
     grid-row: span 2;
-    width: 50px;
+    margin-top: -26px;
+  }
+
+  /* Ag hops as the card comes up, then again now and then. */
+  .ag-bubble[data-guide][data-up] .ag-bubble-face {
+    animation: ag-hop 5s 0.2s infinite;
+  }
+
+  @keyframes ag-hop {
+    0%,
+    16%,
+    100% {
+      transform: none;
+    }
+
+    3% {
+      transform: scale(1.08, 0.88);
+    }
+
+    7% {
+      transform: translateY(-13px) rotate(-7deg) scale(0.96, 1.06);
+    }
+
+    11% {
+      transform: scale(1.06, 0.92);
+    }
   }
 
   .ag-ask {
-    color: #0d2f3a;
+    justify-self: start;
+    margin-top: 7px;
+    padding: 6px 13px 7px;
+    background: #0d2f3a;
+    color: #fff;
+    font-size: 16px;
     font-weight: 700;
-    text-decoration: underline;
-    text-decoration-color: #ffc22e;
-    text-decoration-thickness: 3px;
-    text-underline-offset: 3px;
-  }
-
-  .ag-bubble[data-guide]:hover {
-    background: #ffc22e;
+    transition: background 0.16s;
   }
 
   .ag-bubble[data-guide]:hover .ag-ask {
-    text-decoration-color: currentColor;
+    background: #c62d1f;
   }
 
   /* Its tail, at whoever is talking. */
@@ -469,8 +495,8 @@
   }
 
   /* Pointing at Ag points at what it said. */
-  .ag:hover ~ .ag-bubble[data-guide] {
-    background: #ffc22e;
+  .ag:hover ~ .ag-bubble[data-guide] .ag-ask {
+    background: #c62d1f;
   }
 
   .town:not([data-ready]) :is(.ag, .ag-bubble) {
@@ -862,6 +888,22 @@
 
 @layer components {
   @media (max-height: 680px) and (min-aspect-ratio: 1/1) {
+    .ag-bubble[data-guide] {
+      column-gap: 10px;
+      padding: 6px 12px 8px 8px;
+      font-size: 15px;
+    }
+
+    .ag-bubble-face {
+      margin-top: -14px;
+    }
+
+    .ag-ask {
+      margin-top: 4px;
+      padding: 3px 9px 4px;
+      font-size: 14.5px;
+    }
+
     .at-note,
     .at-arch {
       padding-bottom: 78px;
