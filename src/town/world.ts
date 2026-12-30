@@ -19,6 +19,7 @@ import { makeJeep, type Ride } from "./jeep";
 import { Build, clamp, mix, reseed } from "./kit";
 import { makeLand, roadZ } from "./land";
 import { GLYPHS, trace, WORDS } from "./letters";
+import { makeLife } from "./life";
 import { type Light, lightAt } from "./light";
 import { makeLots } from "./lots";
 import { makeMotion } from "./motion";
@@ -58,6 +59,12 @@ export type Shot = View &
     up?: number;
     /** The road is going by. */
     moving?: boolean;
+    /** Nothing moves by itself, for people who'd rather it didn't. */
+    still?: boolean;
+    /** What moves by itself waits where it is, because it's covered. */
+    paused?: boolean;
+    /** How far either side of the camera things go about, if not as far as it sees. */
+    reach?: number;
   };
 
 /** What's under a point of the screen: which thing, and where on the ground. */
@@ -112,9 +119,10 @@ function makeName(paint: Material) {
 const depth = (x: number) => mix(-6, roadZ(x) - 6.5, clamp(x / HOME));
 
 /**
- * Builds the town on a canvas. It draws nothing until `render`, and nothing
- * moves by itself: call `render` again while `busy()`, and whenever `onload`
- * says that a picture has arrived.
+ * Builds the town on a canvas. It draws nothing until `render`: call that
+ * again while `busy()`, and whenever `onload` says that a picture has arrived.
+ * What moves by itself (see life.ts) only does so for as long as you keep
+ * calling it.
  *
  * The order things are built in matters. They all draw from one row of random
  * numbers, so anything added in the middle changes everything after it.
@@ -143,6 +151,13 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
   const sky = makeSky(scene, shadow);
   const { things, pins } = lots;
   const motion = makeMotion(scene, paint, things);
+  const life = makeLife(scene, { paint, glass, water: land.waterPaint, clouds: sky.clouds });
+  // Nearest first, so the chip doesn't paint what something else will cover: what stands by the road, the
+  // houses and trees, the ground, and then the mountains and the sky.
+  for (const o of [...Object.values(things).map((t) => t.o), jeep.o, name.objects[0]]) o.renderOrder = -10;
+  land.objects.forEach((o, i) => {
+    if (o instanceof Group) o.renderOrder = -i;
+  });
   const touchable: Object3D[] = [...Object.values(things).map((t) => t.o), jeep.o, land.water];
 
   // ── Camera ───────────────────────────────────────────────────────────────
@@ -252,7 +267,7 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
     light = lightAt(hour);
     glass.color.set(light.glass);
     glass.emissive.set(light.glass).multiplyScalar(light.glow);
-    for (const part of [land, lots, name, jeep, sky]) part.light(light);
+    for (const part of [land, lots, name, jeep, sky, life]) part.light(light);
     return light;
   };
 
@@ -272,10 +287,11 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
     for (const o of culled) o.frustumCulled = true;
   };
 
-  /** Draws one frame of the town. */
-  function render(shot: Shot) {
-    const { x, w, h, time, dpr = 1, ahead = 0, pan = 0, up = 0 } = shot;
-    motion.tick(performance.now());
+  /** Draws one frame of the town. `idle` is for when only what moves by itself has, since the last one. */
+  function render(shot: Shot, idle = false) {
+    const { x, w, h, time, dpr = 1, ahead = 0, pan = 0, up = 0, still, paused } = shot;
+    const now = performance.now();
+    motion.tick(now);
     if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
@@ -285,9 +301,11 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
     // from above, the ground is as far off as the camera is high
     const far = mix(back, Math.hypot(back, shot.high), up);
     sky.follow(cam, x, depth(x) + ahead, far, lightFor(time), up && { k: up, x: x + pan });
-    jeep.drive(x, shot);
+    const reach = shot.reach ?? 24 + shot.need * mix(0.75, 1.1, up);
+    life.tick(now, { x: x + pan, reach, up, high: canvas.height, still, paused });
+    jeep.drive(x, shot.mood === "hello" && !shot.moving && !still ? { ...shot, ...life.waiting() } : shot);
     // Shadows are half the work, and nothing but the jeepney's own can tell when they skip a frame on the move.
-    renderer.shadowMap.needsUpdate = !shot.moving || frames++ % 2 === 0;
+    renderer.shadowMap.needsUpdate = !idle && (!shot.moving || frames++ % 2 === 0);
     if (!warm) warmUp();
     renderer.render(scene, cam);
   }
@@ -302,6 +320,7 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
       for (const m of Array.isArray(material) ? material : [material]) m.dispose();
     });
     lots.dispose();
+    life.dispose();
     sky.dispose();
     renderer.resetState();
     renderer.dispose();

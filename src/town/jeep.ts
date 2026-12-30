@@ -16,8 +16,8 @@ import { stopAt } from "./road";
 import { banga, jeepney, wheel, WHEELS } from "./things";
 import { route } from "./touchables";
 
-const MOODS = ["hello", "happy", "down", "up", "sleep", "annoyed", "fed"] as const;
-/** How Ag is taking it. `down` and `up` are for going fast, ahead and back. */
+const MOODS = ["hello", "happy", "down", "up", "sleep", "annoyed", "fed", "blink", "left", "right"] as const;
+/** How Ag is taking it. `down` and `up` are for going fast, ahead and back; the last three are `hello`, looking about. */
 export type JeepMood = (typeof MOODS)[number];
 
 /** Where the jeepney is and how it's going. */
@@ -29,6 +29,8 @@ export type Ride = {
   mood?: JeepMood;
   /** How tall Ag is: under 1 is squashed, over 1 is stretched. */
   squash?: number;
+  /** How far a breath has filled Ag. Its lid counts as staying where it is. */
+  breath?: number;
   /** A scoop of rice on its way down to Ag, 0 to 1. */
   rice?: number | null;
   /** How high the road has thrown it, and how far it leans. */
@@ -125,7 +127,7 @@ export function makeJeep(paint: Material, glass: Material) {
     /** Puts the jeepney on the road, or on its way to the map, for a camera at x. */
     drive(
       x: number,
-      { jeepAt, spin = 0, mood = "hello", squash = 1, rice: fall = null, bump = 0, lean = 0, onMap }: Ride,
+      { jeepAt, spin = 0, mood = "hello", squash = 1, breath = 0, rice: fall = null, bump = 0, lean = 0, onMap }: Ride,
     ) {
       const at = x + jeepAt;
       const z = roadZ(at) + 0.6;
@@ -147,6 +149,7 @@ export function makeJeep(paint: Material, glass: Material) {
       for (const w of wheels) w.rotation.z = -spin;
       moods.forEach((m, i) => {
         m.visible = MOODS[i] === mood;
+        m.scale.set(1 - breath / 2, 1 + breath, 1 - breath / 2);
       });
       rice.visible = fall !== null;
       if (fall !== null) rice.position.set(-0.2, mix(9.5, 5.3, fall * fall), 0);

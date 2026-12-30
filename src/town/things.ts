@@ -129,6 +129,9 @@ type Look = {
 const MOODS = {
   idle: {},
   hello: { lid: 0.12, tilt: 0.12, armR: "up" },
+  blink: { lid: 0.12, tilt: 0.12, armR: "up", eyes: "shut" },
+  left: { lid: 0.12, tilt: 0.12, armR: "up", look: [-0.12, 0.02] },
+  right: { lid: 0.12, tilt: 0.12, armR: "up", look: [0.12, 0.02] },
   happy: { lid: 0.75, tilt: -0.3, armL: "up", armR: "up", eyes: "arc", mouth: "open" },
   think: { lid: 0.42, tilt: 0.16, look: [0.09, 0.12], bubbles: true, armR: "chin" },
   sleep: { tilt: 0.08, lean: 0.12, eyes: "shut", zzz: true, y: 0.9, w: 1.07 },

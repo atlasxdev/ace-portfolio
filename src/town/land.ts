@@ -3,6 +3,7 @@ import { Build, clamp, mix, noise, pick, rnd, rr, smooth, type Vec3 } from "./ki
 import type { Light } from "./light";
 import { BARANGAYS, CLOSED, HOME, ROOM, stopAt, STOPS, X0, X1 } from "./road";
 import { bush, C, house, palm, rock, tree } from "./things";
+import { afloat, bend } from "./wind";
 
 /** The road was first laid out this long, so the counts of trees and plants are for that much of it. */
 const LONG = (X1 - X0) / 680;
@@ -333,12 +334,13 @@ function bangka(b: Build, x: number, z: number, turn: number, color: string) {
     b.tri([-long * 0.6, 0, 0], [-long * 0.7, 0.75, s * wide], [-long, 1.15, 0], "#ffffff");
     b.bar([-3, 0.12, s * 2.6], [3, 0.12, s * 2.6], 0.16, "#e9d3a8");
   };
-  b.at(x, -0.9, z, turn, () => {
+  const boat = () => {
     side(1);
     side(-1);
     b.box(5.6, 0.1, 1.2, "#b9824a", 0, 0.5, 0);
     for (const p of [-1.8, 1.8]) b.bar([p, 0.75, -2.6], [p, 0.75, 2.6], 0.12, "#e9d3a8");
-  });
+  };
+  b.at(x, -0.9, z, turn, () => b.alive(boat, afloat));
 }
 
 function fishPen(b: Build, cx: number, cz: number) {
@@ -378,10 +380,13 @@ function onTheLake(paint: Material) {
     const x = rr(-110, X1 - 110);
     const z = roadZ(x) + rr(13, 19);
     if ((Math.abs(x) < 30 && z > 15) || onLake(x)) continue;
-    for (let k = 0; k < 4; k++) {
-      b.ball(rr(0.35, 0.7), pick(HYACINTH), x + rr(-1.4, 1.4), -0.8, z + rr(-0.9, 0.9), [1.3, 0.4, 1]);
-    }
-    if (rnd() > 0.5) b.ball(0.2, "#b79be8", x, -0.45, z);
+    const clump = () => {
+      for (let k = 0; k < 4; k++) {
+        b.ball(rr(0.35, 0.7), pick(HYACINTH), x + rr(-1.4, 1.4), -0.8, z + rr(-0.9, 0.9), [1.3, 0.4, 1]);
+      }
+      if (rnd() > 0.5) b.ball(0.2, "#b79be8", x, -0.45, z);
+    };
+    b.alive(clump, () => afloat());
   }
   return b.slices(paint);
 }
@@ -409,7 +414,7 @@ function palmsBeside(id: string, kind: string, r: number) {
 function trees(b: Build) {
   const put = (x: number, d: number, plant: () => void) => {
     const z = roadZ(x) + d;
-    b.at(x, height(x, z) - 0.05, z, 0, plant);
+    b.at(x, height(x, z) - 0.05, z, 0, () => b.alive(plant, bend));
   };
   for (const [x, d, h, lean] of PALMS) put(x, d, () => palm(b, h, lean));
   // between the houses
@@ -451,7 +456,10 @@ function houses(b: Build, g: Build, d: number, gap: number) {
     const y = height(x, z) - 0.1;
     const turn = rr(-0.2, 0.2);
     if (rnd() < 0.12) continue;
-    b.at(x, y, z, turn, () => g.at(x, y, z, turn, () => house(b, g)));
+    // each window has a number of its own, for its light
+    const own = noise(x * 7.3, d) * 0.45 + 0.05;
+    const lit = (_x: number, _y: number, far: number) => own + (far > 1.3 ? 0 : 0.47);
+    b.at(x, y, z, turn, () => g.at(x, y, z, turn, () => g.alive(() => house(b, g), lit)));
   }
 }
 
@@ -464,6 +472,8 @@ export function makeLand(paint: Material, glass: Material) {
   const earth = [ground(paint), roads(paint), riceFields(paint)];
   const makiling = mountains(MAKILING, paint);
   const far = mountains(FAR, paint);
+  makiling.renderOrder = 1;
+  far.renderOrder = 2;
   const waterPaint = new MeshLambertMaterial({ vertexColors: true });
   const water = lake(waterPaint);
   const afloat = onTheLake(paint);
@@ -477,6 +487,7 @@ export function makeLand(paint: Material, glass: Material) {
   return {
     objects: [...earth, makiling, far, water, afloat, b.slices(paint), g.slices(glass)],
     water,
+    waterPaint,
     light(p: Light) {
       waterPaint.color.set(p.water);
       waterPaint.emissive.set(p.water).multiplyScalar(0.22);

@@ -4,6 +4,7 @@ import { POST, SHELVES, WIDE } from "@/data/shelves";
 import { type Build, rr } from "./kit";
 import { word } from "./places";
 import { bush, C, person } from "./things";
+import { cloth } from "./wind";
 
 const PAVE = "#dcd3c0";
 const CREAM = "#fff6e2";
@@ -225,8 +226,11 @@ export function store(b: Build, g: Build) {
 
   // rows of sachets along the front, from a pole
   b.bar([left + 0.6, eave - 0.35, 0.9], [right - 0.4, eave - 0.35, 0.9], 0.26, "#c9a55c");
-  for (let i = 0, x = left + 1.4; x < right - 1; x += 1.22, i++)
-    hung(b, x, eave - 0.4, 2 + (Math.sin(i * 1.9) > 0.2 ? 1 : 0), PACKS[Math.floor(i / 2.4) % 8], 0.9);
+  const loose = (_x: number, y: number) => cloth(Math.max(0, eave - 0.5 - y) * 0.06);
+  for (let i = 0, x = left + 1.4; x < right - 1; x += 1.22, i++) {
+    const long = 2 + (Math.sin(i * 1.9) > 0.2 ? 1 : 0);
+    b.alive(() => hung(b, x, eave - 0.4, long, PACKS[Math.floor(i / 2.4) % 8], 0.9), loose);
+  }
 
   // the roof: a sheet of yero out over the front on two sticks, and the rest of it behind
   yero(b, left - 1.6, right + 1.6, [eave + 0.4, 5.2], [eave + 1.9, -0.6]);

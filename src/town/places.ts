@@ -6,6 +6,7 @@ import { trace } from "./letters";
 import { SIGN } from "./sign";
 import { C, bush, rock, person, web } from "./things";
 import { STEP, cup, code } from "./studio";
+import { cloth } from "./wind";
 
 const PAVE = "#dcd3c0";
 const WOOD = "#d9a25a";
@@ -153,13 +154,15 @@ const bunting = (b: Build, a: Vec3, c: Vec3, n: number, sag: number) => {
     const q = at((i + 1) / n);
     const m = at((i + 0.5) / n);
     b.bar(p, q, 0.06, "#3a3f4a");
-    b.tri(
-      [p[0] + 0.08, p[1], p[2] + 0.02],
-      [q[0] - 0.08, q[1], q[2] + 0.02],
-      [m[0], m[1] - 1, m[2] + 0.05],
-      col[i % 6],
-      0.02,
-    );
+    const flag = () =>
+      b.tri(
+        [p[0] + 0.08, p[1], p[2] + 0.02],
+        [q[0] - 0.08, q[1], q[2] + 0.02],
+        [m[0], m[1] - 1, m[2] + 0.05],
+        col[i % 6],
+        0.02,
+      );
+    b.alive(flag, (_x, y) => cloth(y < m[1] - 0.5 ? 0.5 : 0));
   }
 };
 
@@ -406,14 +409,16 @@ export const TOWN2: Record<string, Maker> = {
     }
     [C.red, "#ffffff", "#3a6fd0", C.yellow, "#ffffff", "#2f9c95", "#f08a3c", "#ffffff", "#6a3fd0"].forEach((c, i) => {
       const x = -4.4 + i * 2.35;
-      b.at(x, y(x) + 0.05, 1.5, [-0.12, 0.1, -0.05, 0.14, -0.1][i % 5], () => {
+      const wash = () => {
         if (i % 3 === 1) {
           b.box(1.9, 2.9, 0.1, c, 0, -2.9, 0);
         } else {
           b.box(1.3, 1.9, 0.14, c, 0, -1.9, 0);
           for (const d of [-1, 1]) b.box(0.62, 0.72, 0.14, c, d * 0.82, -0.8, 0, [0, 0, d * 0.35]);
         }
-      });
+      };
+      const turn = [-0.12, 0.1, -0.05, 0.14, -0.1][i % 5];
+      b.at(x, y(x) + 0.05, 1.5, turn, () => b.alive(wash, (_x, down) => cloth(Math.max(0, -down) * 0.14)));
     });
     b.at(-1.6, 0.1, 3.8, 2.6, () => person(b, C.yellow, "#33415a"), 1.2);
     b.geo(new THREE.CylinderGeometry(0.9, 0.7, 0.6, 9), "#3a9bd6", { p: [0.2, 0.45, 3.8] });

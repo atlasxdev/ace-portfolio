@@ -44,7 +44,8 @@ function makeDome() {
       "uniform vec3 a,b; varying float v; void main(){ gl_FragColor=vec4(mix(b,a,smoothstep(0.0,0.34,v)),1.); \n#include <colorspace_fragment>\n }",
   });
   const mesh = new Mesh(geometry, material);
-  mesh.renderOrder = -1;
+  // last, so it only fills in what's left
+  mesh.renderOrder = 5;
   return { mesh, top, low };
 }
 
@@ -65,7 +66,7 @@ function makeClouds() {
         b.ball(r, "#ffffff", (i - 2.5) * 8.5, rr(-1, 2.5), rr(-3, 3), [1.25, 0.55, 0.9], 0, 0.03);
       }
     };
-    b.at(x, y, 0, 0, puffs, s);
+    b.at(x, y, 0, 0, () => b.alive(puffs, () => x), s);
   }
   return b;
 }
@@ -125,6 +126,7 @@ export function makeSky(scene: Scene, shadow: number) {
   const dir = new Vector3();
 
   return {
+    clouds,
     /** The colours of the hour. */
     light(p: Light) {
       fog.color.set(p.fog);

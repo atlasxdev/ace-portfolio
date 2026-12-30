@@ -6,7 +6,7 @@ import { hourInCalamba, phaseOf } from "./clock";
 import { type Side, tourOf } from "./guide";
 import type { JeepMood } from "./jeep";
 import { BARANGAYS, CLOSED, HERO, hrefOf, STOPS, stopAt, X0, X1 } from "./road";
-import type { makeWorld, World } from "./world";
+import type { makeWorld, Shot, World } from "./world";
 
 /** The page elements the town is drawn in and driven with. */
 export type Parts = {
@@ -40,6 +40,14 @@ const toward = (a: number, b: number, step: number) => (Math.abs(b - a) <= step 
 const PACE = 2.2;
 /** What Ag's card keeps clear of at a stop. */
 const WORDS = ".panel:not(.jobs), .map-print, .legend, h1, h2, p, li, button, a";
+/**
+ * How often to draw the town while only the town itself is moving, in milliseconds. The second is for phones, for
+ * the view from above, for computers that can't keep up, and once nobody has touched anything for a while.
+ */
+const IDLE = [33, 50];
+const WHILE = 60000;
+/** How long it stands still, on one that can't keep up at all. */
+const REST = 30000;
 /** How long Ag springs about after popping up to speak, in ms. */
 const POP = 1000;
 /** How long the camera takes to rise over the town or come back down, in seconds. */
@@ -185,6 +193,16 @@ export class Drive implements Town {
   private mark = 0;
   private stage = -1;
   private readonly car = { on: 0, t: 0, back: false, x: 0 };
+
+  // the town by itself
+  /** The view as it was last drawn, while nothing in it but the town itself is moving. */
+  private view: Shot | null = null;
+  /** Something else has changed, so the next frame has to work everything out. */
+  private asked = false;
+  private drawn = 0;
+  private next: ReturnType<typeof setTimeout> | undefined;
+  /** This computer can't keep up even with that, so the town stands still until then. */
+  private tired = 0;
 
   private readonly calm = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
 
@@ -336,6 +354,7 @@ export class Drive implements Town {
     this.off.abort();
     clearTimeout(this.idle);
     clearTimeout(this.warming);
+    clearTimeout(this.next);
     this.world?.dispose();
     this.world = null;
     this.parts = null;
@@ -461,6 +480,7 @@ export class Drive implements Town {
   private land(i: number) {
     this.set({ above: false });
     this.plainer = this.sharp;
+    this.tired = 0;
     this.scale(PACE);
     this.goTo(i);
     // if it's right underneath there's nothing to scroll, and nothing else would say it's there
@@ -852,7 +872,10 @@ export class Drive implements Town {
   // ── Drawing ──────────────────────────────────────────────────────────────
 
   private readonly wake = () => {
-    if (this.running || !this.parts) return;
+    this.asked = true;
+    if (!this.parts || (this.running && !this.next)) return;
+    clearTimeout(this.next);
+    this.next = undefined;
     this.running = true;
     this.before = 0;
     requestAnimationFrame(this.frame);
@@ -933,6 +956,9 @@ export class Drive implements Town {
       this.running = false;
       return;
     }
+    if (this.view && !this.asked) return this.live(now, this.view);
+    this.asked = false;
+    this.view = null;
     const { w, h, at } = this;
     const { tall, lost } = this.state;
     const still = this.calm?.matches ?? false;
@@ -996,7 +1022,7 @@ export class Drive implements Town {
       const rice = now - this.riceAt < FALL ? (now - this.riceAt) / FALL : null;
       const mood = rice !== null ? "happy" : now < this.moodUntil ? this.mood : null;
       const left = (this.moodUntil - now) / 60;
-      this.world.render({
+      const view: Shot = {
         ...shot,
         ...(lost && { x: CLOSED, need: this.need, ...LOST[tall ? "tall" : "wide"] }),
         time: this.hour,
@@ -1019,7 +1045,11 @@ export class Drive implements Town {
           (popping ? 1 + Math.sin(popped / 62) * 0.3 * Math.exp(-popped / 230) : 1),
         bump: speed && !still ? Math.abs(Math.sin(cur / 60)) * 0.05 * clamp(Math.abs(speed)) : 0,
         lean: still ? 0 : clamp(speed * 0.012, -0.04, 0.04),
-      });
+        still,
+        paused: this.quiet(),
+      };
+      this.world.render(view);
+      this.view = view;
       if (high) this.point(near);
       else {
         this.follow();
@@ -1039,17 +1069,66 @@ export class Drive implements Town {
       busy ||
       this.up !== top
     ) {
+      this.view = null;
       requestAnimationFrame(this.frame);
-    } else this.running = false;
+    } else if (this.view && !this.quiet()) this.later(now);
+    else this.running = false;
   };
 
+  /** Whether nobody would see the town move by itself, or would rather it didn't. */
+  private quiet() {
+    // on a wide screen the chat is a panel at the side
+    const covered = [...this.covers].some((who) => who !== "chat" || this.state.tall);
+    return covered || performance.now() < this.tired || document.hidden || (this.calm?.matches ?? false);
+  }
+
+  /** How long to wait between frames that only the town itself is moving in. */
+  private every() {
+    const few = this.state.tall || this.up || this.plainer || performance.now() - this.touched > WHILE;
+    return IDLE[few ? 1 : 0];
+  }
+
+  /**
+   * Comes back for the next of them. A phone sleeps in between: being woken for every frame only to skip most of
+   * them costs it nearly as much as drawing. A computer's timers are too coarse for that.
+   */
+  private later(now: number) {
+    this.drawn = now;
+    const ask = () => {
+      this.next = undefined;
+      requestAnimationFrame(this.frame);
+    };
+    if (this.state.tall) this.next = setTimeout(ask, this.every() - 12);
+    else ask();
+  }
+
+  /** One more frame of the same view, for what moves in the town by itself. The words stay as they are. */
+  private live(now: number, view: Shot) {
+    if (!this.world || this.quiet()) {
+      this.running = false;
+      return;
+    }
+    const wait = now - this.drawn;
+    // a screen is ready every 7 to 17 ms, so nearly time is as close as it gets
+    if (wait < this.every() - 5) {
+      requestAnimationFrame(this.frame);
+      return;
+    }
+    this.keepUp(wait > this.every() * 1.4 ? 30 : 16, 1);
+    // the wait since the last one isn't a slow frame, or time to move the camera by
+    this.before = 0;
+    this.world.render(view, true);
+    this.later(now);
+  }
+
   /** A computer that can't keep up gets a picture with fewer pixels, in two steps, and stays with it. */
-  private keepUp(ms: number) {
+  private keepUp(ms: number, ease = 0.25) {
     // one long pause is something loading, so only a run of slow frames counts
-    this.late = ms > 26 && ms < 250 ? this.late + 1 : Math.max(0, this.late - 0.25);
-    if (this.late < 14 || this.plainer > 1) return;
-    this.plainer++;
+    this.late = ms > 26 && ms < 250 ? this.late + 1 : Math.max(0, this.late - ease);
+    if (this.late < 14) return;
     this.late = 0;
+    if (this.plainer < 2) this.plainer++;
+    else if (this.view) this.tired = performance.now() + REST;
   }
 
   /** Moves each stop's words with the road, and fades them as you leave. */

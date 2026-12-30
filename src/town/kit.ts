@@ -76,6 +76,8 @@ export class Build {
   m = new THREE.Matrix4();
   pics?: Pic[];
   pins?: Pin[];
+  /** How each corner moves by itself, for the ones that do: see wind.ts. */
+  stir: number[] = [];
 
   at(x: number, y: number, z: number, ry: number, fn: () => void, s = 1) {
     const keep = this.m.clone();
@@ -88,6 +90,19 @@ export class Build {
     );
     fn();
     this.m = keep;
+    return this;
+  }
+  /** Builds something that moves by itself. `by` says how, from where each corner is in it. */
+  alive(build: () => void, by: (x: number, y: number, z: number) => number) {
+    const from = this.pos.length / 3;
+    build();
+    while (this.stir.length < from) this.stir.push(0);
+    const back = this.m.clone().invert();
+    const v = new THREE.Vector3();
+    for (let i = from; i < this.pos.length / 3; i++) {
+      v.fromArray(this.pos, i * 3).applyMatrix4(back);
+      this.stir[i] = by(v.x, v.y, v.z);
+    }
     return this;
   }
   paint(color: string, jit: number) {
@@ -211,6 +226,7 @@ export class Build {
         s.pos.push(this.pos[i + j]);
         s.col.push(this.col[i + j]);
       }
+      if (this.stir.length) for (let j = i / 3; j < i / 3 + 3; j++) s.stir.push(this.stir[j] ?? 0);
     }
     const g = new THREE.Group();
     for (const s of cut.values()) g.add(s.mesh(mat, shadow));
@@ -220,6 +236,10 @@ export class Build {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute("color", new THREE.Float32BufferAttribute(this.col, 3));
+    if (this.stir.length) {
+      while (this.stir.length < this.pos.length / 3) this.stir.push(0);
+      g.setAttribute("stir", new THREE.Float32BufferAttribute(this.stir, 1));
+    }
     g.computeVertexNormals();
     const m = new THREE.Mesh(g, mat);
     m.castShadow = shadow;
