@@ -8,6 +8,7 @@ import { DeferredChat } from "@/components/deferred-chat";
 import { AgFace } from "@/components/ag-face";
 import { Mailbox } from "@/components/mailbox";
 import { AboveCard, AboveSigns } from "@/components/town/above";
+import { InfoPanel } from "@/components/town/info";
 import { ClockCard, ClockProvider } from "@/components/town/clock-card";
 import { TownContext, type TownState } from "@/components/town/context";
 import { Header } from "@/components/town/header";
@@ -226,6 +227,7 @@ export function Town({ posts, children }: { posts: PostCard[]; children: React.R
             </span>
           </div>
           <AboveCard />
+          <InfoPanel posts={posts} />
           <RoadBar slider={slider} />
         </div>
         {children}

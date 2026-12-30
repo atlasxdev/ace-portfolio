@@ -147,7 +147,14 @@ export function makeSky(scene: Scene, shadow: number) {
      * Moves the sky along with the camera, which looks at (x, z) from `back`
      * away. `above` is for looking down on the town, at another x.
      */
-    follow(cam: PerspectiveCamera, x: number, z: number, back: number, p: Light, above?: { k: number; x: number } | 0) {
+    follow(
+      cam: PerspectiveCamera,
+      x: number,
+      z: number,
+      back: number,
+      p: Light,
+      above?: { k: number; x: number; need: number } | 0,
+    ) {
       fog.near = back + 90;
       fog.far = back + 760;
       dome.mesh.position.copy(cam.position);
@@ -156,7 +163,8 @@ export function makeSky(scene: Scene, shadow: number) {
 
       dir.set(...p.dir).normalize();
       const high = above && above.k > 0.35;
-      cover(high ? 2.4 : 1);
+      // in steps, so the shadows' edges don't crawl as you zoom
+      cover(high ? (above.need > 110 ? 2.4 : above.need > 62 ? 1.6 : 1) : 1);
       const under = high ? above.x : x;
       sun.position.set(under, 0, z).addScaledVector(dir, 150 * wide);
       sun.target.position.set(under, 0, z);

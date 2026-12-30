@@ -14,6 +14,10 @@ export type Town = {
   setAbove(on: boolean): void;
   /** From above, goes over to a stop without coming down. */
   flyTo(id: string): void;
+  /** From above, opens what there is to read about a building or a barangay (see src/data/places.ts), or shuts it. It goes there too, unless it's to `stay`. */
+  pick(id: string | null, stay?: boolean): void;
+  /** From above, goes in closer or further out. */
+  zoom(by: number): void;
   /** Drives one stop on or back. */
   step(by: 1 | -1): void;
   /** Makes a thing in the town hop: a landmark, a machine, the tindera. */
@@ -61,6 +65,8 @@ export type TownState = {
   lost: boolean;
   /** You're looking down on the town from high up. */
   above: boolean;
+  /** From above, the building or the barangay you're reading about. */
+  picked: string | null;
   /** A whole page, a blog post, lies over the town. */
   page: boolean;
   /** Where each barangay is along the road, 0 to 1, for the road bar. */

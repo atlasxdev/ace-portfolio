@@ -1905,6 +1905,15 @@
       gap: 14px;
     }
 
+    /* everything is open here, so there's nothing to press */
+    .dids h4 button {
+      pointer-events: none;
+    }
+
+    .dids h4 button::after {
+      display: none;
+    }
+
     .career-job[data-view] .dids li,
     .career-job[data-view] .dids li > div {
       display: block;

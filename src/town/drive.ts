@@ -1,13 +1,14 @@
 import type { Town, TownState } from "@/components/town/context";
+import { CITY } from "@/data/career";
+import { infoAt } from "@/data/places";
 import { type AgSound, play } from "@/lib/ag-sounds";
 
 import { eyeFor, LOST, type Eye } from "./camera";
-import { CITY } from "@/data/career";
 import { hourInCalamba, phaseOf } from "./clock";
 import { type Side, tourOf } from "./guide";
 import type { JeepMood } from "./jeep";
 import { BARANGAYS, CLOSED, HERO, hrefOf, STOPS, stopAt, X0, X1 } from "./road";
-import type { makeWorld, Shot, World } from "./world";
+import type { Ground, makeWorld, Shot, World } from "./world";
 
 /** The page elements the town is drawn in and driven with. */
 export type Parts = {
@@ -53,8 +54,18 @@ const REST = 30000;
 const POP = 1000;
 /** How long the camera takes to rise over the town or come back down, in seconds. */
 const RISE = 0.6;
-/** How steeply it looks down from up there, in radians. */
-const TILT = { wide: 0.9, tall: 1.02 };
+/** How steeply it looks down from up there, in radians, from furthest out to closest in. */
+const TILT = { wide: [0.9, 0.7], tall: [1.02, 0.86] };
+/** How much of the road is across the screen at the closest. */
+const CLOSEST = { wide: 46, tall: 27 };
+/** How far from the road you can look up there: back over the fields, and out over the lake. */
+const DEEP = [-52, 16];
+/** Near enough to tell the buildings apart, so they have names: how many px across a metre is. */
+const NEAR = { wide: 6.2, tall: 4.5 };
+/** The room the panel up there takes at the side of a wide screen, in px. */
+const PANEL = 448;
+/** How far a finger may slip and still be a tap, in px. */
+const SLIP = 6;
 /** How long a scoop of rice takes to reach Ag, in ms. */
 const FALL = 440;
 /** How long Ag sits at a stop with nobody about before it nods off, by night and by day. */
@@ -65,6 +76,13 @@ const ATE = ["Extra rice! My favorite.", "Nom nom. Sarap!", "Is there ulam too?"
 const IDS = [HERO, ...STOPS.map((s) => s.id)];
 const PLACES = [0, ...STOPS.map((s) => s.x)];
 const LAST = IDS.length - 1;
+/** Which two stops this is between: the first of them. */
+const legOf = (stops: number[], at: number) =>
+  clamp(
+    stops.findLastIndex((x) => x <= at),
+    0,
+    LAST - 1,
+  );
 const ROADMAP = IDS.indexOf("roadmap");
 const KEYS: Record<string, 1 | -1> = {
   ArrowRight: 1,
@@ -77,6 +95,8 @@ const KEYS: Record<string, 1 | -1> = {
 };
 
 type Point = [number, number];
+/** What you're looking at from above: where, and how close in. */
+type Look = Ground & { closer: number };
 
 /** Lays a w by h box over four points of the screen. */
 function over(w: number, h: number, [a, b, c, d]: Point[]) {
@@ -150,6 +170,16 @@ export class Drive implements Town {
   /** How far up the camera is, 0 to 1, and the signs over the barangays while it's up. */
   private up = 0;
   private signs: HTMLElement[] = [];
+  /** From there you can look around: how close in, how far from the road, and aside for what you're reading. */
+  private closer = 1;
+  private deep = 0;
+  private aside = 0;
+  /** Where along the road that is, finer than a scroll position can say. */
+  private goal: number | null = null;
+  /** What's moving it: on its way to a building, zooming about a point of the screen, or let go of while dragging. */
+  private flight: { from: Look; to: Look; dip: number; at: number; ms: number } | null = null;
+  private zooming: { to: number; on: Ground | null; x: number; y: number } | null = null;
+  private glide: Ground | null = null;
   private sharp = 0;
   private headed = -1;
   private held = false;
@@ -230,6 +260,7 @@ export class Drive implements Town {
       plain: false,
       lost: false,
       above: false,
+      picked: null,
       page,
       arches: [],
     };
@@ -280,6 +311,7 @@ export class Drive implements Town {
       "input",
       () => {
         this.headed = -1;
+        this.letGo();
         road.scrollLeft = Number(slider.value) / this.pace;
       },
       { signal },
@@ -295,6 +327,7 @@ export class Drive implements Town {
     road.addEventListener("click", this.tapped, { signal });
     this.watchPointer(road, signal);
     this.watchTouch(road, signal);
+    this.watchHands(road, signal);
     listen("wheel", this.wheeled, false);
     listen("keydown", this.keyed, false);
     listen("resize", this.layout);
@@ -375,6 +408,8 @@ export class Drive implements Town {
     const p = this.parts;
     if (!p) return;
     const keep = this.at.length ? this.nearest() : 0;
+    const same = this.w === innerWidth && this.h === innerHeight;
+    const looking = this.state.above && this.world ? this.middle() : null;
     const w = (this.w = innerWidth);
     const h = (this.h = innerHeight);
     const wide = w / h;
@@ -386,12 +421,13 @@ export class Drive implements Town {
     const lead = w * (tall ? 1.3 : 1.05);
     this.at = PLACES.map((x, i) => (i ? lead + (x - PLACES[1]) * unit : 0));
     this.gap = this.at.map((x, i) => Math.min(w, x - (this.at[i - 1] ?? -w), (this.at[i + 1] ?? x + w) - x));
-    if (this.state.above) this.pace = (PACE * this.seen(tall)) / this.need;
+    if (!same) this.letGo();
+    if (this.state.above) this.pace = (PACE * this.span(tall)) / this.need;
     p.length.style.width = `${this.at[LAST] / this.pace + w}px`;
     p.slider.max = String(this.at[LAST]);
     // a late font mustn't stop a drive that's under way
     if (this.headed >= 0) this.rest(60);
-    else if (keep) {
+    else if (keep && !looking) {
       this.cur = this.at[keep];
       p.road.scrollLeft = this.cur / this.pace;
     }
@@ -416,6 +452,8 @@ export class Drive implements Town {
 
     const arches = BARANGAYS.map((b) => this.at[STOPS.findIndex((s) => s.brgy === b) + 1] / this.at[LAST]);
     this.set({ tall, arches: arches.join() === this.state.arches.join() ? this.state.arches : arches });
+    // turned on its side, it still looks at the same place
+    if (looking && !same) this.lookAt(looking.x, looking.z);
     this.wake();
   };
 
@@ -448,6 +486,13 @@ export class Drive implements Town {
     }
   }
 
+  /** The stop you're at. From above it's the one you're reading about, if you are. */
+  private here() {
+    const place = this.state.picked && infoAt(this.state.picked);
+    if (!place) return this.nearest();
+    return IDS.indexOf(place.part && stopAt(place.part) ? place.part : place.place.stop);
+  }
+
   private nearest(p = this.cur) {
     return this.at.reduce((b, x, i) => (Math.abs(x - p) < Math.abs(this.at[b] - p) ? i : b), 0);
   }
@@ -467,20 +512,23 @@ export class Drive implements Town {
 
   setAbove = (on: boolean) => {
     if (on === this.state.above) return;
-    if (!on) return this.land(this.headed >= 0 ? this.headed : this.nearest());
+    if (!on) return this.land(this.headed >= 0 ? this.headed : this.here());
     if (this.away() || !this.world) return;
     clearTimeout(this.idle);
     clearTimeout(this.warming);
     this.sharp = this.plainer;
     this.headed = -1;
+    this.closer = 1;
+    this.deep = this.aside = 0;
     this.set({ above: true, parked: null });
-    this.scale((PACE * this.seen()) / this.need);
+    this.scale((PACE * this.span()) / this.need);
     this.wake();
   };
 
   /** Comes down at a stop, wherever along the road that is. */
   private land(i: number) {
-    this.set({ above: false });
+    this.letGo();
+    this.set({ above: false, picked: null });
     this.plainer = this.sharp;
     this.tired = 0;
     this.scale(PACE);
@@ -520,6 +568,8 @@ export class Drive implements Town {
     if (this.state.plain) document.querySelector(`[data-stop="${IDS[i]}"]`)?.scrollIntoView();
     if (!p) return;
     i = clamp(i, 0, LAST);
+    this.letGo();
+    if (this.state.above) this.set({ picked: null });
     if (this.headed < 0) this.from = this.nearest();
     this.headed = i;
     const left = this.at[i] / this.pace;
@@ -613,10 +663,16 @@ export class Drive implements Town {
     // a button or a link keeps the keys that press it
     if (e.key === " " && at.closest("a, button")) return;
     if (e.key === "Escape" && this.state.above) {
-      // the clock's card shuts first, if that's open
-      if (!document.querySelector('.clock-button[aria-expanded="true"]')) this.setAbove(false);
+      // the clock's card shuts first, if that's open, and then what you're reading
+      if (document.querySelector('.clock-button[aria-expanded="true"]')) return;
+      if (this.state.picked) this.pick(null);
+      else this.setAbove(false);
       return;
     }
+    if (this.state.above && (e.key === "+" || e.key === "=" || e.key === "-"))
+      return this.zoom(e.key === "-" ? 1 / 1.5 : 1.5);
+    // what you're reading scrolls with the same keys
+    if (at.closest(".info") && !/^Arrow(Left|Right)$/.test(e.key)) return;
     const by = KEYS[e.key];
     if (by) {
       e.preventDefault();
@@ -627,6 +683,7 @@ export class Drive implements Town {
 
   /** An up-and-down wheel drives too, unless it's over a panel with more to read. */
   private readonly wheeled = (e: WheelEvent) => {
+    if (this.state.above) return this.wheeledAbove(e);
     if (e.ctrlKey || this.covers.size || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
     const el = (e.target as Element).closest?.<HTMLElement>(".panel[data-more] > .in, [data-scrolls]");
     if (el) {
@@ -646,6 +703,8 @@ export class Drive implements Town {
       road.addEventListener(k, fn, { signal, passive: true });
     on("touchstart", (e) => {
       fling = 0;
+      last = null;
+      if (this.state.above) return;
       this.headed = -1;
       const reading = (e.target as Element).closest(".panel[data-more] > .in");
       last = reading ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp };
@@ -680,24 +739,23 @@ export class Drive implements Town {
     return el === p.road || el === p.view || el === p.length || el.matches("[data-stop]");
   }
 
-  private under(e: MouseEvent) {
-    return this.world!.pickAt((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+  private under(e: MouseEvent, far?: number) {
+    return this.world!.pickAt((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2, far);
   }
 
-  /** The stop nearest to a point of the screen, seen from above. */
+  /** The building under a point of the screen from above, or whose ground it is. */
   private below(e: MouseEvent) {
-    const x = this.world!.roadAt((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
-    if (x === null) return null;
-    return PLACES.reduce((b, at, i) => (Math.abs(at - x) < Math.abs(PLACES[b] - x) ? i : b), 0);
+    const hit = this.under(e, this.seen() * 1.1);
+    if (hit && infoAt(hit.id)) return hit.id;
+    const at = this.groundAt(e.clientX, e.clientY);
+    if (!at) return null;
+    const near = STOPS.find((s) => Math.abs(s.x - at.x) < s.r + 2 && Math.abs(s.z - at.z) < 17);
+    return near?.id ?? (Math.hypot(at.x, at.z + 14) < 30 ? HERO : null);
   }
 
   private readonly tapped = (e: MouseEvent) => {
     if (!this.world || !this.onGround(e)) return;
-    if (this.state.above) {
-      const i = this.below(e);
-      if (i !== null) this.land(i);
-      return;
-    }
+    if (this.state.above) return this.pick(this.below(e));
     const hit = this.under(e);
     if (!hit) return;
     for (const fn of this.taps) if (fn(hit.id)) return;
@@ -718,11 +776,13 @@ export class Drive implements Town {
         if (e.pointerType !== "mouse" || !this.world || e.timeStamp - last < 90) return;
         last = e.timeStamp;
         if (this.state.above) {
-          // the sign of the place a tap would land at stands out
-          const i = this.onGround(e) ? this.below(e) : null;
-          const id = i === null ? null : (stopAt(IDS[i])?.brgy?.id ?? HERO);
-          for (const s of this.signs) s.toggleAttribute("data-under", s.dataset.over === id);
-          road.style.cursor = "";
+          if (this.held) return;
+          // the sign of what a tap would open stands out
+          const id = this.onGround(e) ? this.below(e) : null;
+          const place = id && infoAt(id)!.place.id;
+          for (const s of this.signs)
+            s.toggleAttribute("data-under", id !== null && (s.dataset.over === id || s.dataset.over === place));
+          road.style.cursor = id ? "pointer" : "";
           return;
         }
         road.style.cursor = this.onGround(e) && this.under(e) ? "pointer" : "";
@@ -831,7 +891,8 @@ export class Drive implements Town {
   private drop() {
     this.up = 0;
     if (!this.state.above) return;
-    this.set({ above: false });
+    this.letGo();
+    this.set({ above: false, picked: null });
     this.plainer = this.sharp;
     if (this.parts) this.scale(PACE);
   }
@@ -928,9 +989,13 @@ export class Drive implements Town {
     };
   }
 
-  /** How much of the road you see across the middle of the screen from above. */
-  private seen(tall = this.state.tall) {
+  /** How much of the road you see across the middle of the screen from above, before you go in closer. */
+  private span(tall = this.state.tall) {
     return tall ? Math.max(140, (140 * this.w) / this.h / 0.46) : clamp(this.w / 5.4, 200, 320);
+  }
+
+  private seen() {
+    return this.span() / this.closer;
   }
 
   /** The same picture with the camera part of the way up to looking down on the town. */
@@ -939,12 +1004,16 @@ export class Drive implements Town {
     if (!k) return shot;
     const { w, h } = this;
     const { tall } = this.state;
-    const tilt = TILT[tall ? "tall" : "wide"];
     const seen = this.seen();
+    const tilt = mix(...(TILT[tall ? "tall" : "wide"] as Point), Math.log(this.closer) / Math.log(this.closest()));
     const need = seen * Math.cos(tilt);
     const back = need / (2 * Math.tan((shot.fov * Math.PI) / 360) * (w / h));
-    // stops short of both ends of the ground
-    const x = clamp(shot.x, X0 + seen * 0.72, X1 - seen * 0.72);
+    const x = clamp(shot.x, ...this.ends());
+    // the panel is at the side, or on a phone at the foot
+    const [right, down] = tall ? [0, 0.23] : [PANEL / w / 2, 0];
+    const by = ease(this.aside);
+    // the road bends, and at its ends the view stays behind
+    const bend = this.world!.depthAt(x) - this.world!.depthAt(shot.x);
     return {
       ...shot,
       up: k,
@@ -952,10 +1021,275 @@ export class Drive implements Town {
       high: mix(shot.high, back * Math.tan(tilt), k),
       look: mix(shot.look, 0, k),
       side: mix(shot.side, 0, k),
-      ahead: mix(shot.ahead, 0, k),
+      ahead: mix(shot.ahead, this.deep + bend, k),
       pan: mix(shot.pan, x - shot.x, k),
-      shift: [mix(shot.shift[0], 0, k), mix(shot.shift[1], tall ? -0.07 : -0.09, k)] as [number, number],
+      shift: [mix(shot.shift[0], right * by, k), mix(shot.shift[1], (tall ? -0.07 : -0.09) + down * by, k)] as Point,
     };
+  }
+
+  // ── Looking around from above ────────────────────────────────────────────
+
+  private closest() {
+    return this.span() / CLOSEST[this.state.tall ? "tall" : "wide"];
+  }
+
+  /** How far along it can look without showing either end of the ground. */
+  private ends(): Point {
+    const margin = this.seen() * (this.state.tall ? 0.72 : 0.72 + this.aside * 0.16);
+    return [X0 + margin, X1 - margin];
+  }
+
+  /** The middle of what you're looking at. */
+  private middle(): Look {
+    const { at, cur } = this;
+    const i = legOf(at, cur);
+    const x = clamp(mix(PLACES[i], PLACES[i + 1], (cur - at[i]) / (at[i + 1] - at[i])), ...this.ends());
+    return { x, z: this.world!.depthAt(x) + this.deep, closer: this.closer };
+  }
+
+  /** Looks at another place, as far as the town goes. */
+  private lookAt(x: number, z: number) {
+    const { at } = this;
+    x = clamp(x, ...this.ends());
+    const i = legOf(PLACES, x);
+    const room = 1 - 1 / this.closer;
+    this.deep = clamp(z - this.world!.depthAt(x), DEEP[0] * room, DEEP[1] * room);
+    this.cur = this.goal = clamp(mix(at[i], at[i + 1], (x - PLACES[i]) / (PLACES[i + 1] - PLACES[i])), 0, at[LAST]);
+    const { road } = this.parts!;
+    road.scrollLeft = this.goal / this.pace;
+    this.left = road.scrollLeft;
+  }
+
+  private groundAt(x: number, y: number) {
+    return this.world!.groundAt((x / this.w) * 2 - 1, 1 - (y / this.h) * 2);
+  }
+
+  /** Looks where this place on the ground is under that point of the screen. */
+  private hold(on: Ground, x: number, y: number) {
+    const { at, cur } = this;
+    const i = legOf(at, cur);
+    this.world!.aim(this.rise(this.shot(i, clamp((cur - at[i]) / (at[i + 1] - at[i])))));
+    const now = this.groundAt(x, y);
+    if (!now) return;
+    const middle = this.middle();
+    this.lookAt(middle.x + on.x - now.x, middle.z + on.z - now.z);
+  }
+
+  /** Stops whatever is moving the view up there. */
+  private letGo() {
+    this.goal = this.flight = this.zooming = this.glide = null;
+  }
+
+  zoom = (by: number) => this.zoomAt(by, this.w * (this.state.picked && !this.state.tall ? 0.36 : 0.5), this.h * 0.45);
+
+  private zoomAt(by: number, x: number, y: number) {
+    if (!this.state.above || !this.world) return;
+    const to = clamp((this.zooming?.to ?? this.closer) * by, 1, this.closest());
+    this.letGo();
+    this.zooming = { to, on: this.groundAt(x, y), x, y };
+    this.touched = performance.now();
+    this.wake();
+  }
+
+  pick = (id: string | null, stay = false) => {
+    if (!this.state.above || !this.world) return;
+    const info = id === null ? null : infoAt(id);
+    this.set({ picked: info && id });
+    this.wake();
+    if (!info || stay) return;
+    const { tall } = this.state;
+    const thing = this.world.things[id!];
+    const part = /^(work|did|mark|good|mailbox)/.test(id!) && thing ? thing : null;
+    // a list you opened a line of is about where you already are
+    if (!part && info.entry) return;
+    const stop = stopAt(info.part ?? "") ?? stopAt(stopAt(id!) ? id! : info.place.stop)!;
+    const gate = stop.brgy?.stops[0] === stop.id ? stop.brgy.arch : stop.x;
+    // the house on Approach goes up at the far edge of its ground
+    const [from, to] = [Math.min(gate - 8, stop.x - stop.r), stop.x + (stop.id === "w0" ? 29 : stop.r)];
+    const free = tall ? 1 : 1 - PANEL / this.w;
+    // a tablet is wider than a phone but no taller for it
+    const squat = tall ? Math.max(1, this.w / this.h / 0.47) : 1;
+    const name = id === HERO;
+    const across = name
+      ? 92 * squat
+      : tall
+        ? (part ? 46 : clamp(stop.r * 2.2, 44, 74)) * squat
+        : part
+          ? 64
+          : to - from + 14;
+    const middle = this.middle();
+    const [px, , pz] = part?.home ?? [];
+    this.fly({
+      x:
+        px ??
+        (name
+          ? 0
+          : tall
+            ? stop.x + (eyeFor(stop.id, { tall, short: false, square: false }).pan ?? 0)
+            : (from + to) / 2),
+      z: pz ?? (name ? -14 : stop.z - 7),
+      // a building keeps you as close as you were; a whole barangay has to fit
+      closer: clamp(Math.max(part ? middle.closer : 1, (this.span() * free) / across), 1, this.closest()),
+    });
+    if (part && !this.calm?.matches) this.world.jump(id!, 1);
+  };
+
+  private fly(to: Look) {
+    const from = this.middle();
+    const far = Math.abs(to.x - from.x);
+    this.letGo();
+    this.headed = -1;
+    // further than you can see, it goes up on the way
+    const dip = clamp((far - this.seen()) / 400) * 0.8;
+    const ms = this.calm?.matches ? 0 : 420 + Math.min(480, far * 1.2);
+    this.flight = { from, to, dip, at: performance.now(), ms };
+    this.touched = this.flight.at;
+    this.wake();
+  }
+
+  /** Moves the view on by one frame, and says whether there's more to come. */
+  private lookOn(now: number, dt: number, still: boolean) {
+    const beside = this.state.above && this.state.picked ? 1 : 0;
+    this.aside = still ? beside : toward(this.aside, beside, dt / 0.3);
+    if (!this.state.above) {
+      // on the way to somewhere far off, it goes back out to see where it's going
+      if (!this.up) this.closer = 1;
+      else if (this.headed >= 0 && Math.abs(this.at[this.headed] - this.cur) > this.w)
+        this.closer = mix(this.closer, 1, 1 - Math.exp(-dt * 9));
+      return this.aside !== beside;
+    }
+    const { flight, zooming, glide } = this;
+    if (flight) {
+      const k = flight.ms ? ease(clamp((now - flight.at) / flight.ms)) : 1;
+      const { from, to, dip } = flight;
+      this.closer = Math.max(
+        1,
+        Math.exp(mix(Math.log(from.closer), Math.log(to.closer), k) * (1 - dip * Math.sin(k * Math.PI))),
+      );
+      this.lookAt(mix(from.x, to.x, k), mix(from.z, to.z, k));
+      if (k === 1) this.flight = null;
+    } else if (zooming) {
+      const k = still ? 1 : 1 - Math.exp(-dt * 13);
+      this.closer = Math.exp(mix(Math.log(this.closer), Math.log(zooming.to), k));
+      if (Math.abs(this.closer / zooming.to - 1) < 0.004) this.closer = zooming.to;
+      if (zooming.on) this.hold(zooming.on, zooming.x, zooming.y);
+      if (this.closer === zooming.to) this.zooming = null;
+    } else if (glide) {
+      const { x, z } = this.middle();
+      this.lookAt(x + glide.x * dt, z + glide.z * dt);
+      const slower = Math.exp(-dt * 5);
+      this.glide =
+        Math.hypot(glide.x, glide.z) < this.seen() * 0.02 ? null : { x: glide.x * slower, z: glide.z * slower };
+    }
+    return Boolean(this.flight ?? this.zooming ?? this.glide) || this.aside !== beside;
+  }
+
+  /** The wheel goes in and out up there, about the pointer. Sideways, or with Shift, it goes along. */
+  private wheeledAbove(e: WheelEvent) {
+    if (this.covers.size || (e.target as Element).closest?.("[data-scrolls]")) return;
+    e.preventDefault();
+    const line = e.deltaMode === 1 ? 32 : 1;
+    if (!e.ctrlKey && (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY))) {
+      const { x, z } = this.middle();
+      this.letGo();
+      this.headed = -1;
+      this.lookAt(x + ((e.deltaX || e.deltaY) * line * this.seen()) / this.w, z);
+      this.touched = performance.now();
+      return this.wake();
+    }
+    // two fingers on a trackpad come as a wheel with Ctrl held, in much smaller steps
+    this.zoomAt(Math.exp(-e.deltaY * line * (e.ctrlKey ? 0.01 : 0.0018)), e.clientX, e.clientY);
+  }
+
+  /** Drags the town along under a finger or the mouse, and pinches it closer. Let go on the move and it glides on. */
+  private watchHands(road: HTMLElement, signal: AbortSignal) {
+    const hands = new Map<number, Point>();
+    let on: Ground | null = null;
+    let from: Point = [0, 0];
+    let apart = 0;
+    let closer = 1;
+    let moved = false;
+    let trail: { t: number; x: number; z: number }[] = [];
+    const middle = (): Point => {
+      const all = [...hands.values()];
+      return [all.reduce((n, p) => n + p[0], 0) / all.length, all.reduce((n, p) => n + p[1], 0) / all.length];
+    };
+    const width = () => {
+      const [a, b] = [...hands.values()];
+      return b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 0;
+    };
+    const grip = () => {
+      if (!hands.size) return;
+      from = middle();
+      on = this.groundAt(...from);
+      apart = width();
+      closer = this.closer;
+      trail = [];
+    };
+    const done = (e: PointerEvent) => {
+      if (!hands.delete(e.pointerId)) return;
+      if (hands.size) return grip();
+      road.removeAttribute("data-dragged");
+      // the click that ends a drag comes right after it, if it comes at all
+      setTimeout(() => !hands.size && (moved = false), 40);
+      const [a, b] = [trail[0], trail.at(-1)];
+      if (!moved || !a || !b || e.type === "pointercancel" || this.calm?.matches) return;
+      const t = (b.t - a.t) / 1000;
+      if (t < 0.02 || e.timeStamp - b.t > 60) return;
+      const top = this.seen() * 3;
+      this.glide = { x: clamp((b.x - a.x) / t, -top, top), z: clamp((b.z - a.z) / t, -top, top) };
+      this.wake();
+    };
+    road.addEventListener(
+      "pointerdown",
+      (e) => {
+        if (e.isPrimary) hands.clear();
+        if (!this.state.above || !this.world || this.covers.size || e.button) return;
+        if (e.isPrimary) moved = false;
+        hands.set(e.pointerId, [e.clientX, e.clientY]);
+        this.glide = null;
+        grip();
+      },
+      { signal },
+    );
+    road.addEventListener(
+      "pointermove",
+      (e) => {
+        if (!hands.has(e.pointerId) || !this.state.above) return;
+        hands.set(e.pointerId, [e.clientX, e.clientY]);
+        const at = middle();
+        if (!moved) {
+          if (hands.size < 2 && Math.hypot(at[0] - from[0], at[1] - from[1]) < SLIP) return;
+          moved = true;
+          this.letGo();
+          this.headed = -1;
+          for (const id of hands.keys()) road.setPointerCapture(id);
+          road.setAttribute("data-dragged", "");
+          grip();
+        }
+        if (apart) this.closer = clamp((closer * width()) / apart, 1, this.closest());
+        if (on) this.hold(on, ...at);
+        const now = this.middle();
+        trail = [...trail.filter((p) => e.timeStamp - p.t < 90), { t: e.timeStamp, x: now.x, z: now.z }];
+        this.touched = performance.now();
+        this.wake();
+      },
+      { signal, passive: true },
+    );
+    road.addEventListener("pointerup", done, { signal });
+    road.addEventListener("pointercancel", done, { signal });
+    // the end of a drag isn't a tap on whatever is there
+    road.addEventListener(
+      "click",
+      (e) => {
+        if (!moved || !this.state.above) return;
+        moved = false;
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+      },
+      { signal, capture: true },
+    );
   }
 
   private readonly frame = (now: number) => {
@@ -975,7 +1309,8 @@ export class Drive implements Town {
     if (this.before) this.keepUp(now - this.before);
     this.before = now;
 
-    const target = p.road.scrollLeft * this.pace;
+    const looking = this.world ? this.lookOn(now, dt, still) : false;
+    const target = this.goal ?? p.road.scrollLeft * this.pace;
     const was = this.cur;
     this.cur = still ? target : mix(this.cur, target, 1 - Math.exp(-dt * 10));
     if (Math.abs(target - this.cur) < 0.6) this.cur = target;
@@ -1008,7 +1343,7 @@ export class Drive implements Town {
     if (document.activeElement !== p.slider || Math.abs(Number(p.slider.value) - cur) > 2) p.slider.value = String(cur);
     // on the bar itself: on the town, every element in it would have to check its styles again
     if (tall) p.slider.closest<HTMLElement>(".road-bar")!.style.setProperty("--done", (cur / at[LAST]).toFixed(4));
-    const near = this.nearest();
+    const near = this.here();
     this.set({ near: IDS[near] });
     if (this.state.parked && Math.abs(at[IDS.indexOf(this.state.parked)] - cur) > w * 0.3) this.set({ parked: null });
 
@@ -1035,7 +1370,7 @@ export class Drive implements Town {
         ...(lost && { x: CLOSED, need: this.need, ...LOST[tall ? "tall" : "wide"] }),
         time: this.hour,
         dpr: Math.min(devicePixelRatio || 1, [tall ? 2 : 1.75, 1.25, 1][this.plainer]),
-        moving: cur !== target || Boolean(speed) || this.up !== top,
+        moving: cur !== target || Boolean(speed) || this.up !== top || looking || p.road.hasAttribute("data-dragged"),
         jeepAt,
         spin: (shot.x + jeepAt) / 0.754 + ride.t * 90,
         onMap: ride,
@@ -1079,7 +1414,8 @@ export class Drive implements Town {
       now < this.lineUntil ||
       now < this.moodUntil ||
       busy ||
-      this.up !== top
+      this.up !== top ||
+      looking
     ) {
       this.view = null;
       requestAnimationFrame(this.frame);
@@ -1169,20 +1505,52 @@ export class Drive implements Town {
     });
   }
 
-  /** Holds each barangay's sign over its arch, seen from above. */
+  private readonly sizes = new WeakMap<HTMLElement, Point>();
+  /** How big a sign is, measured once: it only changes when it's the one you're reading about. */
+  private sizeOf(s: HTMLElement) {
+    let size = this.sizes.get(s);
+    if (!size?.[0]) this.sizes.set(s, (size = [s.offsetWidth, s.offsetHeight]));
+    return size;
+  }
+
+  /** Holds each barangay's sign over its arch, seen from above, and close in, each building's name over it. */
   private point(near: number) {
     if (!this.state.above) return;
     // React puts them up a moment after the camera sets off
     if (!this.signs[0]?.isConnected) this.signs = [...this.parts!.view.querySelectorAll<HTMLElement>("[data-over]")];
     const { w, h } = this;
     const here = stopAt(IDS[near])?.brgy?.id ?? HERO;
-    for (const s of this.signs) {
-      const [x, y] = this.world!.signAt(s.dataset.over!, w, h);
-      // one that's out of sight waits in the middle, so that focusing it doesn't scroll the page
-      const out = x < -60 || x > w + 60;
+    const close = w / this.seen() > NEAR[this.state.tall ? "tall" : "wide"];
+    const taken: DOMRect[] = [];
+    // the one you're reading about first, so its name is never the one that has no room
+    const { picked } = this.state;
+    for (const s of [...this.signs].sort(
+      (a, b) => Number(b.dataset.over === picked) - Number(a.dataset.over === picked),
+    )) {
+      const { over: id, up } = s.dataset;
+      if (s.hasAttribute("data-picked") !== (id === picked)) {
+        s.toggleAttribute("data-picked", id === picked);
+        this.sizes.delete(s);
+      }
+      // the ones with an `up` are the names of single buildings
+      const [x, y] = up ? this.world!.spotAt(id!, Number(up), 0, w, h) : this.world!.signAt(id!, w, h);
+      let out = x < -60 || x > w + 60;
+      if (up) {
+        const [wide, high] = this.sizeOf(s);
+        const box = new DOMRect(x - wide / 2, y - high, wide, high);
+        const covered = taken.some(
+          (b) => box.left < b.right && box.right > b.left && box.top < b.bottom && box.bottom > b.top,
+        );
+        out ||= !close || y - high < 74 || y > h || covered;
+        if (!out) taken.push(box);
+      } else if (!out) {
+        const [wide, high] = this.sizeOf(s);
+        taken.push(new DOMRect(x - wide / 2, y - high, wide, high));
+      }
       s.toggleAttribute("data-out", out);
-      s.toggleAttribute("data-here", s.dataset.over === here);
-      s.style.transform = `translate(${(out ? w / 2 : x).toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
+      s.toggleAttribute("data-here", id === here);
+      // one that's out of sight waits in the middle, so that focusing it doesn't scroll the page
+      s.style.transform = `translate(${(out ? w / 2 : x).toFixed(1)}px,${(out ? h / 2 : y).toFixed(1)}px) translate(-50%,-100%)`;
     }
   }
 

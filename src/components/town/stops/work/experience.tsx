@@ -41,6 +41,7 @@ export function Jobs() {
 
   // It grows the first time you come near, and is all there if you're looking down on it.
   if (close && !begun) setBegun(true);
+  if (above && year !== NOW) setYear(NOW);
   useEffect(() => {
     if (begun) town.setCity(until(year), above);
   }, [town, begun, year, above]);

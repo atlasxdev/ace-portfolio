@@ -70,6 +70,9 @@ export type Shot = View &
 /** What's under a point of the screen: which thing, and where on the ground. */
 export type Hit = { id: string; x: number; z: number };
 
+/** A place on the ground. */
+export type Ground = { x: number; z: number };
+
 export type World = ReturnType<typeof makeWorld>;
 
 /** ACE GUEVARRA on the hill, with Ace sitting on it. */
@@ -231,13 +234,13 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
 
   // ── Touch ────────────────────────────────────────────────────────────────
   const ray = new Raycaster();
-  ray.far = 420;
   const finger = new Vector2();
-  /** What is under this point of the screen? x and y run from -1 to 1. */
-  const pickAt = (x: number, y: number): Hit | null => {
+  /** What is under this point of the screen? x and y run from -1 to 1. `far` is how much of the road to look through. */
+  const pickAt = (x: number, y: number, far = 130): Hit | null => {
     ray.setFromCamera(finger.set(x, y), cam);
+    ray.far = far * 3.2;
     const near = touchable.filter(
-      (o) => o.visible && (o === land.water || Math.abs(o.position.x - cam.position.x) < 130),
+      (o) => o.visible && (o === land.water || Math.abs(o.position.x - cam.position.x) < far),
     );
     const [hit] = ray.intersectObjects(near, true);
     let o: Object3D | null = hit?.object ?? null;
@@ -246,10 +249,11 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
   };
 
   const floor = new Plane(new Vector3(0, 1, 0), 0);
-  /** How far along the road this point of the screen is. x and y run from -1 to 1. */
-  const roadAt = (x: number, y: number) => {
+  /** Where on the ground this point of the screen is. x and y run from -1 to 1. */
+  const groundAt = (x: number, y: number): Ground | null => {
     ray.setFromCamera(finger.set(x, y), cam);
-    return ray.ray.intersectPlane(floor, point)?.x ?? null;
+    const at = ray.ray.intersectPlane(floor, point);
+    return at && { x: at.x, z: at.z };
   };
 
   /** Touches what `pickAt` found: water splashes, and anything else hops. */
@@ -300,7 +304,7 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
     land.follow(x);
     // from above, the ground is as far off as the camera is high
     const far = mix(back, Math.hypot(back, shot.high), up);
-    sky.follow(cam, x, depth(x) + ahead, far, lightFor(time), up && { k: up, x: x + pan });
+    sky.follow(cam, x, depth(x) + ahead, far, lightFor(time), up && { k: up, x: x + pan, need: shot.need });
     const reach = shot.reach ?? 24 + shot.need * mix(0.75, 1.1, up);
     life.tick(now, { x: x + pan, reach, up, high: canvas.height, still, paused });
     jeep.drive(x, shot.mood === "hello" && !shot.moving && !still ? { ...shot, ...life.waiting() } : shot);
@@ -338,7 +342,9 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
     spotAt,
     signAt,
     pickAt,
-    roadAt,
+    groundAt,
+    /** How far back from the start of the road the view is centred, at a place along it. */
+    depthAt: depth,
     poke,
     jump: motion.jump,
     run: motion.run,

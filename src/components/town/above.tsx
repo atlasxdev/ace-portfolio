@@ -1,68 +1,51 @@
 "use client";
 
-import Link from "next/link";
+import { Minus, Plus } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import { AgFace } from "@/components/ag-face";
 import { useTown, useTownState } from "@/components/town/context";
 import { Button } from "@/components/ui/button";
-import { APPROACH } from "@/data/approach";
-import { DATA } from "@/data/resume";
-import { SERVICES } from "@/data/services";
-import { STACK_GROUPS } from "@/data/stacks";
-import { BARANGAYS, HERO } from "@/town/road";
+import { NAMES, PLACES } from "@/data/places";
 
-const TOOLS = STACK_GROUPS.reduce((n, g) => n + g.items.length, 0);
-
-/** How much there is at each barangay, in a few words. */
-const HOLDS: Record<string, string> = {
-  projects: `${DATA.projects.length} projects`,
-  experience: `${DATA.work.length} jobs`,
-  recognition: `${DATA.awards.length} awards`,
-  approach: `${APPROACH.length} steps`,
-  stacks: `${TOOLS} tools, ${SERVICES.length} services`,
-  certifications: `${DATA.certifications.length} certificates`,
-  education: "Degree and training",
-  journey: `${DATA.journey.length} milestones`,
-  contact: "Write or book a call",
-};
-
-/** A sign over every barangay, for when you look down on the town. Pressing one lands there. */
+/** A sign over every barangay, for when you look down on the town, and closer in, over single buildings too. */
 export function AboveSigns({ posts }: { posts: number }) {
   const town = useTown();
   const above = useTownState((s) => s.above);
+  const picked = useTownState((s) => s.picked);
   if (!above) return null;
-  const places = [
-    { id: HERO, label: "Home", href: "/", color: "var(--ink)", holds: "Where the road starts" },
-    ...BARANGAYS.map((b) => ({
-      id: b.id,
-      label: b.label,
-      href: b.page ?? `/#${b.id}`,
-      color: b.color,
-      holds: b.id === "blog" ? `${posts} posts` : HOLDS[b.id],
-      stop: b.stops[0],
-    })),
-  ];
   return (
-    <nav aria-label="The barangays, from above">
+    <nav aria-label="The town, from above">
       <ul className="above-signs">
-        {places.map(({ id, label, href, color, holds, ...place }) => (
+        {PLACES.map(({ id, label, color, holds, stop }) => (
           <li key={id} data-over={id} style={{ "--c": color } as React.CSSProperties}>
-            <Link
-              href={href}
+            <button
+              type="button"
+              aria-expanded={picked === id}
               // with a keyboard, the camera goes along to the one you're on
-              onFocus={(e) =>
-                e.currentTarget.matches(":focus-visible") && town.flyTo("stop" in place ? place.stop! : HERO)
-              }>
+              onFocus={(e) => e.currentTarget.matches(":focus-visible") && town.flyTo(stop)}
+              onClick={() => town.pick(id)}>
               <b>{label}</b>
-              <span>{holds}</span>
-            </Link>
+              <span>{id === "blog" ? `${posts} posts` : holds}</span>
+            </button>
+          </li>
+        ))}
+        {NAMES.map(({ id, what, sub, up }) => (
+          <li key={id} data-over={id} data-up={up}>
+            {/* everything here is in the panel's lists too, so the Tab key needn't stop at each */}
+            <button type="button" tabIndex={-1} aria-expanded={picked === id} onClick={() => town.pick(id)}>
+              <b>{what}</b>
+              {sub && <span>{sub}</span>}
+            </button>
           </li>
         ))}
       </ul>
     </nav>
   );
 }
+
+/** The card is the same yellow by day and by night, so what is on it is too. */
+const ZOOM = "bg-[#fffaf0] text-[#0d2f3a] hover:bg-white";
 
 /** What to do up here, and the way back down. */
 export function AboveCard() {
@@ -72,7 +55,7 @@ export function AboveCard() {
 
 function Card() {
   const town = useTown();
-  const tall = useTownState((s) => s.tall);
+  const picked = useTownState((s) => s.picked !== null);
   const back = useRef<HTMLButtonElement>(null);
 
   // The button that got you here is gone, and this one will be gone too: whoever is using a keyboard is taken along.
@@ -92,9 +75,22 @@ function Card() {
   }, []);
 
   return (
-    <div className="above-card">
+    <div className="above-card" data-beside={picked || undefined}>
       <AgFace className="w-14 [@media(max-aspect-ratio:1/1)]:w-11" />
-      <p>{tall ? "Swipe" : "Scroll"} to fly. Tap a sign to land.</p>
+      <p>Drag, zoom, and tap a building.</p>
+      <div className="above-zoom" role="group" aria-label="Zoom">
+        <Button
+          variant="secondary"
+          size="icon"
+          className={ZOOM}
+          aria-label="Further out"
+          onClick={() => town.zoom(1 / 1.7)}>
+          <Minus className="size-5" aria-hidden />
+        </Button>
+        <Button variant="secondary" size="icon" className={ZOOM} aria-label="Closer in" onClick={() => town.zoom(1.7)}>
+          <Plus className="size-5" aria-hidden />
+        </Button>
+      </div>
       <Button ref={back} variant="ink" size="sm" onClick={() => town.setAbove(false)}>
         Back to the road
       </Button>

@@ -5,7 +5,6 @@ import { useState } from "react";
 
 import { useTown, useTownState } from "@/components/town/context";
 import { TownMap } from "@/components/town/town-map";
-import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { BARANGAYS, HERO, stopAt, STOPS } from "@/town/road";
 
@@ -25,7 +24,8 @@ export function RoadBar({ slider }: { slider: React.Ref<HTMLInputElement> }) {
   const arches = useTownState((s) => s.arches);
   const tall = useTownState((s) => s.tall);
   // there has to be a town to look down on
-  const flies = useTownState((s) => s.ready && !s.above && !s.lost && !s.page);
+  const flies = useTownState((s) => s.ready && !s.lost && !s.page);
+  const above = useTownState((s) => s.above);
   const [open, setOpen] = useState(false);
 
   const stop = stopAt(near);
@@ -59,19 +59,19 @@ export function RoadBar({ slider }: { slider: React.Ref<HTMLInputElement> }) {
             across={tall ? 3 : 4}
             onPick={() => setOpen(false)}
           />
-          {flies && (
-            <Button
-              className="mt-2.5 w-full"
-              onClick={() => {
-                setOpen(false);
-                town.setAbove(true);
-              }}>
-              <Bird aria-hidden />
-              See it from above
-            </Button>
-          )}
         </PopoverContent>
       </Popover>
+      {flies && (
+        <button
+          type="button"
+          className="road-above"
+          aria-pressed={above}
+          aria-label="See the town from above"
+          onClick={() => town.setAbove(!above)}>
+          <Bird aria-hidden />
+          <span>From above</span>
+        </button>
+      )}
       <div className="road-strip">
         <div aria-hidden>
           {arches.map((at, i) => (
