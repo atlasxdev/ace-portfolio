@@ -137,7 +137,7 @@ export class Drive implements Town {
 
   // things you can play with, kept here so they're right from the first frame
   private mark = 0;
-  private stage = 0;
+  private stage = -1;
   private readonly bag = new Set<string>();
   private readonly car = { on: 0, t: 0, back: false, x: 0 };
 
@@ -785,7 +785,9 @@ export class Drive implements Town {
         continue;
       }
       const { spot, up, out } = el.dataset;
-      const [x, y] = world.spotAt(spot!, Number(up ?? 0), Number(out ?? 0), w, h);
+      const [left, y] = world.spotAt(spot!, Number(up ?? 0), Number(out ?? 0), w, h);
+      // A stop's words slide with the road. A sign among them stays on its thing.
+      const x = this.sections[at].classList.contains("still") ? left : left - (this.at[at] - this.cur);
       const above = el.classList.contains("over") ? "-100%" : "0";
       el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,${above})`;
     }

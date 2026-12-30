@@ -52,13 +52,14 @@ const EYES = {
     { high: 52, look: 0, ahead: 34, pan: 3, fit: 78, jeep: -5 },
   ],
   office: [
-    { high: 42, look: 0, ahead: -14, fit: 57, tall: 34, sy: 0.085, jeep: -30 },
-    { high: 34, look: 0, ahead: -8, fit: 21, sy: 0.17, jeep: -30 },
-    { high: 46, look: 0, ahead: -10, fit: 76, sy: 0.075, jeep: -30 },
+    { high: 42, look: 0, ahead: -14, pan: -10, fit: 78, tall: 36, sy: 0.085, jeep: -36 },
+    { high: 34, look: 0, ahead: -8, fit: 21, sy: 0.075, jeep: -30 },
+    { high: 46, look: 0, ahead: -10, pan: -8, fit: 80, sy: 0.075, jeep: -36 },
   ],
   w0: [
-    { high: 13, look: 6, side: -5, pan: 0, tall: 20, fit: 35, jeep: 1.6 },
-    { high: 19, look: 4, side: -5, sx: 0.01, sy: 0.22, fit: 24 },
+    { high: 13, look: 6.4, side: -8, pan: -3.4, tall: 22, fit: 52, jeep: 0 },
+    { high: 19, look: 4.6, side: -5, pan: 10.4, sy: 0.238, fit: 37, jeep: -1 },
+    { high: 13, look: 6.4, side: -8, pan: -5, fit: 60, jeep: 0 },
   ],
   talyer: [
     { high: 44, look: 0, ahead: -4, pan: 2, fit: 65, tall: 33, sy: 0.02, jeep: -21 },
@@ -81,11 +82,11 @@ const EYES = {
   // where a barangay's arch stands beside the building, it needs room too
   gate: [
     { high: 12, look: 6.4, side: -11, sx: -0.325, jeep: -13.5, zoom: 1.42 },
-    { high: 19, look: 4, side: -7, sx: 0.01, sy: 0.21 },
+    { high: 19, look: 4, side: -7, pan: -5, sx: 0.01, sy: 0.2, zoom: 1.4 },
   ],
   line: [
     { high: 13, look: 6.4, side: -9, sx: 0.02, sy: -0.16, jeep: -20, zoom: 1.4 },
-    { high: 19, look: 4, side: -7, sx: 0.01, sy: 0.21 },
+    { high: 19, look: 4, side: -7, pan: -5, sx: 0.01, sy: 0.2, zoom: 1.4 },
   ],
 } satisfies Record<string, Eyes>;
 

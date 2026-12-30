@@ -437,8 +437,14 @@
     letter-spacing: 0;
   }
 
+  .panel.pad .pad-how {
+    color: #33474c;
+    font-size: 17px;
+    font-weight: 600;
+  }
+
   .pad ol {
-    margin-block: 1em;
+    margin-block: 12px 1em;
   }
 
   .pad li {
@@ -487,6 +493,16 @@
     stroke-dashoffset: 0;
   }
 
+  /* The next one to tick, in the colour of the sign on the lot. */
+  .pad [data-next] svg path:first-child {
+    fill: #ffc22e;
+  }
+
+  .pad [aria-pressed="false"]:hover .tick {
+    stroke-dashoffset: 0;
+    opacity: 0.35;
+  }
+
   .pad li :is(b, strong) {
     font-weight: 400;
   }
@@ -509,6 +525,35 @@
 
   .pad .links {
     border-top: 2px solid #cfdcae;
+  }
+
+  /* The sign over the lot, pointing down at what the next tick puts up. */
+  .lot-sign button {
+    position: relative;
+    display: block;
+    padding: 9px 16px 10px;
+    background: #ffc22e;
+    color: #0d2f3a;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .lot-sign button::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: calc(50% - 9px);
+    width: 18px;
+    height: 10px;
+    background: inherit;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+
+  .lot-sign button:hover {
+    background: #0d2f3a;
+    color: #fff;
   }
 
   /* ── What I do: the goods with their tags, and the bar under them ────── */
@@ -656,7 +701,7 @@
     }
 
     .panel.billboard .film {
-      height: 196px;
+      height: 176px;
       aspect-ratio: auto;
     }
 
@@ -719,6 +764,15 @@
 
   /* ── Tall screens: the words go under the town ───────────────────────── */
   @media (max-aspect-ratio: 1/1) {
+    .lot-sign button {
+      padding: 8px 12px 9px;
+      font-size: 15px;
+    }
+
+    .panel.pad .pad-how {
+      font-size: 16px;
+    }
+
     .shore {
       left: 16px;
       right: 16px;
@@ -957,6 +1011,8 @@
     .billboard::after,
     .map-print,
     .flags,
+    .lot-sign,
+    .pad-how,
     .legend-drive {
       display: none;
     }

@@ -54,6 +54,7 @@ export function makeLots(scene: Scene, paint: Material, glass: Material, onload:
   const sheets = new Map<string, Texture>();
   const loader = new TextureLoader().setPath("/town/art/");
 
+  const chalk = new MeshBasicMaterial({ vertexColors: true });
   const meshes = (b: Build, g: Build) => (g.pos.length ? [b.mesh(paint), g.mesh(glass)] : [b.mesh(paint)]);
   const stand = (id: string, made: Mesh[], ...home: Vec3) => {
     const o = new Group();
@@ -107,8 +108,9 @@ export function makeLots(scene: Scene, paint: Material, glass: Material, onload:
       const b = new Build();
       const g = new Build();
       part.make(b, g);
-      const made = meshes(b, g);
+      const made = part.chalk ? [b.mesh(chalk)] : meshes(b, g);
       for (const m of made) {
+        if (part.chalk) m.castShadow = m.receiveShadow = false;
         m.scale.setScalar(part.scale);
         m.rotation.y = part.turn ?? 0;
       }
@@ -151,7 +153,13 @@ export function makeLots(scene: Scene, paint: Material, glass: Material, onload:
     const b = new Build();
     const g = new Build();
     arch(b, g, q.label, q.color);
-    stand(`gate-${q.id}`, meshes(b, g), q.arch, 0, roadZ(q.arch) - 7.6);
+    const gate = stand(`gate-${q.id}`, meshes(b, g), q.arch, 0, roadZ(q.arch) - 7.6);
+    if (q.id === "experience") {
+      // The map fills a phone from side to side, so there the arch stands behind it.
+      const { home } = gate;
+      const { x, z } = STOPS.find((s) => s.id === q.stops[0])!;
+      gate.place = (tall) => (tall ? [x - 24.5, 0, z - 25] : home);
+    }
   }
 
   return {

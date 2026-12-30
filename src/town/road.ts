@@ -96,8 +96,8 @@ const PLAN: Plan[] = [
 
 /** The big ones need more road: how far on they stand, how far before them their arch is, and how wide they are. */
 export const ROOM: Record<string, [on: number, arch: number, r: number]> = {
-  office: [92, 42, 28],
-  w0: [70, 24, 19],
+  office: [92, 36, 28],
+  w0: [70, -1, 19],
   talyer: [60, 0, 33],
   j0: [48, 0, 11],
 };

@@ -38,6 +38,19 @@ function makeFish(paint: Material) {
   return b.mesh(paint);
 }
 
+/** How long the house takes to come up, and the dust to settle. */
+const RISE = 340;
+const DUST = 560;
+
+function makeDust(paint: Material) {
+  const b = new Build();
+  b.ball(1, "#fff1d0", 0, 0, 0);
+  const one = b.mesh(paint);
+  one.castShadow = false;
+  one.visible = false;
+  return Array.from({ length: 18 }, () => one.clone());
+}
+
 /** Things that move when you touch them. */
 export function makeMotion(scene: Scene, paint: Material, things: Record<string, Thing>) {
   const moves = new Map<string, Move>();
@@ -61,7 +74,7 @@ export function makeMotion(scene: Scene, paint: Material, things: Record<string,
 
   /** Makes a thing hop, unless it's in the air already. */
   const jump = (id: string, arc = 1.8) => {
-    if (!moves.has(id)) move(id, arc, 420);
+    if (!moves.has(id) && rising?.id !== id) move(id, arc, 420);
   };
 
   /** Puts everything where it goes on this screen. Wide and tall ones lay the same things out differently. */
@@ -83,10 +96,54 @@ export function makeMotion(scene: Scene, paint: Material, things: Record<string,
     else move(id, 5.4, 460);
   };
 
-  /** Shows the house at one of its five stages, 0 to 4. */
+  const puffs = makeDust(paint);
+  scene.add(...puffs);
+  let built = -1;
+  let rising: { id: string; t0: number } | null = null;
+
+  /** Shows the house at one of its five stages, 0 to 4, or the empty lot at -1. The next stage goes up in a cloud of dust. */
   const stage = (n: number, quiet = false) => {
+    settle();
+    const up = n > built;
+    built = n;
     for (let i = 0; i < 5; i++) things[`stage${i}`].o.visible = i === n;
-    if (!quiet) move(`stage${n}`, 1.1, 340);
+    things["stage-lot"].o.visible = n < 0;
+    // From the third stage on there's a frame to see, and no need for the plan of one.
+    things["stage-plan"].o.visible = n < 2;
+    if (quiet) return;
+    if (up) rising = { id: `stage${n}`, t0: performance.now() };
+    else move(n < 0 ? "stage-lot" : `stage${n}`, 0.5, 240);
+  };
+
+  /** Stands the house up at once, if it's still on its way. */
+  const settle = () => {
+    if (!rising) return;
+    things[rising.id].o.scale.set(1, 1, 1);
+    for (const p of puffs) p.visible = false;
+    rising = null;
+  };
+
+  const drawRise = (now: number) => {
+    if (!rising) return;
+    const { o, home } = things[rising.id];
+    const t = now - rising.t0;
+    if (t >= DUST) return settle();
+    // Out of the ground, a little past its height, and back.
+    const u = clamp(t / RISE) - 1;
+    o.scale.set(1, Math.max(0.02, 1 + 2.5 * u ** 3 + 1.5 * u ** 2), 1);
+    const k = clamp(t / DUST);
+    puffs.forEach((p, i) => {
+      const a = (i / puffs.length) * Math.PI * 2;
+      const far = 1 + 0.38 * (1 - (1 - k) ** 2);
+      p.visible = true;
+      p.position.set(
+        home[0] + Math.cos(a) * 7.6 * far,
+        0.5 + k * (1.6 + (i % 3) * 0.7),
+        home[2] + Math.sin(a) * 5 * far,
+      );
+      p.rotation.set(a + k * 2, a, k);
+      p.scale.setScalar(Math.sin(Math.sqrt(k) * Math.PI) * (0.5 + (i % 3) * 0.22));
+    });
   };
 
   /** Water flies up, and a fish with it. */
@@ -144,9 +201,10 @@ export function makeMotion(scene: Scene, paint: Material, things: Record<string,
     splash,
     tick(now: number) {
       drawMoves(now);
+      drawRise(now);
       drawSplash(now);
     },
     /** Something is still in the air. */
-    busy: () => moves.size > 0 || splashed !== null,
+    busy: () => moves.size > 0 || rising !== null || splashed !== null,
   };
 }

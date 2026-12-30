@@ -1,7 +1,7 @@
 // The barangays: the welcome arches, and every place that isn't a project.
 // Same rules as things.ts: draw at the builder's origin, facing +z, about 24 wide at most.
 import * as THREE from "three";
-import { rr, pick, type Build, type Maker, type Vec3 } from "./kit";
+import { clamp, rr, pick, type Build, type Maker, type Vec3 } from "./kit";
 import { trace } from "./letters";
 import { SIGN } from "./sign";
 import { C, bush, rock, person, web } from "./things";
@@ -164,7 +164,8 @@ const bunting = (b: Build, a: Vec3, c: Vec3, n: number, sag: number) => {
 };
 
 // ── How I work: one house, five visits ─────────────────────────────────────
-const plot = (b: Build) => {
+/** The empty lot, pegged out. */
+export const plot = (b: Build) => {
   b.geo(new THREE.CylinderGeometry(8.4, 8.7, 0.3, 9), C.dirt, { p: [0, 0.12, 0], s: [1.05, 1, 0.64] }, 0.06);
   for (const [x, z] of [
     [-7, 3.6],
@@ -174,6 +175,34 @@ const plot = (b: Build) => {
   ]) {
     b.box(0.24, 1.2, 0.24, "#e9d3a8", x, 0.1, z);
     b.box(0.28, 0.26, 0.28, C.red, x, 1.2, z);
+  }
+};
+/** The house to come, chalked in the air where the finished one will stand. */
+export const housePlan = (b: Build) => {
+  const chalk = (from: Vec3, to: Vec3) => {
+    const long = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+    const dashes = Math.max(1, Math.round((long + 0.45) / 1.1));
+    const on = (k: number) => from.map((v, i) => v + (to[i] - v) * clamp(k)) as Vec3;
+    for (let i = 0; i < dashes; i++) b.bar(on((i * 1.1) / long), on((i * 1.1 + 0.65) / long), 0.15, CREAM);
+  };
+  const front = (x: number, y: number, w: number, h: number) => {
+    chalk([x - w / 2, y, 2.2], [x - w / 2, y + h, 2.2]);
+    chalk([x - w / 2, y + h, 2.2], [x + w / 2, y + h, 2.2]);
+    chalk([x + w / 2, y + h, 2.2], [x + w / 2, y, 2.2]);
+    chalk([x + w / 2, y, 2.2], [x - w / 2, y, 2.2]);
+  };
+  front(0, 0.7, 9, 4.4);
+  front(0.1, 0.7, 1.5, 2.8);
+  for (const x of [-2.5, 2.7]) front(x, 2.2, 1.8, 1.6);
+  for (const x of [-5.3, 5.3]) {
+    chalk([x, 5.1, 2.9], [x, 8.2, -0.8]);
+    chalk([x, 8.2, -0.8], [x, 5.1, -4.5]);
+  }
+  chalk([-5.3, 5.1, 2.9], [5.3, 5.1, 2.9]);
+  chalk([-5.3, 8.2, -0.8], [5.3, 8.2, -0.8]);
+  for (const x of [-4.5, 4.5]) {
+    chalk([x, 0.7, -3.7], [x, 5.1, -3.7]);
+    chalk([x, 0.7, 2.2], [x, 0.7, -3.7]);
   }
 };
 const slab = (b: Build) => b.box(9.6, 0.5, 6.4, "#c9ccc4", 0, 0.2, -0.8);

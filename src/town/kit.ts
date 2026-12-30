@@ -32,6 +32,12 @@ let seed = 11;
 export const reseed = (n: number) => {
   seed = n;
 };
+/** Builds something without moving anything drawn after it. */
+export const aside = (build: () => void) => {
+  const keep = seed;
+  build();
+  seed = keep;
+};
 export const rnd = () => {
   seed = (seed + 0x6d2b79f5) | 0;
   let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);

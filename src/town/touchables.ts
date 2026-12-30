@@ -1,8 +1,9 @@
 // The places you play with: the map, the list and its house, the bayong, the projects on the lake, and the tarpaulin in the plaza.
 // A `part` is something that stands on its own, so it can hop, be picked up or be swapped.
 import * as THREE from "three";
-import { rr, pick, noise, clamp, type Build, type Maker, type Vec3 } from "./kit";
+import { aside, rr, pick, noise, clamp, type Build, type Maker, type Vec3 } from "./kit";
 import { PROJECT_IDS } from "./road";
+import { housePlan, plot } from "./places";
 import { C, person, bush } from "./things";
 
 /** Where a part stands from its stop, on a wide screen and on a tall one. No `tall` means the same place on both. */
@@ -17,6 +18,8 @@ export type Part = {
   turn?: number;
   /** Hidden to begin with. */
   off?: boolean;
+  /** Drawn in light rather than paint: as bright at night as by day, and without a shadow. */
+  chalk?: boolean;
   at: Spot;
   /** Where it goes when it's in the bag. */
   bag?: Spot;
@@ -380,6 +383,9 @@ const isle = (b: Build) => {
     b.at(x, 0.3, z, 0, () => bush(b, 1.4));
 };
 
+/** Where the house on the list goes up. */
+const HOUSE: Spot = { wide: [17, 0, 0] };
+
 /** What stands at each of these stops, beyond its lot. */
 export const parts = (LOTS: Record<string, Maker>): Record<string, Part[]> => ({
   office: MARKS.map(([lot, x, z, s], i) => ({
@@ -388,13 +394,11 @@ export const parts = (LOTS: Record<string, Maker>): Record<string, Part[]> => ({
     scale: s,
     at: { wide: [x, mapY(x, z) - 0.05, z] },
   })),
-  w0: [0, 1, 2, 3, 4].map((i) => ({
-    id: "stage" + i,
-    make: LOTS["w" + i],
-    scale: 1,
-    at: { wide: [12.6, 0, 0], tall: [0, 0, 0] },
-    off: i > 0,
-  })),
+  w0: [
+    ...[0, 1, 2, 3, 4].map((i) => ({ id: "stage" + i, make: LOTS["w" + i], scale: 1.15, at: HOUSE, off: true })),
+    { id: "stage-lot", make: (b) => aside(() => plot(b)), scale: 1.15, at: HOUSE },
+    { id: "stage-plan", make: (b) => aside(() => housePlan(b)), scale: 1.15, at: HOUSE, chalk: true },
+  ],
   talyer: [
     { id: "bayong", make: bayong, scale: 1.12, turn: 0.16, at: BAG },
     ...GOODS.map((make, i) => ({
@@ -431,8 +435,8 @@ export const TOWN3: Record<string, Maker> = {
   office: map,
   w0: (b) => {
     for (const [x, z] of [
-      [17.6, -4],
-      [19, 2],
+      [29, -4],
+      [30.4, 2],
     ])
       b.at(x, 0, z, 0, () => bush(b, 1.1));
   },
