@@ -129,6 +129,10 @@ export class Drive implements Town {
   private idle: ReturnType<typeof setTimeout> | undefined;
   private running = false;
   private before = 0;
+  private late = 0;
+  /** Where the jeepney set off from, while it's headed somewhere. */
+  private from = 0;
+  private plainer = 0;
 
   // the light
   private preview: number | null = null;
@@ -211,6 +215,7 @@ export class Drive implements Town {
     this.off = new AbortController();
     const { road, view, slider } = parts;
     this.sections = IDS.map((id) => view.querySelector<HTMLElement>(`[data-stop="${id}"]`)!);
+    this.cold = IDS.map((_, i) => i).slice(1);
     const owner = (el: Element) => this.sections.indexOf(el.closest<HTMLElement>("[data-stop]")!);
     this.pins = [...view.querySelectorAll<HTMLElement>("[data-pin]")].map((el) => ({ el, at: owner(el), size: null }));
     this.spots = [...view.querySelectorAll<HTMLElement>("[data-spot]")].map((el) => ({ el, at: owner(el) }));
@@ -284,6 +289,7 @@ export class Drive implements Town {
     this.car.x = scenery.marks[this.mark][1];
     this.world.stage(this.stage, true);
     this.layout();
+    if (this.state.parked) this.warmUp();
   }
 
   /** No 3D here: the page becomes an ordinary one you read from top to bottom. */
@@ -295,6 +301,7 @@ export class Drive implements Town {
   unmount() {
     this.off.abort();
     clearTimeout(this.idle);
+    clearTimeout(this.warming);
     this.world?.dispose();
     this.world = null;
     this.parts = null;
@@ -416,6 +423,7 @@ export class Drive implements Town {
     if (this.state.plain) document.querySelector(`[data-stop="${IDS[i]}"]`)?.scrollIntoView();
     if (!p) return;
     i = clamp(i, 0, LAST);
+    if (this.headed < 0) this.from = this.nearest();
     this.headed = i;
     const left = this.at[i] / PACE;
     if (now || this.calm?.matches) {
@@ -431,6 +439,36 @@ export class Drive implements Town {
     this.idle = setTimeout(this.settle, ms);
   };
 
+  /** Stops whose words have never been drawn, nearest first. */
+  private cold: number[] = [];
+  private warming: ReturnType<typeof setTimeout> | undefined;
+
+  /**
+   * While you're parked, draws the words at the other stops one by one, too
+   * faint to see. A browser is slow the first time it draws a logo or a font at
+   * a new size, and otherwise that would be as the jeepney pulls up.
+   */
+  private readonly warmUp = () => {
+    clearTimeout(this.warming);
+    // it can be called again halfway through one
+    for (const s of this.sections) delete s.dataset.warm;
+    if (!this.world || this.state.plain || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData)
+      return;
+    const here = this.nearest();
+    this.cold = this.cold.filter((i) => i !== here).sort((a, b) => Math.abs(a - here) - Math.abs(b - here));
+    const s = this.sections[this.cold[0]];
+    if (!s) return;
+    this.warming = setTimeout(() => {
+      if (!this.state.parked || document.hidden) return;
+      s.dataset.warm = "";
+      this.cold.shift();
+      this.warming = setTimeout(() => {
+        delete s.dataset.warm;
+        this.warmUp();
+      }, 160);
+    }, 90);
+  };
+
   /** Let go between stops and the jeepney rolls on to the next one; at a stop, it parks. */
   private readonly settle = () => {
     const p = this.parts;
@@ -443,6 +481,7 @@ export class Drive implements Town {
       if (this.state.lost || this.covers.size) return;
       this.set({ parked: IDS[i] });
       this.onPark(IDS[i]);
+      this.warmUp();
       return;
     }
     if (this.headed >= 0) return this.goTo(this.headed);
@@ -705,6 +744,7 @@ export class Drive implements Town {
     const still = this.calm?.matches ?? false;
     // never zero: two frames can share a timestamp, and the speed is divided by this
     const dt = this.before ? clamp((now - this.before) / 1000, 0.001, 0.05) : 0.016;
+    if (this.before) this.keepUp(now - this.before);
     this.before = now;
 
     const target = p.road.scrollLeft * PACE;
@@ -727,7 +767,8 @@ export class Drive implements Town {
     while (i < LAST - 1 && cur >= at[i + 1]) i++;
     this.slide();
     if (document.activeElement !== p.slider || Math.abs(Number(p.slider.value) - cur) > 2) p.slider.value = String(cur);
-    p.root.style.setProperty("--done", (cur / at[LAST]).toFixed(4));
+    // on the bar itself: on the town, every element in it would have to check its styles again
+    if (tall) p.slider.closest<HTMLElement>(".road-bar")!.style.setProperty("--done", (cur / at[LAST]).toFixed(4));
     const near = this.nearest();
     this.set({ near: IDS[near] });
     if (this.state.parked && Math.abs(at[IDS.indexOf(this.state.parked)] - cur) > w * 0.3) this.set({ parked: null });
@@ -744,7 +785,8 @@ export class Drive implements Town {
         ...shot,
         ...(lost && { x: CLOSED, need: this.need, ...LOST[tall ? "tall" : "wide"] }),
         time: this.hour,
-        dpr: Math.min(devicePixelRatio || 1, tall ? 2 : 1.75),
+        dpr: Math.min(devicePixelRatio || 1, [tall ? 2 : 1.75, 1.25, 1][this.plainer]),
+        moving: cur !== target || Boolean(speed),
         jeepAt,
         spin: (shot.x + jeepAt) / 0.754 + ride.t * 90,
         onMap: ride,
@@ -768,12 +810,23 @@ export class Drive implements Town {
     } else this.running = false;
   };
 
+  /** A computer that can't keep up gets a picture with fewer pixels, in two steps, and stays with it. */
+  private keepUp(ms: number) {
+    // one long pause is something loading, so only a run of slow frames counts
+    this.late = ms > 26 && ms < 250 ? this.late + 1 : Math.max(0, this.late - 0.25);
+    if (this.late < 14 || this.plainer > 1) return;
+    this.plainer++;
+    this.late = 0;
+  }
+
   /** Moves each stop's words with the road, and fades them as you leave. */
   private slide() {
     const { w, cur } = this;
     this.sections.forEach((s, n) => {
       const d = this.at[n] - cur;
-      const far = Math.abs(d) > w * 1.05;
+      // on the way somewhere, the words at the stops in between go by too fast to read, and drawing them is slow
+      const passing = this.headed >= 0 && n !== this.headed && n !== this.from;
+      const far = passing || Math.abs(d) > w * 1.05;
       if (s.hasAttribute("data-off") !== far) s.toggleAttribute("data-off", far);
       if (far) {
         s.removeAttribute("data-there");

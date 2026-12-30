@@ -65,8 +65,28 @@
     will-change: transform;
   }
 
-  :root[data-js] .town:not([data-measuring]) :is(.hero, .stop)[data-off] {
+  :root[data-js] .town:not([data-measuring]) :is(.hero, .stop)[data-off]:not([data-warm]) {
     display: none;
+  }
+
+  /* Drawn once before you get there, too faint to see (see `warmUp` in drive.ts). It starts from nothing
+     so that it doesn't count as something the page was still loading. */
+  .stop[data-off][data-warm] {
+    animation: warm 0.4s forwards;
+  }
+
+  .stop[data-warm] * {
+    pointer-events: none;
+  }
+
+  @keyframes warm {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 0.008;
+    }
   }
 
   :is(.hero, .stop)[data-there] > * {
@@ -781,6 +801,8 @@
     top: 0;
     overflow: hidden;
     transform-origin: 0 0;
+    /* The graphics card tilts it. Without this it would be painted again on every frame of a drive. */
+    will-change: transform;
   }
 
   [data-spot] {

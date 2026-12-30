@@ -53,6 +53,8 @@ export type Shot = View &
     /** The hour to light it by, 0 to 24. */
     time: number;
     dpr?: number;
+    /** The road is going by. */
+    moving?: boolean;
   };
 
 /** What's under a point of the screen: which thing, and where on the ground. */
@@ -120,6 +122,7 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
   const scene = new Scene();
   const cam = new PerspectiveCamera(32, 1, 1, 1200);
   const paint = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
@@ -237,6 +240,7 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
   };
 
   let warm = false;
+  let frames = 0;
   /** Draws the whole road once, so nothing has to be loaded onto the graphics card halfway through a drive. */
   const warmUp = () => {
     warm = true;
@@ -247,6 +251,7 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
       o.frustumCulled = false;
     });
     renderer.render(scene, cam);
+    renderer.shadowMap.needsUpdate = true;
     for (const o of culled) o.frustumCulled = true;
   };
 
@@ -262,6 +267,8 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
     land.follow(x);
     sky.follow(cam, x, depth(x) + ahead, back, lightFor(time));
     jeep.drive(x, shot);
+    // Shadows are half the work, and nothing but the jeepney's own can tell when they skip a frame on the move.
+    renderer.shadowMap.needsUpdate = !shot.moving || frames++ % 2 === 0;
     if (!warm) warmUp();
     renderer.render(scene, cam);
   }

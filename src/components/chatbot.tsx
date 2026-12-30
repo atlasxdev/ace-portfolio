@@ -14,7 +14,8 @@ import {
   Mountain,
   Square,
   X,
-  type LucideIcon, MapPin
+  type LucideIcon,
+  MapPin,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
@@ -185,7 +186,7 @@ export default function Chatbot({ asked = null }: { asked?: string | null }) {
   const pathname = usePathname();
   const router = useRouter();
   // The question Ag offers at this stop comes first.
-  const near = useTownState((s) => s.near);
+  const near = useTownState((s) => (isOpen ? s.near : ""));
   const here = tourOf(near)?.ask;
   const starters = isPost(pathname)
     ? POST_STARTERS
@@ -671,7 +672,10 @@ function CommandList({ matches, onRun }: { matches: typeof COMMANDS; onRun: (cmd
         <ul className="flex flex-col gap-1.5 lg:gap-0">
           {matches.map((c, i) => (
             <li key={c.cmd}>
-              <button type="button" onClick={() => onRun(c.cmd)} className={cn(ROW, "lg:hover:bg-soft", i === 0 && "lg:bg-soft")}>
+              <button
+                type="button"
+                onClick={() => onRun(c.cmd)}
+                className={cn(ROW, "lg:hover:bg-soft", i === 0 && "lg:bg-soft")}>
                 <span className="min-w-18 font-bold">{c.cmd}</span>
                 <span>{c.label}</span>
                 <span className="hidden font-normal text-muted-foreground sm:inline">{c.desc}</span>

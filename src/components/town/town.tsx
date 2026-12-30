@@ -1,13 +1,13 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { memo, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { DeferredChat } from "@/components/deferred-chat";
 import { AgFace } from "@/components/ag-face";
 import { Mailbox } from "@/components/mailbox";
 import { ClockCard, ClockProvider } from "@/components/town/clock-card";
-import { TownContext } from "@/components/town/context";
+import { TownContext, type TownState } from "@/components/town/context";
 import { Header } from "@/components/town/header";
 import { RoadBar } from "@/components/town/road-bar";
 import { StopAt } from "@/components/town/stops";
@@ -41,6 +41,19 @@ function label(id: string) {
 const isPost = (pathname: string) => pathname.startsWith("/blog/");
 const never = () => () => {};
 
+/** Reads one thing about the drive, so passing a stop doesn't draw the whole page again. */
+const useDrive = <T,>(town: Drive, pick: (s: TownState) => T) =>
+  useSyncExternalStore(
+    town.subscribe,
+    () => pick(town.getState()),
+    () => pick(town.initial),
+  );
+
+/** The words at every stop. They only change with the posts, so a drive never draws them again. */
+const Stops = memo(function Stops({ ids, posts }: { ids: string; posts: PostCard[] }) {
+  return ids.split(" ").map((id) => <StopAt key={id} id={id} posts={posts} />);
+});
+
 /**
  * The whole site: one road through Calamba. It lives in the root layout, so
  * going from page to page is a drive and never a reload; each route only adds
@@ -63,7 +76,10 @@ export function Town({ posts, children }: { posts: PostCard[]; children: React.R
         (href) => router.push(href),
       ),
   );
-  const state = useSyncExternalStore(town.subscribe, town.getState, () => town.initial);
+  const ready = useDrive(town, (s) => s.ready);
+  const lost = useDrive(town, (s) => s.lost);
+  const page = useDrive(town, (s) => s.page);
+  const plain = useDrive(town, (s) => s.plain);
 
   // The homepage is sent whole. The other pages are sent with their own part of
   // the road, and the rest of it is added once the page is running.
@@ -75,6 +91,7 @@ export function Town({ posts, children }: { posts: PostCard[]; children: React.R
   const home = town.initial.opened === HERO;
   const brgy = stopAt(town.initial.opened)?.brgy;
   const drawn = running || home ? STOPS : STOPS.filter((s) => s.brgy && s.brgy === brgy && !town.initial.page);
+  const ids = [...(running || home ? [HERO] : []), ...drawn.map((s) => s.id)].join(" ");
 
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -127,8 +144,8 @@ export function Town({ posts, children }: { posts: PostCard[]; children: React.R
 
   // Without 3D the page is an ordinary one, and the styles go by this.
   useEffect(() => {
-    if (state.plain) delete document.documentElement.dataset.js;
-  }, [state.plain]);
+    if (plain) delete document.documentElement.dataset.js;
+  }, [plain]);
 
   /** Links to places on the road drive there; everything else goes to the router. */
   function follow(e: React.MouseEvent) {
@@ -150,12 +167,7 @@ export function Town({ posts, children }: { posts: PostCard[]; children: React.R
   return (
     <TownContext value={town}>
       <div className="contents" onClickCapture={follow}>
-        <div
-          ref={root}
-          className="town"
-          data-ready={state.ready || undefined}
-          data-lost={state.lost || undefined}
-          inert={state.page}>
+        <div ref={root} className="town" data-ready={ready || undefined} data-lost={lost || undefined} inert={page}>
           <canvas ref={canvas} className="town-canvas" aria-hidden />
           <ClockProvider>
             <Header />
@@ -164,10 +176,7 @@ export function Town({ posts, children }: { posts: PostCard[]; children: React.R
           <main ref={road} className="road" aria-label="The road through town. Scroll sideways to drive.">
             <div ref={length} className="road-length">
               <div ref={view} className="road-view">
-                {(running || home) && <StopAt id={HERO} posts={posts} />}
-                {drawn.map((s) => (
-                  <StopAt key={s.id} id={s.id} posts={posts} />
-                ))}
+                {ids && <Stops ids={ids} posts={posts} />}
               </div>
             </div>
           </main>
@@ -182,7 +191,11 @@ export function Town({ posts, children }: { posts: PostCard[]; children: React.R
             }}
           />
           {/* What Ag says. At a stop it's a card, with a question that Ag will answer. */}
-          <button ref={bubble} type="button" className="ag-bubble" onClick={() => openChat(tourOf(state.near)?.ask)}>
+          <button
+            ref={bubble}
+            type="button"
+            className="ag-bubble"
+            onClick={() => openChat(tourOf(town.getState().near)?.ask)}>
             <AgFace className="ag-bubble-face" />
             <span className="ag-line" role="status" />
             <span className="ag-ask" />
