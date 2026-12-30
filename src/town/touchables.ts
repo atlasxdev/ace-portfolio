@@ -5,6 +5,7 @@ import { aside, rr, pick, noise, clamp, type Build, type Maker, type Vec3 } from
 import { cinema } from "./cinema";
 import { MILESTONES } from "./road";
 import { housePlan, plot } from "./places";
+import { signpost } from "./signpost";
 import { C, person, bush } from "./things";
 
 /** Where a part stands from its stop, on a wide screen and on a tall one. No `tall` means the same place on both. */
@@ -399,6 +400,7 @@ export const parts = (LOTS: Record<string, Maker>): Record<string, Part[]> => ({
     scale: s,
     at: { wide: [x, mapY(x, z) - 0.05, z] },
   })),
+  lot: [{ id: "mailbox", make: mailbox, scale: 1.3, turn: -0.1, at: { wide: [21.5, 0, 0.4], tall: [18, 0, 0.4] } }],
   w0: [
     ...[0, 1, 2, 3, 4].map((i) => ({ id: "stage" + i, make: LOTS["w" + i], scale: 1.15, at: HOUSE, off: true })),
     { id: "stage-lot", make: (b) => aside(() => plot(b)), scale: 1.15, at: HOUSE },
@@ -424,7 +426,7 @@ export const TOWN3: Record<string, Maker> = {
   cinema,
   roadmap: map,
   office,
-  lot: mailbox,
+  lot: signpost,
   w0: (b) => {
     for (const [x, z] of [
       [29, -4],

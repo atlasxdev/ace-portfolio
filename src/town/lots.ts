@@ -132,7 +132,9 @@ export function makeLots(scene: Scene, paint: Material, glass: Material, onload:
       pin(t.pins, "tarp", x, z);
     }
     for (const pic of b.pics ?? []) hang(pic, x, z);
-    stand(id, meshes(b, g), x, 0, z);
+    const thing = stand(id, meshes(b, g), x, 0, z);
+    // A phone has the signpost's boards as page text under the town, so it doesn't need the blank ones.
+    if (id === "lot") thing.place = (tall) => [x, tall ? -80 : 0, z];
   };
 
   for (const s of STOPS) {
@@ -151,6 +153,12 @@ export function makeLots(scene: Scene, paint: Material, glass: Material, onload:
       const { home } = gate;
       const { x, z } = STOPS.find((s) => s.id === q.stops[0])!;
       gate.place = (tall) => (tall ? [x - 17.5, 0, z + 5.4] : home);
+    }
+    if (q.id === "contact") {
+      // A phone looks at the mailbox, so the arch comes along.
+      const { home } = gate;
+      const { x } = STOPS.find((s) => s.id === q.stops[0])!;
+      gate.place = (tall) => (tall ? [x + 1.6, 0, home[2] - 3] : home);
     }
     if (q.id === "journey") {
       // The map fills a phone from side to side, so there the arch stands behind it.

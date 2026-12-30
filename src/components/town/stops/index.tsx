@@ -2,7 +2,7 @@
 
 import { About, Certificates, Blackboard, Hero, Plaques, Roadmap } from "@/components/town/stops/story";
 import { BlogGate, Newspaper, type PostCard } from "@/components/town/stops/blog";
-import { CallShed, Envelope } from "@/components/town/stops/contact";
+import { Signpost } from "@/components/town/stops/contact";
 import { ApproachList, Cinema, Goods, Jobs, Stalls, StacksGate } from "@/components/town/stops/work";
 import { HERO } from "@/town/road";
 
@@ -37,9 +37,7 @@ export function StopAt({ id, posts }: { id: string; posts: PostCard[] }) {
     case "news":
       return <Newspaper posts={posts} />;
     case "lot":
-      return <Envelope />;
-    case "shed":
-      return <CallShed />;
+      return <Signpost />;
     default:
       return null;
   }

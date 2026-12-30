@@ -30,7 +30,6 @@ const TOUR: Record<string, Told> = {
   "arch-blog": { line: "The newsstand is just ahead.", ask: "What does Ace write about?", side: "back" },
   news: { line: "Ace writes up what got built, and how.", ask: "Which post should I read first?", side: "down" },
   lot: { line: "Drop Ace a letter here.", ask: "Is Ace open to new work?", side: "down" },
-  shed: { line: "Fifteen minutes with Ace, on a call.", ask: "What should I ask Ace?", side: "down" },
 };
 const STALLS: Told = { line: "One stall for each kind of tool.", ask: "What is Ace strongest at?", side: "back" };
 

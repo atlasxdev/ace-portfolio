@@ -5,14 +5,14 @@ import { useState } from "react";
 
 import { useTown, useTownState } from "@/components/town/context";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { BARANGAYS, HERO, hrefOf, stopAt, STOPS } from "@/town/road";
+import { BARANGAYS, HERO, stopAt, STOPS } from "@/town/road";
 
 const LAST = STOPS[STOPS.length - 1].id;
 
 const PLACES = [
   { label: "Home", href: "/", color: "var(--sun)" },
   ...BARANGAYS.map((b) => ({ label: b.label, href: b.page ?? `/#${b.id}`, color: b.color })),
-  { label: "Schedule a call", href: hrefOf("shed"), color: "#2f9c95" },
+  { label: "Schedule a call", href: "/schedule", color: "#2f9c95" },
 ];
 
 /** Where you are, how far along, and every other place there is. */

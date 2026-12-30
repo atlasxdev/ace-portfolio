@@ -88,13 +88,14 @@ const PLAN: Plan[] = [
   { id: "education", label: "Education", color: "#2f69bd", stops: ["campus"] },
   { id: "journey", label: "Journey", color: "#b94a26", page: "/journey", stops: ["roadmap"], whole: true },
   { id: "blog", label: "Blog", color: "#1b6480", page: "/blog", stops: ["news"] },
-  { id: "contact", label: "Contact", color: "#d23a2a", stops: ["lot", "shed"] },
+  { id: "contact", label: "Contact", color: "#d23a2a", stops: ["lot"], whole: true },
 ];
 
 /** The big ones need more road: how far on they stand, how far before them their arch is, and how wide they are. */
 export const ROOM: Record<string, [on: number, arch: number, r: number]> = {
   cinema: [POSTERS_ACROSS * 6.2 + 62, POSTERS_ACROSS * 6.2 + 11, POSTERS_ACROSS * 6.2 + 5],
   roadmap: [92, 36, 28],
+  lot: [84, 27, 24],
   w0: [70, -1, 19],
   talyer: [60, 0, 33],
 };
@@ -110,7 +111,6 @@ const NAMES: Record<string, string> = {
   talyer: "What I do",
   news: "Blog posts",
   lot: "Contact",
-  shed: "Schedule a call",
 };
 
 /** The addresses that aren't just the barangay's own. */
@@ -122,7 +122,7 @@ const HREFS: Record<string, string> = {
   m1: "/tech-stacks#ai-and-automation",
   m2: "/tech-stacks#cloud-and-testing",
   news: "/blog#posts",
-  shed: "/schedule",
+  lot: "/#contact",
 };
 
 function build() {
@@ -181,6 +181,7 @@ const OLD: Record<string, string> = {
   "/#capabilities": "talyer",
   "/#blog": "news",
   "/#contact-cta": "lot",
+  "/schedule": "lot",
 };
 
 /** Which stop an address is, or null if it isn't on the road. */

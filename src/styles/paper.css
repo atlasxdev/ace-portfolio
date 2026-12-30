@@ -1,5 +1,5 @@
-/* The newspaper (the blog's front page, and every post), the envelope, the mailbox, the
-   calendar at the waiting shed, and the end of the road. */
+/* The newspaper (the blog's front page, and every post), the signpost, the
+   mailbox, and the end of the road. */
 
 @layer components {
   /* ── Newsprint ───────────────────────────────────────────────────────── */
@@ -617,90 +617,115 @@
     break-inside: avoid;
   }
 
-  /* ── Contact: an envelope, addressed to me ───────────────────────────── */
-  .panel.envelope {
-    width: min(760px, 54vw);
-    background: none;
-    clip-path: none;
-  }
-
-  .panel.envelope::before {
-    display: none;
-  }
-
-  .panel.envelope > .in {
+  /* ── Contact: the signpost, half a unit of the town to an em (signpost.ts) ── */
+  .signs {
     display: grid;
-    grid-template-columns: 1fr 132px;
-    gap: 34px 30px;
-    padding: 46px 48px 42px;
-    background:
-      linear-gradient(118deg, #fffaf0 0 56%, #f6ecd9 56%) padding-box,
-      repeating-linear-gradient(118deg, #c62d1f 0 26px, #fffaf0 26px 40px, #1b4aad 40px 66px, #fffaf0 66px 80px)
-        border-box;
-    border: 14px solid transparent;
+    grid-template-rows: 17.2em repeat(4, 6em);
+    gap: 1em;
+    overflow: visible;
     color: #0d2f3a;
   }
 
-  .envelope :is(h1, h2) {
-    padding: 0;
-    color: #0d2f3a;
-    font-size: clamp(32px, 3.3vw, 48px);
+  .sign-head {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 2.6em;
+    background: linear-gradient(118deg, #d63a2b 0 46%, #c62d1f 46%);
+    color: #fff;
+  }
+
+  .sign-head :is(h1, h2) {
+    font-size: 3.5em;
     line-height: 1.02;
+    text-wrap: balance;
   }
 
-  .panel.envelope p {
-    margin-top: 10px;
-    color: #33474c;
-    font-size: 18px;
+  .sign-head p {
+    margin-top: 0.5em;
+    font-size: max(13px, 1.42em);
+    line-height: 1.3;
   }
 
-  .envelope-from .links {
-    gap: 22px;
-    margin-top: 20px;
+  .sign-head p + p {
+    margin-top: 0.1em;
   }
 
-  .envelope-stamp {
+  /* The words are 2.3 times the board's own em, so everything here is that much smaller. */
+  .sign {
+    --tip: 1.3em;
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    margin-left: 3.48em;
+    padding: 0 1.9em 0 0.8em;
+    background: linear-gradient(118deg, #ffd15c 0 46%, #ffc22e 46%);
+    color: inherit;
+    font: 600 2.3em/1 var(--font-display);
+    letter-spacing: -0.01em;
+    text-align: left;
+    text-decoration: none;
+    white-space: nowrap;
+    clip-path: polygon(0 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%, 0 100%);
+    transition: translate 0.16s;
+  }
+
+  .sign svg {
+    flex: none;
+    width: 1.15em;
+    height: 1.15em;
+  }
+
+  .sign small {
+    margin-left: 0.3em;
+    font: 600 0.68em/1 var(--font-sans);
+    letter-spacing: 0;
+  }
+
+  .sign:hover {
+    translate: 0.4em 0;
+  }
+
+  .sign:focus-visible {
+    outline-color: currentColor;
+    outline-offset: -6px;
+  }
+
+  .sign:is(.sign-call, .sign-pair > :first-child) {
+    margin-right: 3.48em;
+    margin-left: 0;
+    padding: 0 0.8em 0 1.9em;
+    clip-path: polygon(var(--tip) 0, 100% 0, 100% 100%, var(--tip) 100%, 0 50%);
+  }
+
+  .sign:is(.sign-call, .sign-pair > :first-child):hover {
+    translate: -0.4em 0;
+  }
+
+  .sign-call {
+    background: linear-gradient(118deg, #2b5cc4 0 46%, #1b4aad 46%);
+    color: #fff;
+  }
+
+  .sign-email {
+    background: linear-gradient(118deg, #fffaf0 0 60%, #f3e7cf 60%);
+  }
+
+  .sign-pair {
     display: grid;
-    align-self: start;
-    place-items: center;
-    aspect-ratio: 5/6;
-    background: linear-gradient(118deg, #8fd0e6 0 52%, #74bfd9 52%);
-    outline: 3px dashed #b9ab8e;
-    outline-offset: 5px;
-    rotate: 2deg;
+    grid-template-columns: 27.2em 27.2em;
+    gap: 1.6em;
   }
 
-  .envelope-stamp img {
-    width: 78%;
-    height: auto;
+  .sign-pair .sign {
+    margin: 0;
+    background: linear-gradient(118deg, #20454f 0 46%, #14323b 46%);
+    color: #fff;
   }
 
-  .envelope address {
-    display: grid;
-    grid-column: 1/-1;
-    gap: 3px;
-    justify-self: end;
-    width: min(360px, 70%);
-    font-size: 17px;
-    font-style: normal;
-    line-height: 1.4;
-  }
-
-  .envelope address > * {
-    padding-bottom: 4px;
-    border-bottom: 2px solid #dccfb4;
-  }
-
-  .envelope address > .links {
-    border: 0;
-  }
-
-  .envelope address strong {
-    font: 600 24px/1.2 var(--font-display);
-  }
-
-  .envelope address a {
-    font-weight: 700;
+  .sign-pair > .sign:first-child {
+    margin: 0;
+    background: linear-gradient(118deg, #2a968e 0 46%, #1f827b 46%);
   }
 
   /* ── The mailbox ─────────────────────────────────────────────────────── */
@@ -753,7 +778,6 @@
 
   /* Paper is paper, whatever the hour. */
   .letter,
-  .envelope,
   .id {
     --panel: #ffffff;
     --card: #ffffff;
@@ -922,45 +946,9 @@
     z-index: 2;
   }
 
-  /* ── A leaf off the wall calendar ────────────────────────────────────── */
-  .leaf {
-    margin: -32px -34px 6px;
-    padding: 0 0 16px;
-    background: var(--soft);
-    text-align: center;
-    transition: background 0.5s;
-  }
-
-  .leaf p {
-    color: var(--ink);
-    font-size: 18px;
-    font-weight: 600;
-  }
-
-  .leaf p:first-child {
-    padding: 12px;
-    background: #cf2f20;
-    color: #fff;
-  }
-
-  .leaf .leaf-day {
-    color: #c62d1f;
-    font-family: var(--font-clash), "Arial Black", sans-serif;
-    font-size: 128px;
-    line-height: 1;
-    letter-spacing: -0.04em;
-  }
-
-  [data-t="night"] .leaf .leaf-day {
-    color: #ff8d7d;
-  }
-
   /* Without JavaScript the date never comes. */
-  :root:not([data-js]) .leaf[data-blank] {
-    display: none;
-  }
 
-  :is(.leafed, .road-closed) h1 {
+  .road-closed h1 {
     padding-right: 22px;
     font-size: 34px;
     line-height: 1.06;
@@ -1007,21 +995,6 @@
 
 @layer components {
   @media (max-height: 680px) and (min-aspect-ratio: 1/1) {
-    .panel.envelope > .in {
-      grid-template-columns: 1fr 96px;
-      gap: 14px 24px;
-      padding: 22px 30px 18px;
-    }
-
-    .envelope :is(h1, h2) {
-      font-size: 32px;
-    }
-
-    .envelope address {
-      font-size: 15.5px;
-      line-height: 1.3;
-    }
-
     .mailbox-body {
       max-height: calc(100dvh - 104px);
       padding: 18px 20px 10px;
@@ -1041,16 +1014,8 @@
     }
 
     .paper :is(h1, h2),
-    :is(.leafed, .road-closed) h1 {
+    .road-closed h1 {
       font-size: 26px;
-    }
-
-    .leaf {
-      margin: -22px -26px 4px;
-    }
-
-    .leaf .leaf-day {
-      font-size: 72px;
     }
 
     .road-closed > .in::before {
@@ -1061,26 +1026,45 @@
 
 @layer components {
   @media (max-aspect-ratio: 1/1) {
-    .panel.envelope {
-      width: min(620px, 100%);
-      max-height: 64vh;
+    /* Taken off the post, and laid under the town. */
+    .signs {
+      position: absolute;
+      inset: auto 14px 78px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 8px;
     }
 
-    .panel.envelope > .in {
-      grid-template-columns: 1fr 78px;
-      gap: 18px 18px;
-      padding: 22px 18px 18px;
-      border-width: 10px;
+    .sign-head {
+      padding: 16px 18px;
     }
 
-    .envelope :is(h1, h2) {
+    .sign-head :is(h1, h2) {
       font-size: 27px;
     }
 
-    .envelope address {
-      justify-self: stretch;
-      width: auto;
-      font-size: 16px;
+    .sign-head p {
+      font-size: 15.5px;
+    }
+
+    .sign {
+      min-height: 50px;
+      font-size: 19px;
+    }
+
+    .sign:not(.sign-pair *) {
+      margin-inline: 0 22px;
+    }
+
+    .sign.sign-write,
+    .sign.sign-email {
+      margin-inline: 22px 0;
+    }
+
+    .sign-pair {
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
     }
 
     .mailbox-flag {
@@ -1251,15 +1235,7 @@
       text-align: left;
     }
 
-    .leaf {
-      margin: -24px -22px 4px;
-    }
-
-    .leaf .leaf-day {
-      font-size: 96px;
-    }
-
-    :is(.leafed, .road-closed) h1 {
+    .road-closed h1 {
       font-size: 28px;
     }
 

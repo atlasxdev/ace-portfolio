@@ -11,7 +11,7 @@ export const metadata: Metadata = pageMetadata({
   path: "/schedule",
 });
 
-/** The words are at the waiting shed on the road (CallShed), which this address drives to. */
+/** This address drives to the signpost at the end of the road and opens the calendar over it (Booking). */
 export default function SchedulePage() {
   return <BreadcrumbJsonLd name="Schedule a call" path="/schedule" />;
 }

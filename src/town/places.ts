@@ -610,46 +610,6 @@ export const TOWN2: Record<string, Maker> = {
     );
     b.at(5.2, 0.3, 4.8, 2.7, () => person(b, C.red, "#33415a"), 1.2);
   },
-  // Book a call: the waiting shed.
-  shed(b, g) {
-    b.box(18, 0.35, 8, PAVE, 0, 0, 1);
-    b.box(11, 4.6, 0.3, "#f4e6c8", 0, 0.35, -2.4);
-    b.box(11, 1.4, 0.36, "#2f9c95", 0, 0.35, -2.4);
-    for (const s of [-1, 1]) for (const z of [-2.2, 2.6]) b.box(0.44, 5.2, 0.44, "#2f9c95", s * 5.4, 0.35, z);
-    b.geo(new THREE.BoxGeometry(13, 0.4, 7), C.red, { p: [0, 5.85, 0.2], r: [0.09, 0, 0] });
-    b.box(13, 0.7, 0.24, C.yellow, 0, 5.05, 3.7);
-    b.box(9.4, 0.26, 1.2, WOOD, 0, 1.4, -1.4);
-    for (const x of [-4, 0, 4]) b.box(0.3, 1.1, 1, WOOD2, x, 0.35, -1.4);
-    b.at(0.2, 6.1, 0, 0.05, () => {
-      b.box(7, 6.4, 0.5, "#fffdf6");
-      b.box(7, 1.5, 0.6, C.red, 0, 4.9, 0);
-      for (const x of [-2, 2]) b.box(0.34, 1, 0.8, C.chrome, x, 5.9, 0);
-      for (let i = 0; i < 5; i++)
-        for (let j = 0; j < 4; j++)
-          b.box(
-            0.96,
-            0.84,
-            0.6,
-            i === 3 && j === 1 ? C.yellow : (i + j * 5) % 7 === 2 ? "#8fd0e6" : "#dfe8ec",
-            -2.5 + i * 1.25,
-            0.4 + j * 1.08,
-            0,
-          );
-    });
-    b.at(6.9, 0.35, 2.4, -0.1, () => {
-      b.cyl(0.13, 0.16, 7.2, 6, C.chrome);
-      b.geo(new THREE.CylinderGeometry(1.35, 1.35, 0.4, 12), CREAM, { p: [0, 7.6, 0], r: [Math.PI / 2, 0, 0] });
-      b.geo(new THREE.CylinderGeometry(1.5, 1.5, 0.3, 12), "#24386f", { p: [0, 7.6, -0.02], r: [Math.PI / 2, 0, 0] });
-      b.bar([0, 7.6, 0.26], [0, 8.5, 0.26], 0.16, INKY);
-      b.bar([0, 7.6, 0.26], [0.62, 7.4, 0.26], 0.16, C.red);
-    });
-    b.at(-2.4, 0.95, -1.2, 0, () => person(b, "#5d6b7a", "#23242b"), 1.25);
-    b.at(-7, 0.35, 3, 0.2, () => {
-      b.box(1.5, 1.2, 1.2, WOOD);
-      b.box(1, 0.8, 0.9, "#3a9bd6", 0, 1.2, 0);
-    });
-    for (const s of [-1, 1]) g.ball(0.22, C.glass, s * 3, 4.7, 2.6, [1, 1, 1], 0, 0);
-  },
   // Not found: road closed.
   closed(b, g) {
     b.box(16, 0.3, 9, PAVE, 0, 0, 0.5);

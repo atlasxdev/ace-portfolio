@@ -1,103 +1,100 @@
 "use client";
 
-import Image from "next/image";
+import { CalendarDays, Mail } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useEffectEvent, useState } from "react";
 
 import { CalendlyEmbed } from "@/components/calendly-embed";
 import { useCover, useTap } from "@/components/town/context";
-import { Panel, Stop, Title } from "@/components/town/stop";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Stop, Title } from "@/components/town/stop";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DATA } from "@/data/resume";
 import { writeToAce } from "@/lib/mail";
-import { BLANK, useToday } from "@/lib/use-today";
 
 const { email, social } = DATA.contact;
 
-/** An envelope, addressed and ready: pressing it, or the mailbox beside it, opens the mailbox. */
-export function Envelope() {
+/**
+ * The end of the road: a signpost with a board for every way to reach me, next
+ * to the mailbox. Writing opens the mailbox, and calling opens the calendar.
+ */
+export function Signpost() {
   useTap((id) => {
-    if (id !== "lot") return false;
+    if (id !== "mailbox") return false;
     writeToAce();
     return true;
   });
 
   return (
-    <Stop id="lot">
-      <Panel className="envelope">
-        <div className="envelope-from">
+    <Stop id="lot" still>
+      <div className="signs" data-pin="signs" data-em="56">
+        <div className="sign-head">
           <Title of="lot">Have a system that needs building?</Title>
           <p>A role, a project, or a process that should run itself.</p>
-          <div className="links">
-            <Button variant="red" onClick={() => writeToAce()}>
-              Write to me
-            </Button>
-            <Link href="/schedule" scroll={false}>
-              Schedule a call
-            </Link>
-          </div>
+          <p>
+            <b>{DATA.name}</b>, {DATA.location}. Open to full-time and contract.
+          </p>
         </div>
-        <div className="envelope-stamp" aria-hidden>
-          <Image src="/town/art/ag.png" alt="" width={150} height={170} />
-        </div>
-        <address>
-          <strong>{DATA.name}</strong>
-          <span>{DATA.location}</span>
-          <a href={`mailto:${email}`}>{email}</a>
-          <span>Open to full-time and contract</span>
-          <span className="links">
-            {[social.LinkedIn, social.GitHub].map(({ name, url }) => (
-              <a key={name} href={url} target="_blank" rel="noopener noreferrer">
-                {name}
-              </a>
-            ))}
+        <button type="button" className="sign sign-write" onClick={() => writeToAce()}>
+          <Mail aria-hidden />
+          Write to me
+        </button>
+        <Link href="/schedule" scroll={false} className="sign sign-call">
+          <CalendarDays aria-hidden />
+          <span>
+            Schedule a call <small>15 minutes</small>
           </span>
-        </address>
-      </Panel>
+        </Link>
+        <a href={`mailto:${email}`} className="sign sign-email">
+          {email}
+        </a>
+        <div className="sign-pair">
+          {[social.LinkedIn, social.GitHub].map(({ name, url }) => (
+            <a key={name} href={url} target="_blank" rel="noopener noreferrer" className="sign">
+              {name}
+            </a>
+          ))}
+        </div>
+      </div>
+      <Booking />
     </Stop>
   );
 }
 
-/** The waiting shed: a leaf off the wall calendar, and a time to talk. */
-export function CallShed() {
-  const today = useToday();
-  const day = today({ day: "numeric" });
-  const [booking, setBooking] = useState(false);
-  useCover("booking", booking);
+/** The calendar, over the town. It's open whenever the address is /schedule. */
+function Booking() {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  useCover("booking", open);
+
+  const read = useEffectEvent(() => setOpen(location.pathname === "/schedule"));
+  useEffect(() => {
+    const go = () => read();
+    go();
+    addEventListener("popstate", go);
+    addEventListener("hashchange", go);
+    return () => {
+      removeEventListener("popstate", go);
+      removeEventListener("hashchange", go);
+    };
+  }, [pathname]);
+
+  const change = (next: boolean) => {
+    setOpen(next);
+    if (!next) history.replaceState(null, "", "/#contact");
+  };
 
   return (
-    <Stop id="shed">
-      <Panel className="leafed">
-        <div className="leaf" data-blank={day === BLANK || undefined}>
-          <p>{today({ month: "long", year: "numeric" })}</p>
-          <p className="leaf-day">{day}</p>
-          <p>{today({ weekday: "long" })}</p>
-        </div>
-        <Title of="shed">Let&rsquo;s talk</Title>
-        <p>Pick a time for a 15-minute call: a role, a project, or just a question.</p>
-        <div className="links">
-          <Dialog open={booking} onOpenChange={setBooking}>
-            <DialogTrigger asChild>
-              <Button>Pick a time</Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-[1000px] portrait:max-w-none">
-              <DialogHeader>
-                <DialogTitle>Pick a time</DialogTitle>
-                <DialogDescription>A 15-minute call: a role, a project, or just a question.</DialogDescription>
-              </DialogHeader>
-              <CalendlyEmbed />
-            </DialogContent>
-          </Dialog>
-        </div>
-      </Panel>
-    </Stop>
+    <Dialog open={open} onOpenChange={change}>
+      <DialogContent className="max-w-[620px] portrait:max-w-none">
+        <DialogHeader className="pb-5">
+          <DialogTitle>Let&rsquo;s talk</DialogTitle>
+          <DialogDescription>
+            Pick a time for a 15-minute call: a role, a project, or just a question.
+          </DialogDescription>
+        </DialogHeader>
+        <CalendlyEmbed />
+      </DialogContent>
+    </Dialog>
   );
 }

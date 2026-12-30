@@ -30,10 +30,11 @@ const TITLES: Record<string, string> = {
 /** Sets the address bar and the tab for the stop you're parked at. */
 function label(id: string) {
   const href = hrefOf(id);
-  // an address that opens something at this stop, `/projects#marginalia`, stays as it is
-  const inside = location.pathname === href && stopFor(href, location.hash) === id;
-  if (!inside && location.pathname + location.hash !== href) history.replaceState(null, "", href);
-  const title = TITLES[href.split("#")[0]];
+  const { pathname, hash } = location;
+  // an address that opens something at this stop, `/projects#marginalia` or `/schedule`, stays as it is
+  const inside = stopFor(pathname, hash) === id && (pathname === href || pathname === "/schedule");
+  if (!inside && pathname + hash !== href) history.replaceState(null, "", href);
+  const title = TITLES[(inside ? pathname : href).split("#")[0]];
   document.title = title ? `${title} | ${DATA.name}` : `${DATA.name} - Full-Stack & Automation Engineer`;
 }
 

@@ -66,6 +66,11 @@ const EYES = {
     { high: 34, look: 0, ahead: 0, fit: 27, sy: 0.18, jeep: -24 },
     { high: 46, look: 0, ahead: -4, pan: 2, fit: 78, sy: 0.05, jeep: -21 },
   ],
+  lot: [
+    { high: 14, look: 10.4, pan: -2.6, fit: 64, tall: 31, jeep: -27 },
+    { high: 17, look: 5, side: -4, pan: 10, fit: 31, sy: 0.225, jeep: 4 },
+    { high: 14, look: 12, pan: -2.6, fit: 64, tall: 29, jeep: -27 },
+  ],
   // two company IDs take up more of the screen than any other words
   office: [
     { high: 12.5, look: 6.6, side: -9, sx: -0.405, jeep: -12.5, zoom: 1.8 },
@@ -95,8 +100,7 @@ function eyesFor(stop: Stop | undefined): Eyes {
   if (!stop) return EYES.hero;
   if (stop.id in EYES) return EYES[stop.id as keyof typeof EYES];
   if (stop.kind !== "panel") return EYES[stop.kind];
-  if (stop.id === "shed") return EYES.panel;
-  if (["awards", "campus", "lot"].includes(stop.id)) return EYES.gate;
+  if (["awards", "campus"].includes(stop.id)) return EYES.gate;
   return EYES.wide;
 }
 
