@@ -1,0 +1,1040 @@
+/* The town: what every stop shares. The header, the clock, the road bar, the
+   panels beside the buildings and the words on the lake. */
+
+@layer components {
+  .town {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: linear-gradient(var(--top), var(--low) 62%);
+    color: var(--ink);
+    transition: background 0.5s;
+  }
+
+  .town-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+
+  .town[data-ready] .town-canvas {
+    opacity: 1;
+  }
+
+  /* ── The road: one wide page, scrolled sideways ──────────────────────── */
+  .road {
+    position: absolute;
+    inset: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    touch-action: pan-x;
+    outline: none;
+  }
+
+  .road::-webkit-scrollbar {
+    display: none;
+  }
+
+  .road-view {
+    position: sticky;
+    left: 0;
+    width: 100vw;
+    height: 100%;
+    overflow: clip;
+  }
+
+  .town[data-lost] .road-view {
+    visibility: hidden;
+  }
+
+  .road-length {
+    height: 100%;
+  }
+
+  /* Stops out of sight aren't laid out, except for a moment while they're measured. */
+  .hero,
+  .stop {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 100vw;
+    pointer-events: none;
+    will-change: transform;
+  }
+
+  :root[data-js] .town:not([data-measuring]) :is(.hero, .stop)[data-off] {
+    display: none;
+  }
+
+  :is(.hero, .stop)[data-there] > * {
+    pointer-events: auto;
+  }
+
+  /* ── The header ──────────────────────────────────────────────────────── */
+  .town-head {
+    position: absolute;
+    z-index: 4;
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 22px 48px;
+    pointer-events: none;
+  }
+
+  .town-head > * {
+    flex: none;
+    pointer-events: auto;
+  }
+
+  .town-nav {
+    display: flex;
+    height: 48px;
+    padding: 0 10px;
+    background: var(--panel);
+    transition: background 0.5s;
+  }
+
+  .town-nav-link {
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    font-weight: 600;
+  }
+
+  .town-nav-link:is(:hover, [aria-current]) {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 6px;
+  }
+
+  .clock-button,
+  .ask-ag {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    height: 48px;
+    padding: 0 18px;
+    background: var(--panel);
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background 0.5s;
+  }
+
+  .clock-button[hidden] {
+    display: none;
+  }
+
+  .clock-button b {
+    font: 600 19px var(--font-display);
+  }
+
+  .clock-button span {
+    font-weight: 400;
+    text-decoration: underline dotted;
+  }
+
+  .town-nav + .clock-button,
+  .clock-button[hidden] + .ask-ag {
+    margin-left: auto;
+  }
+
+  .ask-ag {
+    padding: 0 16px 0 10px;
+  }
+
+  .ask-ag:hover > span:last-child {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 6px;
+  }
+
+  /* ── The clock: one solid card, so it reads the same over sky, hills or stars ── */
+  .clock-card {
+    position: absolute;
+    z-index: 3;
+    right: 48px;
+    top: 88px;
+    width: 340px;
+    padding: 20px 24px 16px;
+    background: var(--panel);
+    color: var(--ink);
+    clip-path: polygon(0 0, calc(100% - 34px) 0, 100% 34px, 100% 100%, 0 100%);
+    transition:
+      opacity 0.25s,
+      translate 0.25s,
+      visibility 0.25s,
+      background 0.5s,
+      color 0.5s;
+  }
+
+  .clock-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 34px;
+    height: 34px;
+    background: var(--sun);
+    clip-path: polygon(0 0, 100% 100%, 0 100%);
+  }
+
+  .clock-card[data-shut] {
+    opacity: 0;
+    translate: 0 -8px;
+    visibility: hidden;
+  }
+
+  .clock-time {
+    font: 600 58px/1 var(--font-display);
+    letter-spacing: -0.02em;
+    white-space: pre;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* A day over the lake: the sun is the handle. */
+  .clock-sky {
+    position: relative;
+    height: 62px;
+    margin-top: 14px;
+    overflow: hidden;
+    background:
+      repeating-linear-gradient(118deg, #ffffff1c 0 16px, transparent 16px 46px),
+      linear-gradient(
+        90deg,
+        #101b4f 0 19%,
+        #64509a 22.6%,
+        #f7a98e 25.5%,
+        #ffd9b8 28%,
+        #8fd3ec 34%,
+        #55b2e2 50%,
+        #7cc6e6 66%,
+        #ffc48e 71%,
+        #f0835a 74%,
+        #74508c 77%,
+        #101b4f 81%
+      );
+  }
+
+  .clock-sky::after,
+  .clock-sky i {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    pointer-events: none;
+  }
+
+  .clock-sky i {
+    height: 26px;
+    background: #2f7f50;
+    clip-path: polygon(
+      0 70%,
+      12% 38%,
+      22% 60%,
+      38% 6%,
+      48% 34%,
+      56% 20%,
+      70% 66%,
+      84% 40%,
+      100% 72%,
+      100% 100%,
+      0 100%
+    );
+  }
+
+  .clock-sky::after {
+    height: 11px;
+    background: #8fc04c;
+    clip-path: polygon(0 30%, 30% 0, 62% 36%, 100% 4%, 100% 100%, 0 100%);
+  }
+
+  .clock-sky input,
+  .road-strip input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    appearance: none;
+    background: none;
+    cursor: grab;
+  }
+
+  :is(.clock-sky, .road-strip) input:active {
+    cursor: grabbing;
+  }
+
+  .clock-sky input:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .clock-sky input::-webkit-slider-thumb {
+    appearance: none;
+    width: 38px;
+    height: 38px;
+    margin-top: -12px;
+    background: var(--orb);
+    clip-path: polygon(50% 0, 85% 15%, 100% 50%, 85% 85%, 50% 100%, 15% 85%, 0 50%, 15% 15%);
+  }
+
+  .clock-sky input::-moz-range-thumb {
+    width: 38px;
+    height: 38px;
+    border: 0;
+    border-radius: 0;
+    background: var(--orb);
+    clip-path: polygon(50% 0, 85% 15%, 100% 50%, 85% 85%, 50% 100%, 15% 85%, 0 50%, 15% 15%);
+  }
+
+  .clock-marks {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin: 6px 12.5% 0;
+    color: var(--body);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .clock-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 50px;
+    margin-top: 4px;
+    font-weight: 600;
+  }
+
+  .clock-foot p {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .clock-foot p[data-live]::before {
+    content: "";
+    flex: none;
+    width: 11px;
+    height: 11px;
+    background: var(--available);
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  }
+
+  /* ── Ag, on the jeepney's roof ───────────────────────────────────────── */
+  .ag,
+  .ag-bubble {
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    top: 0;
+  }
+
+  .ag {
+    width: 64px;
+    height: 64px;
+    margin: -32px 0 0 -32px;
+  }
+
+  .ag-bubble {
+    padding: 9px 15px;
+    background: #fff;
+    color: #0d2f3a;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  .ag-bubble::after {
+    content: "";
+    position: absolute;
+    left: 12px;
+    top: 100%;
+    width: 18px;
+    height: 12px;
+    background: inherit;
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+  }
+
+  .ag-bubble[data-left]::after {
+    left: auto;
+    right: 30px;
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
+  }
+
+  .town:not([data-ready]) :is(.ag, .ag-bubble) {
+    display: none;
+  }
+
+  /* ── The road bar ────────────────────────────────────────────────────── */
+  .road-bar {
+    position: absolute;
+    z-index: 4;
+    inset: auto 0 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 64px;
+    padding: 0 36px 0 48px;
+    background: var(--bar);
+    color: #fff;
+    transition: background 0.5s;
+  }
+
+  .road-here {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 14px;
+    width: 206px;
+    height: 64px;
+    margin-right: 12px;
+    font: 600 20px/1.05 var(--font-display);
+    letter-spacing: -0.02em;
+    text-align: left;
+  }
+
+  .road-here::before {
+    content: "";
+    width: 10px;
+    height: 36px;
+    background: var(--c);
+  }
+
+  .road-here small {
+    display: block;
+    margin-bottom: 3px;
+    font: 600 14px/1.05 var(--font-sans);
+    letter-spacing: 0;
+  }
+
+  .road-here i {
+    width: 12px;
+    height: 9px;
+    margin-left: auto;
+    background: #fff;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    transition: rotate 0.2s;
+  }
+
+  .road-here[data-state="open"] i {
+    rotate: 180deg;
+  }
+
+  .road-strip {
+    position: relative;
+    flex: 1;
+    height: 64px;
+  }
+
+  .road-strip i {
+    position: absolute;
+    top: 23px;
+    width: 22px;
+    height: 25px;
+    margin-left: -11px;
+  }
+
+  /* A little arch, in its barangay's colour. */
+  .road-strip i,
+  .places a::before {
+    background: var(--c);
+    clip-path: polygon(0 30%, 24% 8%, 50% 0, 76% 8%, 100% 30%, 100% 100%, 78% 100%, 78% 48%, 22% 48%, 22% 100%, 0 100%);
+    filter: brightness(1.35);
+  }
+
+  .road-strip input {
+    background: repeating-linear-gradient(90deg, #ffffff80 0 22px, transparent 22px 44px) 0 48px/100% 3px no-repeat;
+  }
+
+  .road-strip input::-webkit-slider-thumb {
+    appearance: none;
+    width: 92px;
+    height: 64px;
+    background: url(/town/mini.png) center 62%/88px auto no-repeat;
+  }
+
+  .road-strip input::-moz-range-thumb {
+    width: 92px;
+    height: 64px;
+    border: 0;
+    background: url(/town/mini.png) center 62%/88px auto no-repeat;
+  }
+
+  .road-step {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+  }
+
+  .road-step i {
+    width: 16px;
+    height: 20px;
+    background: #fff;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+
+  .road-step[data-back] i {
+    transform: scaleX(-1);
+  }
+
+  .road-step:disabled {
+    opacity: 0.35;
+  }
+
+  .places {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    width: min(430px, calc(100vw - 32px));
+    max-height: calc(100dvh - 170px);
+    padding: 12px;
+    overflow-y: auto;
+    background: var(--bar);
+    color: #fff;
+  }
+
+  .places a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 46px;
+    padding: 0 10px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .places a::before {
+    content: "";
+    flex: none;
+    width: 20px;
+    height: 23px;
+  }
+
+  .places a:hover {
+    background: #ffffff24;
+  }
+
+  /* ── A stop's words ──────────────────────────────────────────────────── */
+  .stop {
+    display: flex;
+    align-items: center;
+    padding: 82px 48px 78px;
+  }
+
+  /* Its words lie on things in the town and move with them. */
+  .stop.still {
+    display: block;
+    padding: 0;
+  }
+
+  .at-note,
+  .at-arch {
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 92px;
+    color: #fff;
+  }
+
+  /* A panel beside a building, one corner folded over. */
+  .panel {
+    --fold: 40px;
+    position: relative;
+    display: flex;
+    width: 430px;
+    max-width: 100%;
+    max-height: 100%;
+    background: var(--panel);
+    color: var(--ink);
+    clip-path: polygon(0 0, calc(100% - var(--fold)) 0, 100% var(--fold), 100% 100%, 0 100%);
+    transition:
+      background 0.5s,
+      color 0.5s;
+  }
+
+  .panel::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    right: 0;
+    width: var(--fold);
+    height: var(--fold);
+    background: var(--sun);
+    clip-path: polygon(0 0, 100% 100%, 0 100%);
+  }
+
+  .panel > .in {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    padding: 32px 34px 26px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ink) transparent;
+  }
+
+  .panel > .in > * {
+    flex: none;
+  }
+
+  /* There's more to read: the foot of the panel fades (set by the town). */
+  .panel[data-more] > .in {
+    mask-image: linear-gradient(#000 calc(100% - 44px), #0003);
+    touch-action: pan-y;
+  }
+
+  .panel :is(h1, h2) {
+    padding-right: 22px;
+    font-size: 34px;
+    line-height: 1.06;
+  }
+
+  .panel p {
+    color: var(--body);
+    text-wrap: pretty;
+  }
+
+  .panel .meta {
+    margin-top: -6px;
+    color: var(--body);
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  /* Links in a row, each tall enough to tap. */
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 20px;
+  }
+
+  .links a:not([data-slot="button"]) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 600;
+    text-decoration: underline;
+  }
+
+  /* Tools, with their logos. */
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .tools li {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 32px;
+    padding: 0 11px 0 9px;
+    background: #fff;
+    color: #0d2f3a;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  :is(.panel, .sheet) .tools li {
+    background: var(--soft);
+    color: var(--ink);
+  }
+
+  .tools :is(img, svg) {
+    width: auto;
+    max-width: 30px;
+    height: 18px;
+  }
+
+  [data-t="night"] :is(.panel, .sheet) .tools :is(img, svg) {
+    box-sizing: content-box;
+    padding: 3px;
+    background: #fff;
+  }
+
+  /* ── Words on the lake ───────────────────────────────────────────────── */
+  .words {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    width: min(720px, 100%);
+  }
+
+  .words :is(h1, h2) {
+    font-size: 36px;
+    line-height: 1.08;
+  }
+
+  .words p {
+    text-wrap: pretty;
+  }
+
+  .at-arch :is(h1, h2) {
+    font-size: 52px;
+  }
+
+  .at-arch p {
+    font-size: 20px;
+  }
+
+  /* ── Text laid on things, and signs that follow them ─────────────────── */
+  [data-pin] {
+    position: absolute;
+    left: 0;
+    top: 0;
+    overflow: hidden;
+    transform-origin: 0 0;
+  }
+
+  [data-spot] {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: max-content;
+  }
+
+  /* Nothing to lie on yet. */
+  :root[data-js] .town:not([data-ready]) :is([data-pin], [data-spot]) {
+    visibility: hidden;
+  }
+}
+
+@layer components {
+  @media (max-width: 1180px) and (min-aspect-ratio: 1/1) {
+    .town-head {
+      padding-inline: 24px;
+    }
+
+    .town-nav-link {
+      padding: 0 9px;
+    }
+
+    .clock-button span,
+    .ask-ag > span:last-child {
+      display: none;
+    }
+
+    .ask-ag {
+      padding: 0 8px;
+    }
+
+    .clock-card {
+      right: 24px;
+      width: 352px;
+    }
+
+    .road-bar {
+      padding: 0 12px 0 24px;
+    }
+
+    .road-here {
+      width: 178px;
+    }
+
+    .stop {
+      padding-inline: 24px;
+    }
+
+    .panel {
+      width: 390px;
+    }
+  }
+}
+
+@layer components {
+  @media (max-height: 680px) and (min-aspect-ratio: 1/1) {
+    .at-note,
+    .at-arch {
+      padding-bottom: 78px;
+    }
+
+    .words :is(h1, h2) {
+      font-size: 27px;
+    }
+
+    .at-arch :is(h1, h2) {
+      font-size: 36px;
+    }
+
+    .words p {
+      font-size: 16px;
+      line-height: 1.4;
+    }
+
+    .clock-card {
+      width: 300px;
+      padding: 14px 20px 8px;
+    }
+
+    .clock-time {
+      font-size: 40px;
+    }
+
+    .clock-sky {
+      height: 46px;
+      margin-top: 8px;
+    }
+
+    .clock-foot {
+      min-height: 44px;
+    }
+
+    .stop:not(.still) {
+      padding-block: 76px 74px;
+    }
+
+    .panel {
+      font-size: 16px;
+    }
+
+    .panel > .in {
+      gap: 9px;
+      padding: 22px 26px 18px;
+    }
+
+    .panel :is(h1, h2) {
+      font-size: 26px;
+    }
+  }
+}
+
+/* Where the full card would cover the name on the hill, the time shares a row with the button. */
+@layer components {
+  @media (max-width: 1180px), (max-aspect-ratio: 1/1) {
+    .clock-card {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      column-gap: 12px;
+      padding: 12px 18px 8px;
+    }
+
+    .clock-time {
+      font-size: 33px;
+    }
+
+    .clock-sky {
+      grid-column: 1/-1;
+      height: 46px;
+      margin-top: 8px;
+    }
+
+    .clock-marks {
+      grid-column: 1/-1;
+      margin-top: 3px;
+    }
+
+    .clock-foot {
+      grid-area: 1/2;
+      justify-content: flex-end;
+      min-height: 46px;
+      margin: 0 30px 0 0;
+      font-size: 16px;
+      line-height: 1.25;
+    }
+
+    .clock-foot p:not([data-live]) {
+      display: none;
+    }
+  }
+}
+
+@layer components {
+  @media (max-aspect-ratio: 1/1) {
+    .town-head {
+      gap: 8px;
+      padding: 16px;
+    }
+
+    .town-nav,
+    .clock-button span {
+      display: none;
+    }
+
+    .clock-button,
+    .ask-ag {
+      height: 44px;
+      padding: 0 14px;
+    }
+
+    .ask-ag {
+      padding-left: 8px;
+    }
+
+    .clock-card {
+      top: 72px;
+      right: 16px;
+      left: 16px;
+      width: auto;
+      max-width: 460px;
+    }
+
+    .road-bar {
+      padding: 0 8px 0 16px;
+    }
+
+    /* How far along you are, since the strip has no room here. */
+    .road-bar::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto auto 0;
+      width: calc(var(--done, 0) * 100%);
+      height: 4px;
+      background: var(--sun);
+    }
+
+    .road-strip {
+      visibility: hidden;
+    }
+
+    .road-here {
+      width: auto;
+      max-width: calc(100vw - 140px);
+      margin: 0;
+    }
+
+    .road-here i {
+      margin-left: 4px;
+    }
+
+    .stop:not(.still) {
+      align-items: flex-end;
+      justify-content: center;
+      padding: 72px 16px 80px;
+    }
+
+    .panel {
+      width: 480px;
+      max-height: 56vh;
+    }
+
+    .panel > .in {
+      gap: 11px;
+      padding: 24px 22px 20px;
+    }
+
+    .panel :is(h1, h2) {
+      font-size: 28px;
+    }
+
+    .words :is(h1, h2) {
+      font-size: 28px;
+    }
+
+    .words p {
+      font-size: 16px;
+      line-height: 1.45;
+    }
+
+    .at-arch :is(h1, h2) {
+      font-size: 38px;
+    }
+
+    .at-arch p {
+      font-size: 18px;
+    }
+  }
+}
+
+/* No scripts, or no 3D: the same words down an ordinary page. */
+@layer components {
+  :root:not([data-js]) {
+    .town {
+      position: static;
+      min-height: 100dvh;
+      padding: 96px 16px 80px;
+    }
+
+    .town-canvas,
+    .clock-card,
+    .clock-button,
+    .ag,
+    .ag-bubble,
+    .road-strip,
+    .road-step {
+      display: none;
+    }
+
+    .town-head {
+      position: fixed;
+      padding: 14px 16px;
+    }
+
+    .road-bar {
+      position: fixed;
+    }
+
+    .road,
+    .road-view,
+    .hero,
+    .stop {
+      position: static;
+      display: block;
+      width: auto;
+      height: auto;
+      padding: 0;
+      overflow: visible;
+      transform: none;
+      opacity: 1;
+      visibility: visible;
+      color: var(--ink);
+    }
+
+    .road-length {
+      width: auto !important;
+      height: auto;
+    }
+
+    .stop,
+    .hero {
+      max-width: 860px;
+      margin: 0 auto 24px;
+      pointer-events: auto;
+      scroll-margin-top: 90px;
+    }
+
+    .stop > *,
+    .hero > * {
+      position: relative;
+      inset: auto;
+      width: 100%;
+      max-height: none;
+      margin: 0;
+      translate: none;
+    }
+
+    [data-pin],
+    [data-spot] {
+      position: static;
+      width: auto;
+      visibility: visible;
+    }
+
+    .panel[data-more] > .in {
+      mask-image: none;
+    }
+
+    .words,
+    .hero > * {
+      padding: 28px 30px;
+      background: var(--panel);
+      color: var(--ink);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

@@ -2,6 +2,7 @@ import { defineCollection, defineConfig } from "@content-collections/core";
 import { compileMDX } from "@content-collections/mdx";
 import remarkGfm from "remark-gfm";
 import { z } from "zod";
+import { rehypeSections } from "./src/lib/rehype-sections";
 import { remarkCodeMeta } from "./src/lib/remark-code-meta";
 
 const posts = defineCollection({
@@ -32,6 +33,7 @@ const posts = defineCollection({
     transform: async (document, context) => {
         const mdx = await compileMDX(context, document, {
             remarkPlugins: [remarkGfm, remarkCodeMeta],
+            rehypePlugins: [rehypeSections],
         });
         return {
         ...document,

@@ -7,7 +7,7 @@ import { extendTailwindMerge } from "tailwind-merge";
  * beside it, which left the pill button white on white.
  */
 const twMerge = extendTailwindMerge({
-  extend: { theme: { text: ["display", "h2", "h3", "body-lg", "body", "body-sm", "label"] } },
+  extend: { theme: { text: ["h2", "h3", "body-sm"] } },
 });
 
 export function cn(...inputs: ClassValue[]) {

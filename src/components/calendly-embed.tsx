@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { DATA } from "@/data/resume";
 
 /**
- * Calendly's inline booking widget, as on the /schedule page. The widget
+ * Calendly's inline booking widget, shown at the waiting shed. The widget
  * script is loaded on mount rather than site-wide, so only visitors who go
  * to book pay for it.
  */
@@ -54,9 +54,9 @@ export function CalendlyEmbed() {
 
   if (failed) {
     return (
-      <p className="p-group text-body-sm text-muted-foreground">
+      <p className="px-8 pt-4 pb-8 text-muted-foreground portrait:px-4.5">
         The booking calendar didn&rsquo;t load.{" "}
-        <a href={DATA.contact.calendly} target="_blank" rel="noopener noreferrer" className="text-foreground underline">
+        <a href={DATA.contact.calendly} target="_blank" rel="noopener noreferrer" className="font-semibold text-foreground underline">
           Open it on Calendly
         </a>
         .
@@ -64,5 +64,5 @@ export function CalendlyEmbed() {
     );
   }
 
-  return <div ref={ref} className="h-[700px] min-w-[320px]" />;
+  return <div ref={ref} className="h-[700px] w-full" />;
 }

@@ -1,0 +1,94 @@
+"use client";
+
+import { createContext, useContext, useEffect, useEffectEvent, useSyncExternalStore } from "react";
+
+/**
+ * What a stop's words can ask of the town around them. One stable object for
+ * the whole visit: every call is safe before the 3D has loaded (and if it
+ * never does), and is caught up on once it's there.
+ */
+export type Town = {
+  /** Drives to a stop, by its id in src/town/road.ts. */
+  go(id: string, now?: boolean): void;
+  /** Drives one stop on or back. */
+  step(by: 1 | -1): void;
+  /** Makes a thing in the town hop: a landmark, a good, the bayong. */
+  hop(id: string, height?: number): void;
+  /** Sends the jeepney to a landmark on the Experience map. */
+  setMark(n: number): void;
+  /** How far up the house is, 0 to 4. */
+  setStage(n: number): void;
+  /** Puts a good in the bayong, or takes it out. */
+  setGood(n: number, inside: boolean): void;
+  /** Ag says something from the jeepney's roof, happily if you like. */
+  say(line: string, opts?: { ms?: number; happy?: boolean }): void;
+  /** The hour to light the town by, or null for the time in Calamba now. */
+  setHour(hour: number | null): void;
+  /** The road ends here: for an address that doesn't exist. */
+  setLost(lost: boolean): void;
+  /** Something is open over the town (a post, a film, the chat), so it stops listening. */
+  setCovered(who: string, covered: boolean): void;
+  /** Hears taps on things in the town by id ("good3", "stage2"). Return true if it was yours. */
+  onTap(fn: (id: string) => boolean | void): () => void;
+  subscribe(fn: () => void): () => void;
+  getState(): TownState;
+  /** The state the page was first drawn with, on the server and in the browser alike. */
+  initial: TownState;
+};
+
+export type TownState = {
+  /** The stop this visit opened on. */
+  opened: string;
+  /** The nearest stop. */
+  near: string;
+  /** The stop you're parked at, or null while driving. */
+  parked: string | null;
+  /** A tall, narrow screen: words go under the town rather than beside it. */
+  tall: boolean;
+  /** The 3D is up. */
+  ready: boolean;
+  /** There's no 3D and never will be: the page reads as an ordinary one. */
+  plain: boolean;
+  lost: boolean;
+  /** A whole page, a blog post, lies over the town. */
+  page: boolean;
+  /** Where each barangay is along the road, 0 to 1, for the road bar. */
+  arches: number[];
+};
+
+export const TownContext = createContext<Town | null>(null);
+
+export function useTown() {
+  const town = useContext(TownContext);
+  if (!town) throw new Error("useTown must be used inside <Town>");
+  return town;
+}
+
+/** Reads one thing about the town, and re-renders only when that changes. */
+export function useTownState<T>(pick: (s: TownState) => T): T {
+  const town = useTown();
+  return useSyncExternalStore(
+    town.subscribe,
+    () => pick(town.getState()),
+    () => pick(town.initial),
+  );
+}
+
+/** Whether the jeepney is parked at this stop. */
+export const useParked = (id: string) => useTownState((s) => s.parked === id);
+
+/** Hears taps on things in the town. */
+export function useTap(fn: (id: string) => boolean | void) {
+  const town = useTown();
+  const heard = useEffectEvent(fn);
+  useEffect(() => town.onTap((id) => heard(id)), [town]);
+}
+
+/** Tells the town something is open over it for as long as `open` is true. */
+export function useCover(who: string, open: boolean) {
+  const town = useTown();
+  useEffect(() => {
+    town.setCovered(who, open);
+    return () => town.setCovered(who, false);
+  }, [town, who, open]);
+}

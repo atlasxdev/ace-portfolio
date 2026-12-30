@@ -9,7 +9,7 @@ const Label = React.forwardRef<
   React.ElementRef<typeof LabelPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof LabelPrimitive.Root>
 >(({ className, ...props }, ref) => (
-  <LabelPrimitive.Root ref={ref} className={cn("grid gap-2 has-disabled:opacity-60", className)} {...props} />
+  <LabelPrimitive.Root ref={ref} className={cn("flex w-full flex-col gap-1.5 text-[16px] font-semibold text-foreground has-disabled:opacity-60", className)} {...props} />
 ));
 Label.displayName = LabelPrimitive.Root.displayName;
 

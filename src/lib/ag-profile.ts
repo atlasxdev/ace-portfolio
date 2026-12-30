@@ -53,7 +53,7 @@ export const AG_PROFILE = [
     "Projects",
     DATA.projects.map((p) => {
       const links = p.links.map((l) => `${l.type}: ${l.href}`).join("; ");
-      const film = p.video ? ` It has a short launch film in the homepage's Projects section, showing ${p.video.shows}` : "";
+      const film = p.video ? ` It has a short launch film at its building in Projects, showing ${p.video.shows}` : "";
       return `  - ${p.title} (${p.dates}). ${plain(p.description)} Tech: ${p.technologies.join(", ")}.${links ? ` Links: ${links}.` : ""}${film}`;
     }),
   ),
@@ -75,7 +75,7 @@ export const AG_PROFILE = [
   `Capabilities: ${CAPABILITIES.flat().join("; ")}.`,
 
   section(
-    "How he works (the Approach section of the site, five stages)",
+    "How he works (Approach on the site, five stages)",
     APPROACH.map((s, i) => `  ${i + 1}. ${s.stage}: ${s.title}. ${s.body}`),
   ),
 

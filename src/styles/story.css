@@ -1,0 +1,1177 @@
+/* The stops that tell who Ace is: the opening, the tarpaulin, the plaques, the
+   certificates on the line, the blackboard and the postcards.
+
+   `.panel.postal` and the like rather than `.postal`, so what a panel is made
+   of always wins over the plain panel's own sizes in town.css. */
+
+@layer components {
+  /* ── The opening ─────────────────────────────────────────────────────── */
+
+  /* The name, about where its letters will stand, until the town is up. */
+  .hero-name {
+    position: absolute;
+    left: 47%;
+    top: 47%;
+    translate: -50% -50%;
+    color: var(--sun);
+    font: 600 min(11.5vw, 18.3vh) / 0.69 var(--font-display);
+    letter-spacing: -0.02em;
+    text-shadow: 0.022em 0.022em #c62d1f;
+    text-transform: uppercase;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+
+  .hero-name span {
+    display: block;
+  }
+
+  .town[data-ready] .hero-name {
+    opacity: 0;
+  }
+
+  /* White on the lake, which isn't there yet on the first paint. */
+  .intro {
+    position: absolute;
+    inset: auto 48px 92px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px 56px;
+    color: var(--ink);
+    transition: color 0.25s;
+  }
+
+  .town[data-ready] .intro {
+    color: #fff;
+  }
+
+  .intro-kind {
+    margin-bottom: 8px;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .intro-lead {
+    max-width: 25em;
+    margin-bottom: 16px;
+    font: 600 32px / 1.14 var(--font-display);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .intro-go {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 12px;
+    font-weight: 600;
+  }
+
+  /* ── The fiesta tarpaulin: its text is laid on the cloth, so it's all in em ── */
+  .tarp {
+    display: grid;
+    grid-template-columns: 20em 1fr;
+    gap: 2.4em;
+    align-items: center;
+    padding: 0.6em 2.2em 0.6em 1.4em;
+    color: #0d2f3a;
+  }
+
+  .tarp img {
+    width: 100%;
+    height: 33em;
+    border: 0.7em solid #fff;
+    object-fit: cover;
+    object-position: 50% 42%;
+  }
+
+  .tarp :is(h1, h2) {
+    color: #b8281b;
+    font-size: 3.5em;
+    line-height: 1.02;
+  }
+
+  .tarp p {
+    margin-top: 0.62em;
+    font-size: 1.72em;
+    font-weight: 500;
+    line-height: 1.36;
+    text-wrap: pretty;
+  }
+
+  /* The cloth is lit like the rest of the town, so its paint has to keep up. */
+  [data-t="dusk"] .tarp :is(h1, h2) {
+    color: #7a150d;
+  }
+
+  [data-t="night"] .tarp {
+    color: #fff;
+  }
+
+  [data-t="night"] .tarp :is(h1, h2) {
+    color: #ffe08a;
+  }
+
+  /* ── Two plaques, wood and brass ─────────────────────────────────────── */
+  .panel.plaques {
+    width: min(740px, 53vw);
+    background: none;
+    clip-path: none;
+  }
+
+  .panel.plaques::before {
+    display: none;
+  }
+
+  .panel.plaques > .in {
+    padding: 0;
+  }
+
+  .plaques ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .plaque {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    min-height: 520px;
+    padding: 84px 40px 48px;
+    color: #33230a;
+    text-align: center;
+    transform-origin: 50% 0;
+    isolation: isolate;
+  }
+
+  .plaque::before {
+    content: "";
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    background: linear-gradient(118deg, #8d5630 0 34%, #7a4725 34% 70%, #693b1e 70%);
+    clip-path: polygon(12% 0, 88% 0, 100% 8%, 100% 88%, 50% 100%, 0 88%, 0 8%);
+  }
+
+  .plaque::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 20px 20px 62px;
+    background: linear-gradient(118deg, #ffe9a8 0 38%, #f3cc66 38% 72%, #e6b94c 72%);
+    clip-path: polygon(10% 0, 90% 0, 100% 7%, 100% 93%, 90% 100%, 10% 100%, 0 93%, 0 7%);
+  }
+
+  .plaque-star {
+    position: absolute;
+    top: 36px;
+    width: 52px;
+    height: 52px;
+    background: linear-gradient(118deg, #d63a2b 50%, #b8281b 50%);
+    clip-path: polygon(50% 0, 62% 34%, 98% 36%, 69% 58%, 79% 93%, 50% 73%, 21% 93%, 31% 58%, 2% 36%, 38% 34%);
+  }
+
+  .plaque h3 {
+    margin-top: 12px;
+    font: 600 33px / 1.02 var(--font-display);
+    letter-spacing: -0.025em;
+  }
+
+  .plaque p {
+    color: #4a3512;
+    font-size: 17.5px;
+    font-weight: 500;
+    line-height: 1.42;
+    text-wrap: balance;
+  }
+
+  .plaque .plaque-by {
+    margin-top: auto;
+    color: #33230a;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .plaque [data-slot="button"] {
+    margin-bottom: 26px;
+  }
+
+  /* ── Certificates, pegged on a line across the whole view ────────────── */
+  .panel.washline {
+    align-self: flex-start;
+    width: 100%;
+    margin-top: 22px;
+    background: none;
+    clip-path: none;
+  }
+
+  .panel.washline::before {
+    display: none;
+  }
+
+  .panel.washline > .in {
+    padding: 0;
+    overflow: visible;
+  }
+
+  .washline-rope {
+    position: absolute;
+    left: -48px;
+    top: 0;
+    width: 100vw;
+    max-width: none;
+    height: 60px;
+    overflow: visible;
+  }
+
+  .washline ul {
+    position: relative;
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: 20px;
+  }
+
+  /* --y follows the sag of the rope, --r is how crooked each one hangs. */
+  .cert {
+    --y: 17px;
+    --r: -1.4deg;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    min-height: 348px;
+    margin-top: var(--y);
+    padding: 32px 26px 26px;
+    background: linear-gradient(118deg, #fff 0 58%, #0000 58%), #f4f2ea;
+    outline: 2px solid #1c7446;
+    outline-offset: -12px;
+    color: #0d2f3a;
+    rotate: var(--r);
+    transform-origin: 50% 0;
+    transition: rotate 0.5s cubic-bezier(0.3, 1.7, 0.5, 1);
+  }
+
+  .cert:nth-child(2) {
+    --y: 37px;
+    --r: 0.9deg;
+  }
+
+  .cert:nth-child(3) {
+    --y: 44px;
+    --r: -0.6deg;
+  }
+
+  .cert:nth-child(4) {
+    --y: 37px;
+    --r: 1.1deg;
+  }
+
+  .cert:nth-child(5) {
+    --y: 17px;
+    --r: -1deg;
+  }
+
+  /* They settle as you pull up. */
+  .stop:not([data-there]) .cert {
+    rotate: calc(var(--r) * -4);
+  }
+
+  /* The pegs. */
+  .cert::before,
+  .cert::after {
+    content: "";
+    position: absolute;
+    top: -16px;
+    width: 12px;
+    height: 34px;
+    background: linear-gradient(90deg, #d9a765 50%, #b57c42 50%);
+    clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%);
+  }
+
+  .cert::before {
+    left: 34px;
+  }
+
+  .cert::after {
+    right: 34px;
+  }
+
+  .cert-logo {
+    position: relative;
+    width: min(170px, 100%);
+    height: 44px;
+    margin-bottom: 12px;
+  }
+
+  .cert-logo img {
+    object-fit: contain;
+    object-position: 0 50%;
+  }
+
+  .cert h3 {
+    margin-bottom: auto;
+    padding-bottom: 14px;
+    font: 600 25px / 1.08 var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  .cert p {
+    color: #2a4a55;
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+
+  .cert [data-slot="button"] {
+    margin-top: 12px;
+  }
+
+  /* ── The blackboard ──────────────────────────────────────────────────── */
+  .panel.chalk {
+    width: min(700px, 50vw);
+    padding: 14px;
+    background: linear-gradient(118deg, #c58d52 0 30%, #b57c42 30% 68%, #a56e37 68%);
+    clip-path: none;
+  }
+
+  /* The ledge, with two bits of chalk on it. */
+  .panel.chalk::before {
+    top: 100%;
+    left: 6%;
+    right: 6%;
+    width: auto;
+    height: 14px;
+    background:
+      linear-gradient(90deg, #0000 12%, #fff 12% 17%, #0000 17% 19%, #ffd15c 19% 23%, #0000 23%) 0 0/100% 7px no-repeat,
+      linear-gradient(#0000 6px, #8f5d2d 6px);
+    clip-path: none;
+  }
+
+  .panel.chalk > .in {
+    gap: 26px;
+    padding: 34px 40px 36px;
+    background: linear-gradient(118deg, #ffffff12 0 36%, #fff0 36% 70%, #0000001a 70%), #215243;
+    color: #f4f8f2;
+  }
+
+  .panel.chalk :is(h1, h2) {
+    align-self: flex-start;
+    padding: 0 0 8px;
+    border-bottom: 4px solid #ffd15c;
+    color: #ffd15c;
+    font-size: 30px;
+    line-height: 1.06;
+  }
+
+  .school h3 {
+    font: 600 42px / 1.04 var(--font-display);
+    letter-spacing: -0.025em;
+  }
+
+  .school h3 a {
+    text-decoration-color: #ffffff80;
+    text-decoration-thickness: 3px;
+  }
+
+  .school p {
+    margin-top: 9px;
+    color: #dfece2;
+    font-size: 20px;
+    line-height: 1.35;
+  }
+
+  .school .school-years {
+    margin-top: 3px;
+    color: #ffd15c;
+    font-weight: 600;
+  }
+
+  .chalk-slate {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .chalk-wipe {
+    position: absolute;
+    z-index: 3;
+    right: 26px;
+    bottom: 22px;
+  }
+
+  /* ── The postcards ───────────────────────────────────────────────────── */
+  .panel.postal {
+    width: min(760px, 50vw);
+    max-height: none;
+    background: none;
+    clip-path: none;
+  }
+
+  .panel.postal::before {
+    display: none;
+  }
+
+  .panel.postal > .in {
+    position: relative;
+    gap: 14px;
+    padding: 0;
+    overflow: visible;
+    mask-image: none;
+  }
+
+  .postcard {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    min-height: min(400px, 50vh);
+    cursor: grab;
+    perspective: 1600px;
+    transition:
+      translate 0.28s cubic-bezier(0.2, 0.8, 0.3, 1),
+      rotate 0.28s;
+  }
+
+  .postcard[data-held] {
+    cursor: grabbing;
+    transition: none;
+    user-select: none;
+  }
+
+  .postcard > div {
+    grid-area: 1/1;
+    backface-visibility: hidden;
+    transition: transform 0.42s cubic-bezier(0.3, 0.7, 0.3, 1);
+  }
+
+  .postcard[data-side="message"] .postcard-picture {
+    transform: rotateY(180deg);
+  }
+
+  .postcard[data-side="picture"] .postcard-back {
+    transform: rotateY(-180deg);
+  }
+
+  /* The picture side. */
+  .postcard-picture {
+    position: relative;
+    display: grid;
+    padding: 14px;
+    background:
+      linear-gradient(#bfe3ee 0 0) content-box,
+      #fffdf6;
+  }
+
+  .postcard-picture img {
+    position: absolute;
+    inset: 14px;
+    width: calc(100% - 28px);
+    height: calc(100% - 28px);
+    object-fit: cover;
+  }
+
+  .panel .postcard-picture p {
+    position: relative;
+    align-self: end;
+    justify-self: start;
+    margin-bottom: 18px;
+    padding: 12px 26px 13px 20px;
+    background: #c62d1f;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%);
+    color: #fff;
+  }
+
+  .postcard-picture b {
+    display: block;
+    font: 600 30px / 1.05 var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  .postcard-picture span {
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  /* The message side. */
+  .postcard-back {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 200px;
+    background: linear-gradient(118deg, #fffdf6 0 58%, #fbf3df 58%);
+    color: #0d2f3a;
+  }
+
+  .postcard-message {
+    align-self: center;
+    padding: 28px 26px 26px 30px;
+  }
+
+  .panel .postcard-message :is(h1, h2) {
+    padding: 0;
+    color: #b8281b;
+    font-size: 36px;
+    line-height: 1.05;
+  }
+
+  .panel .postcard-message p {
+    margin-top: 14px;
+    color: #2a4a55;
+    font-size: 18.5px;
+    line-height: 1.5;
+  }
+
+  .postcard-address {
+    position: relative;
+    margin: 22px 0;
+    padding: 0 22px;
+    border-left: 2px solid #d8ccae;
+    color: #35506a;
+  }
+
+  .postcard-stamp {
+    width: 112px;
+    height: 132px;
+    margin-left: auto;
+    padding: 7px;
+    background: #fff;
+    outline: 3px dotted #d8ccae;
+    outline-offset: -2px;
+  }
+
+  .postcard-stamp img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .postcard-mark {
+    position: absolute;
+    left: 8px;
+    top: 74px;
+    width: 176px;
+    height: 96px;
+    rotate: -9deg;
+  }
+
+  .postcard-mark text {
+    font: 600 17px var(--font-display);
+  }
+
+  .panel .postcard-to {
+    margin-top: 66px;
+    color: #0d2f3a;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .postcard-to span {
+    display: block;
+    padding: 6px 0;
+    border-bottom: 2px solid #d8ccae;
+  }
+
+  .postcard-turn {
+    position: relative;
+    z-index: 1;
+    align-self: flex-start;
+  }
+
+  /* The ones you've already read. */
+  .postcard-pile span {
+    position: absolute;
+    inset: 0 0 58px;
+    padding: 12px;
+    background: #f3ead2;
+    rotate: -3.4deg;
+    translate: -10px 6px;
+  }
+
+  .postcard-pile span:last-child {
+    background: #faf3e0;
+    rotate: 2.6deg;
+    translate: 8px -4px;
+  }
+
+  .postcard-pile span:only-child {
+    rotate: -2.8deg;
+  }
+
+  .postcard-pile img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+/* ── Narrower wide screens ───────────────────────────────────────────────── */
+@layer components {
+  @media (max-width: 1180px) and (min-aspect-ratio: 1/1) {
+    .intro {
+      inset-inline: 24px;
+    }
+
+    .intro-lead {
+      font-size: 27px;
+    }
+
+    .washline-rope {
+      left: -24px;
+    }
+
+    .washline ul {
+      gap: 12px;
+    }
+
+    .cert {
+      min-height: 320px;
+      padding: 28px 20px 22px;
+    }
+
+    .cert h3 {
+      font-size: 20px;
+    }
+
+    .postcard-back {
+      grid-template-columns: 1fr 160px;
+    }
+
+    .postcard-message {
+      padding: 24px 20px 22px 24px;
+    }
+
+    .panel .postcard-message :is(h1, h2) {
+      font-size: 28px;
+    }
+
+    .panel .postcard-message p {
+      font-size: 16.5px;
+      line-height: 1.45;
+    }
+
+    .postcard-address {
+      padding: 0 16px;
+    }
+
+    .postcard-mark {
+      left: 2px;
+      top: 80px;
+      width: 148px;
+      height: 81px;
+    }
+  }
+}
+
+/* ── Short wide screens ──────────────────────────────────────────────────── */
+@layer components {
+  @media (max-height: 680px) and (min-aspect-ratio: 1/1) {
+    .hero-name {
+      top: 41%;
+    }
+
+    .intro {
+      bottom: 78px;
+    }
+
+    .intro-kind {
+      margin-bottom: 4px;
+      font-size: 16px;
+    }
+
+    .intro-lead {
+      margin-bottom: 10px;
+      font-size: 24px;
+    }
+
+    .plaque {
+      gap: 7px;
+      min-height: 0;
+      padding: 62px 32px 48px;
+    }
+
+    .plaque-star {
+      top: 26px;
+      width: 38px;
+      height: 38px;
+    }
+
+    .plaque h3 {
+      font-size: 25px;
+    }
+
+    .plaque p {
+      font-size: 15.5px;
+      line-height: 1.35;
+    }
+
+    .plaque .plaque-by {
+      font-size: 15px;
+    }
+
+    .plaque [data-slot="button"] {
+      margin-bottom: 28px;
+    }
+
+    .panel.washline {
+      margin-top: 14px;
+    }
+
+    .cert {
+      min-height: 256px;
+      padding: 26px 24px 20px;
+    }
+
+    .cert-logo {
+      height: 32px;
+      margin-bottom: 8px;
+    }
+
+    .cert h3 {
+      padding-bottom: 6px;
+      font-size: 20px;
+    }
+
+    .cert p {
+      font-size: 15.5px;
+    }
+
+    .cert [data-slot="button"] {
+      margin-top: 8px;
+    }
+
+    .panel.chalk > .in {
+      gap: 16px;
+      padding: 22px 30px;
+    }
+
+    .panel.chalk :is(h1, h2) {
+      font-size: 26px;
+    }
+
+    .school h3 {
+      font-size: 32px;
+    }
+
+    .school p {
+      margin-top: 5px;
+      font-size: 17px;
+    }
+
+    .postcard {
+      min-height: 0;
+    }
+
+    .postcard-message {
+      padding-block: 22px 20px;
+    }
+
+    .panel .postcard-message :is(h1, h2) {
+      font-size: 30px;
+    }
+
+    .panel .postcard-message p {
+      font-size: 17px;
+    }
+
+    .postcard-stamp {
+      width: 80px;
+      height: 96px;
+    }
+
+    .postcard-mark {
+      top: 46px;
+    }
+  }
+}
+
+/* Both at once: the longest message only just fits. */
+@layer components {
+  @media (max-width: 1180px) and (max-height: 680px) and (min-aspect-ratio: 1/1) {
+    .panel.postal > .in {
+      gap: 8px;
+    }
+
+    .postcard-message {
+      padding-block: 16px 12px;
+    }
+
+    .panel .postcard-message :is(h1, h2) {
+      font-size: 24px;
+    }
+
+    .panel .postcard-message p {
+      margin-top: 10px;
+      font-size: 15.5px;
+      line-height: 1.4;
+    }
+
+    .postcard-mark {
+      top: 54px;
+    }
+  }
+}
+
+/* ── Phones, and anything taller than it is wide ─────────────────────────── */
+@layer components {
+  @media (max-aspect-ratio: 1/1) {
+    .hero-name {
+      top: calc(94px + 47vw);
+      font-size: min(14.7vw, 7vh);
+    }
+
+    .intro {
+      inset: auto 16px 78px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 14px;
+    }
+
+    .intro-kind {
+      margin-bottom: 5px;
+      font-size: 16px;
+    }
+
+    .intro-lead {
+      margin-bottom: 12px;
+      font-size: clamp(22px, 6vw, 34px);
+    }
+
+    .intro-go {
+      gap: 8px;
+      text-align: center;
+    }
+
+    .intro .tools li {
+      min-height: 28px;
+      padding: 0 9px 0 7px;
+      font-size: 14px;
+    }
+
+    .intro .tools :is(img, svg) {
+      height: 15px;
+    }
+
+    /* Off the cloth and onto a plain card with the same stripes. */
+    .tarp {
+      left: 16px;
+      right: 16px;
+      top: auto;
+      bottom: 84px;
+      grid-template-columns: 104px 1fr;
+      gap: 4px 16px;
+      align-items: start;
+      padding: 26px 16px;
+      background:
+        linear-gradient(#1f4fbf 12px, #0000 12px calc(100% - 12px), #c62d1f calc(100% - 12px)),
+        linear-gradient(118deg, #ffcf55 0 58%, #fbbb27 58%);
+    }
+
+    [data-t] .tarp {
+      color: #0d2f3a;
+    }
+
+    [data-t] .tarp :is(h1, h2) {
+      color: #b8281b;
+    }
+
+    .tarp > div {
+      display: contents;
+    }
+
+    .tarp img {
+      height: 132px;
+      border-width: 5px;
+    }
+
+    .tarp :is(h1, h2) {
+      align-self: center;
+      font-size: 27px;
+    }
+
+    .tarp p {
+      grid-column: 1/-1;
+      margin-top: 8px;
+      font-size: 16.5px;
+      line-height: 1.42;
+    }
+
+    .panel.plaques {
+      width: min(620px, 100%);
+      max-height: 62vh;
+    }
+
+    .plaques ul {
+      grid-template-columns: 1fr;
+    }
+
+    .plaque {
+      min-height: 0;
+      padding: 80px 40px 66px;
+    }
+
+    .plaque h3 {
+      font-size: 27px;
+    }
+
+    .plaque p {
+      font-size: 16.5px;
+    }
+
+    .plaque [data-slot="button"] {
+      margin-bottom: 14px;
+    }
+
+    .panel.washline {
+      align-self: flex-end;
+      width: min(620px, 100%);
+      max-height: 62vh;
+      margin: 0;
+    }
+
+    .panel.washline > .in {
+      padding: 16px 0 0;
+      overflow: hidden auto;
+    }
+
+    .washline-rope {
+      display: none;
+    }
+
+    .washline ul {
+      grid-auto-flow: row;
+      gap: 22px;
+    }
+
+    .washline .cert:nth-child(n) {
+      --y: 0px;
+      --r: 0deg;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0 12px;
+      min-height: 0;
+      padding: 22px 24px 20px;
+      outline-offset: -8px;
+    }
+
+    .cert-logo {
+      grid-column: 1/-1;
+      height: 30px;
+      margin-bottom: 8px;
+    }
+
+    .cert h3 {
+      grid-column: 1/-1;
+      padding-bottom: 6px;
+      font-size: 21px;
+    }
+
+    .cert p {
+      grid-column: 1;
+      font-size: 16px;
+    }
+
+    .cert [data-slot="button"] {
+      grid-area: 3/2/5/3;
+      align-self: center;
+      margin: 0;
+    }
+
+    .panel.chalk {
+      width: min(620px, 100%);
+      margin-bottom: 14px;
+      padding: 9px;
+    }
+
+    .panel.chalk > .in {
+      gap: 18px;
+      padding: 22px 22px 24px;
+    }
+
+    .panel.chalk :is(h1, h2) {
+      font-size: 28px;
+    }
+
+    .school h3 {
+      font-size: 30px;
+    }
+
+    .school p {
+      font-size: 17.5px;
+    }
+
+    .panel.postal {
+      width: min(620px, 100%);
+    }
+
+    .postcard {
+      min-height: 0;
+    }
+
+    /* Clear of the button. */
+    .panel .postcard-picture p {
+      margin-bottom: 52px;
+    }
+
+    .postcard-back {
+      grid-template: auto 1fr / 1fr;
+    }
+
+    .postcard-address {
+      order: -1;
+      display: flex;
+      flex-direction: row-reverse;
+      align-items: center;
+      justify-content: space-between;
+      margin: 14px 18px 0;
+      padding: 0 0 12px;
+      border-bottom: 2px solid #d8ccae;
+      border-left: 0;
+    }
+
+    .postcard-stamp {
+      width: 56px;
+      height: 66px;
+      margin: 0;
+      padding: 4px;
+    }
+
+    .postcard-mark {
+      left: auto;
+      right: 30px;
+      top: 6px;
+      width: 104px;
+      height: 57px;
+    }
+
+    .panel .postcard-to {
+      margin: 0 56px 0 0;
+      font-size: 16px;
+    }
+
+    .postcard-to span {
+      padding: 2px 0;
+      border: 0;
+    }
+
+    .postcard-message {
+      align-self: start;
+      padding: 12px 18px 66px;
+    }
+
+    .panel .postcard-message :is(h1, h2) {
+      font-size: 25px;
+    }
+
+    .panel .postcard-message p {
+      margin-top: 6px;
+      font-size: 16px;
+      line-height: 1.4;
+    }
+
+    /* At the foot of the card, beside the button. */
+    .postcard-message .links {
+      position: absolute;
+      left: 18px;
+      bottom: 14px;
+    }
+
+    .postcard-turn {
+      position: absolute;
+      z-index: 2;
+      right: 14px;
+      bottom: 14px;
+    }
+
+    .postcard-pile span {
+      padding: 8px;
+    }
+  }
+}
+
+/* A phone too short for the longest message: it scrolls, and the button stays put. */
+@layer components {
+  @media (max-aspect-ratio: 1/1) and (max-height: 650px) {
+    .panel.postal {
+      max-height: 100%;
+    }
+
+    .panel.postal > .in {
+      position: static;
+      overflow: hidden auto;
+    }
+
+    .postcard-pile {
+      display: none;
+    }
+
+    .panel .postcard-picture p {
+      position: sticky;
+      bottom: 66px;
+    }
+  }
+
+  @media (max-width: 380px) {
+    .postcard-mark {
+      right: 26px;
+      top: 12px;
+      width: 84px;
+      height: 46px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-name,
+    .intro,
+    .cert,
+    .postcard,
+    .postcard > div {
+      transition: none;
+    }
+  }
+}
+
+/* No scripts, or no 3D: the same things down an ordinary page (see town.css). */
+@layer components {
+  :root:not([data-js]) {
+    .hero-name {
+      padding-bottom: 0;
+      font-size: clamp(36px, 10vw, 84px);
+    }
+
+    /* There's no cloth to lie on, so it brings its own. */
+    .tarp {
+      padding: 26px 16px;
+      background:
+        linear-gradient(#1f4fbf 12px, #0000 12px calc(100% - 12px), #c62d1f calc(100% - 12px)),
+        linear-gradient(118deg, #ffcf55 0 58%, #fbbb27 58%);
+      color: #0d2f3a;
+      font-size: clamp(8px, 1.6vw, 13px);
+    }
+
+    .tarp :is(h1, h2) {
+      color: #b8281b;
+    }
+
+    .washline-rope {
+      display: none;
+    }
+
+    .washline ul {
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      grid-auto-flow: row;
+    }
+
+    .cert {
+      margin-top: 16px;
+      rotate: none;
+    }
+  }
+}

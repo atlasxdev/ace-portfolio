@@ -1,5 +1,6 @@
 /**
- * The tech shown on the homepage band and the /tech-stacks page.
+ * The tech this site names. The first few are the core stack, which is what the
+ * chat offers when someone asks for it in short.
  *
  * `logo` maps to a file stem in public/logos (see src/lib/logos.ts). Entries
  * with `logo: null` are concepts rather than products — they have no mark and
@@ -26,29 +27,6 @@ export const TECH_BAND: Tech[] = [
   { name: "Cypress", logo: "cypress" },
   { name: "Postman", logo: "postman" },
   { name: "TanStack Query", logo: "tanstack-query" },
-];
-
-/**
- * The homepage shortlist as two folders, so it sits on one row: what the
- * product is built on, and what automates and checks it. Every TECH_BAND entry
- * appears exactly once, ordered so the first five (the ones fanned) are the
- * most telling.
- */
-const band = (...names: string[]) => names.map((n) => {
-  const t = TECH_BAND.find((x) => x.name === n);
-  if (!t) throw new Error(`Not in TECH_BAND: ${n}`);
-  return t;
-});
-
-export const TECH_FOLDERS: { group: string; items: Tech[] }[] = [
-  {
-    group: "Product engineering",
-    items: band("React", "Next.js", "TypeScript", "Supabase", "PostgreSQL", "JavaScript", "Tailwind CSS", "TanStack Query", "MySQL", "Vercel", "Azure"),
-  },
-  {
-    group: "AI, automation & testing",
-    items: band("Anthropic", "MCP", "n8n", "Vitest", "Cypress", "Postman", "Git"),
-  },
 ];
 
 export const CAPABILITIES: string[][] = [

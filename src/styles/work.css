@@ -1,0 +1,977 @@
+/* The work: the islands, the project billboards and their pages, the map of
+   Experience, the list on the yellow pad, the goods and the market stalls.
+
+   `.panel.billboard` and `.panel.pad` name both classes on purpose: town.css's
+   own media queries come out after this file, so a plain `.pad` would lose to them. */
+
+@layer components {
+  /* ── Projects: an island for each building, with its sign ────────────── */
+  .shore {
+    position: absolute;
+    left: 48px;
+    bottom: 96px;
+    width: min(480px, 33vw);
+    color: #fff;
+  }
+
+  .shore :is(h1, h2) {
+    font-size: 52px;
+    line-height: 1.04;
+  }
+
+  .shore p {
+    margin-top: 8px;
+    font-size: 19px;
+    line-height: 1.42;
+  }
+
+  .isles a,
+  .flags button,
+  .goods button {
+    display: block;
+    padding: 7px 14px 8px;
+    background: #fff;
+    color: #0d2f3a;
+    font-size: 16.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .isles a {
+    max-width: 196px;
+    padding-inline: 22px;
+    background: #ffc22e;
+    text-decoration: none;
+    white-space: normal;
+    text-wrap: balance;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%, 9px 50%);
+  }
+
+  /* A ribbon's own edges are cut off, so its focus ring goes inside. */
+  .isles a:focus-visible {
+    outline-color: #0d2f3a;
+    outline-offset: -5px;
+  }
+
+  :is(.isles a, .flags button, .goods button):hover {
+    background: #0d2f3a;
+    color: #fff;
+  }
+
+  /* ── Roadside billboards, with the film as the picture ───────────────── */
+  .panel.billboard {
+    z-index: 0;
+    width: min(740px, 53vw);
+    max-height: calc(100% - 44px);
+    margin: 18px 0 26px;
+    padding: 9px;
+    background: linear-gradient(118deg, #4b5d66 0 32%, #3c4c54 32% 70%, #303e45 70%);
+    clip-path: none;
+  }
+
+  /* Three lamps along the top. */
+  .billboard::before {
+    z-index: -1;
+    top: -20px;
+    left: 8%;
+    right: 8%;
+    width: auto;
+    height: 21px;
+    background: #26343a;
+    clip-path: polygon(
+      0 0,
+      9% 0,
+      7% 45%,
+      5.4% 45%,
+      5.4% 100%,
+      3.6% 100%,
+      3.6% 45%,
+      2% 45%,
+      0 0,
+      45.5% 0,
+      54.5% 0,
+      52.5% 45%,
+      50.9% 45%,
+      50.9% 100%,
+      49.1% 100%,
+      49.1% 45%,
+      47.5% 45%,
+      45.5% 0,
+      91% 0,
+      100% 0,
+      98% 45%,
+      96.4% 45%,
+      96.4% 100%,
+      94.6% 100%,
+      94.6% 45%,
+      93% 45%,
+      91% 0
+    );
+  }
+
+  /* The two posts it stands on. */
+  .billboard::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 100%;
+    left: 70px;
+    right: 70px;
+    height: 260px;
+    background: linear-gradient(
+      90deg,
+      #4b5d66 0 13px,
+      #303e45 13px 26px,
+      #0000 26px calc(100% - 26px),
+      #4b5d66 calc(100% - 26px) calc(100% - 13px),
+      #303e45 calc(100% - 13px)
+    );
+  }
+
+  .panel.billboard > .in {
+    gap: 0;
+    padding: 0;
+    background: var(--panel);
+    transition: background 0.5s;
+  }
+
+  .billboard > .in :is(h1, h2) {
+    padding: 0;
+    font-size: 36px;
+    line-height: 1.02;
+  }
+
+  .billboard .meta {
+    margin-top: 0;
+  }
+
+  .ad {
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
+    gap: 26px;
+    padding: 22px 26px 18px;
+  }
+
+  .ad > div {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* No film: the name is painted on. */
+  .ad.painted {
+    gap: 0;
+    padding: 0;
+  }
+
+  .painted > div {
+    padding: 30px 28px;
+  }
+
+  .painted > div:first-child {
+    justify-content: space-between;
+    min-height: 340px;
+    background: linear-gradient(118deg, #ffffff1f 0 46%, #fff0 46%), var(--paint);
+    color: #fff;
+  }
+
+  .billboard .painted :is(h1, h2) {
+    font-size: 42px;
+  }
+
+  .painted .meta {
+    color: #fff;
+    font-size: 18px;
+  }
+
+  .film {
+    position: relative;
+    display: block;
+    width: 100%;
+    background: var(--soft);
+    aspect-ratio: 16/9;
+  }
+
+  .film:focus-visible {
+    outline-offset: -4px;
+  }
+
+  /* Lifted out, so the film's own shape can't stretch the frame. */
+  .film :is(video, img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .film-play {
+    position: absolute;
+    left: 16px;
+    bottom: 14px;
+    width: 52px;
+    height: 52px;
+    background: linear-gradient(118deg, var(--sun-light) 0 46%, var(--sun) 46% 100%);
+    transition: scale 0.15s;
+  }
+
+  .film-play::before {
+    content: "";
+    position: absolute;
+    inset: 15px 14px 15px 19px;
+    background: #0d2f3a;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+
+  .film:hover .film-play {
+    scale: 1.08;
+  }
+
+  .film-length {
+    position: absolute;
+    left: 76px;
+    bottom: 14px;
+    padding: 3px 10px;
+    background: #0d2f3a;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  /* ── A project's own page, over the town ─────────────────────────────── */
+  .film-full {
+    width: 100%;
+    max-height: 62vh;
+    background: #071c26;
+    aspect-ratio: 16/9;
+  }
+
+  .film-full:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .project-text {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 34px 32px 44px;
+    color: var(--body);
+    font-size: 18px;
+    line-height: 1.6;
+  }
+
+  .project-text :is(h2, h3, a, strong) {
+    color: var(--ink);
+  }
+
+  .project-text .meta {
+    margin-top: -6px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .project-text h3 {
+    margin-top: 14px;
+    font: 600 24px/1.2 var(--font-display);
+    letter-spacing: -0.01em;
+  }
+
+  /* ── Experience: the names printed on the map, its flags, its legend ─── */
+  .map-print {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 0.4em;
+    color: #5c3408;
+    line-height: 1.1;
+  }
+
+  .map-print b {
+    font: 600 5.2em/1 var(--font-display);
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+
+  .map-print span {
+    margin-top: 0.25em;
+    font-size: 2.7em;
+    font-weight: 600;
+  }
+
+  .map-print[data-pin="vizserve"] {
+    color: #14461f;
+  }
+
+  [data-t="dusk"] .map-print {
+    color: #2c1503;
+  }
+
+  [data-t="dusk"] .map-print[data-pin="vizserve"] {
+    color: #0a2b12;
+  }
+
+  [data-t="night"] .map-print[data-pin] {
+    color: #ffe7ab;
+  }
+
+  /* The street lamp shines right on the paper there. */
+  [data-t="night"] .map-print > * {
+    text-shadow:
+      0 0 0.12em #1a2440,
+      0 0 0.3em #1a2440;
+  }
+
+  [data-t="night"] .map-print span {
+    align-self: flex-start;
+    padding: 0.1em 0.4em;
+    background: #1a2440;
+    text-shadow: none;
+  }
+
+  .flags button[aria-pressed="true"] {
+    background: #c62d1f;
+    color: #fff;
+  }
+
+  /* The chosen one is never behind its neighbours. */
+  :is(.flags, .goods) li:has([aria-pressed="true"]) {
+    z-index: 1;
+  }
+
+  .legend {
+    position: absolute;
+    left: 50%;
+    bottom: 84px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 34px;
+    align-items: center;
+    width: min(1010px, calc(100vw - 96px));
+    padding: 20px 28px;
+    background: linear-gradient(118deg, #fffaf0 0 58%, #f8eed8 58%);
+    color: #0d2f3a;
+    translate: -50% 0;
+    clip-path: polygon(0 8px, 14% 0, 38% 6px, 63% 0, 86% 7px, 100% 1px, 99.6% 100%, 0 100%);
+  }
+
+  .legend article {
+    display: grid;
+    grid-template-columns: 290px 1fr;
+    gap: 2px 30px;
+    align-items: start;
+  }
+
+  .legend h3 {
+    color: #b8281b;
+    font: 600 27px/1.08 var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  .legend article > p:not(.who) {
+    grid-row: span 2;
+    font-size: 17px;
+    line-height: 1.42;
+  }
+
+  .legend .who {
+    grid-column: 1/-1;
+    color: #2a4a55;
+    font-size: 16px;
+  }
+
+  .legend .who strong {
+    color: #0d2f3a;
+  }
+
+  .legend .links a {
+    min-height: 32px;
+    font-size: 16px;
+  }
+
+  .legend-drive {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 8px;
+  }
+
+  /* ── Approach: a shopping list on a yellow pad ───────────────────────── */
+  .panel.pad {
+    width: min(610px, 45vw);
+    background: none;
+    clip-path: none;
+  }
+
+  /* Its red binding. */
+  .pad::before {
+    z-index: 2;
+    left: 0;
+    right: 0;
+    width: auto;
+    height: 34px;
+    background: linear-gradient(118deg, #c62d1f 0 38%, #b02418 38%);
+    clip-path: none;
+  }
+
+  .panel.pad > .in {
+    gap: 0;
+    padding: 52px 30px 14px 66px;
+    background:
+      linear-gradient(90deg, #0000 48px, #e5a19a 48px 50px, #0000 50px),
+      linear-gradient(118deg, #fff3a8 0 62%, #ffec8c 62%);
+    color: #0d2f3a;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 34px), calc(100% - 40px) 100%, 0 100%);
+  }
+
+  [data-t="night"] .panel.pad > .in {
+    background: linear-gradient(90deg, #0000 48px, #cc9988 48px 50px, #0000 50px), #f2e4a0;
+  }
+
+  .pad > .in > :is(h1, h2) {
+    padding: 0 0 6px;
+    color: #1b4aad;
+    font: 400 40px/1 var(--font-hand);
+    letter-spacing: 0;
+  }
+
+  .pad ol {
+    margin-block: 1em;
+  }
+
+  .pad li {
+    padding: 9px 0 10px;
+    border-top: 2px solid #cfdcae;
+  }
+
+  .pad li button {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0 12px;
+    align-items: baseline;
+    width: 100%;
+    font: 400 27px/1.1 var(--font-hand);
+    text-align: left;
+  }
+
+  .pad li button svg {
+    position: absolute;
+    top: 0;
+    left: -54px;
+    width: 30px;
+    height: 30px;
+    overflow: visible;
+  }
+
+  .pad li svg path {
+    fill: #fffbe0;
+    stroke: #0d2f3a;
+    stroke-width: 2.4;
+    stroke-linejoin: round;
+  }
+
+  .pad li svg .tick {
+    fill: none;
+    stroke: #c62d1f;
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 0.22s;
+  }
+
+  .pad [aria-pressed="true"] .tick {
+    stroke-dashoffset: 0;
+  }
+
+  .pad li :is(b, strong) {
+    font-weight: 400;
+  }
+
+  .pad li b {
+    color: #c62d1f;
+  }
+
+  .pad li button:hover strong {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .pad li p {
+    margin-top: 3px;
+    color: #33474c;
+    font-size: 16px;
+    line-height: 1.42;
+  }
+
+  .pad .links {
+    border-top: 2px solid #cfdcae;
+  }
+
+  /* ── What I do: the goods with their tags, and the bar under them ────── */
+  .goods button {
+    position: relative;
+    max-width: min(150px, 10.6vw);
+    padding: 7px 10px 8px;
+    font-size: 15.5px;
+    white-space: normal;
+    text-wrap: balance;
+  }
+
+  .goods button::before {
+    content: "";
+    position: absolute;
+    top: -9px;
+    left: 50%;
+    width: 2px;
+    height: 10px;
+    background: #0d2f3a;
+  }
+
+  .goods button[aria-pressed="true"] {
+    background: #1c7446;
+    color: #fff;
+  }
+
+  .bagbar {
+    position: absolute;
+    left: 50%;
+    bottom: 84px;
+    display: flex;
+    align-items: center;
+    gap: 30px;
+    width: min(1010px, calc(100vw - 96px));
+    min-height: 84px;
+    padding: 20px 28px 14px;
+    background:
+      linear-gradient(90deg, #0000 50%, #0d2f3a 50%) 0 0/36px 8px repeat-x,
+      linear-gradient(90deg, #c62d1f 0 50%, #e6c582 50%) 0 0/72px 8px repeat-x,
+      #0d2f3a;
+    color: #fff;
+    translate: -50% 0;
+  }
+
+  .bagbar :is(h1, h2) {
+    flex: none;
+    font-size: 36px;
+    line-height: 1;
+  }
+
+  .bagbar p {
+    flex: 1;
+    font-size: 18px;
+    line-height: 1.35;
+  }
+
+  /* ── The market: three stalls, each with its tools under it ──────────── */
+  /* --u is a unit of the town in pixels, so the words stand under their stalls. */
+  .stalls .words {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0 calc(var(--u, 1.78vw) * 0.9);
+    width: calc(var(--u, 1.78vw) * 27.3);
+  }
+
+  .stalls h3 {
+    margin-bottom: 6px;
+    font: 600 22px/1.15 var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  .stalls p {
+    font-size: 16px;
+    line-height: 1.42;
+  }
+
+  /* ── Narrower desktops ───────────────────────────────────────────────── */
+  @media (max-width: 1180px) and (min-aspect-ratio: 1/1) {
+    .film {
+      aspect-ratio: 9/4;
+    }
+
+    .billboard > .in :is(h1, h2) {
+      font-size: 28px;
+    }
+
+    .ad {
+      gap: 20px;
+      padding: 18px 22px 14px;
+    }
+
+    .painted > div {
+      padding: 26px 22px;
+    }
+
+    .shore {
+      left: 24px;
+    }
+
+    .shore :is(h1, h2) {
+      font-size: 40px;
+    }
+
+    .legend article {
+      grid-template-columns: 220px 1fr;
+      column-gap: 22px;
+    }
+  }
+
+  /* The goods and the islands stand closer together on both of these, and their signs with them. */
+  @media (max-width: 1180px) and (min-aspect-ratio: 1/1), (max-height: 680px) and (min-aspect-ratio: 1/1) {
+    .goods button {
+      max-width: 116px;
+      padding: 5px 5px 6px;
+      font-size: 14px;
+      line-height: 1.12;
+    }
+
+    /* Room for "business process" on one line, or it runs to four. */
+    .goods li:nth-child(3) button {
+      max-width: 124px;
+    }
+
+    .isles a {
+      max-width: 168px;
+      padding: 5px 13px 6px;
+      font-size: 15px;
+    }
+  }
+
+  /* ── Short ones: a laptop with the browser's bars all showing ────────── */
+  @media (max-height: 680px) and (min-aspect-ratio: 1/1) {
+    .shore {
+      bottom: 78px;
+      width: 340px;
+    }
+
+    .shore :is(h1, h2) {
+      font-size: 40px;
+    }
+
+    .shore p {
+      font-size: 17px;
+    }
+
+    .panel.billboard .film {
+      height: 196px;
+      aspect-ratio: auto;
+    }
+
+    .billboard > .in :is(h1, h2) {
+      font-size: 28px;
+    }
+
+    .ad {
+      padding: 14px 22px 12px;
+    }
+
+    .painted > div {
+      padding: 22px;
+    }
+
+    .painted > div:first-child {
+      min-height: 260px;
+    }
+
+    .flags button {
+      padding: 5px 11px 6px;
+      font-size: 15.5px;
+    }
+
+    .legend {
+      bottom: 74px;
+      padding: 14px 24px 12px;
+    }
+
+    .legend h3 {
+      font-size: 24px;
+    }
+
+    .legend article > p:not(.who) {
+      font-size: 16px;
+    }
+
+    .panel.pad > .in {
+      padding-top: 46px;
+    }
+
+    .pad > .in > :is(h1, h2) {
+      font-size: 34px;
+    }
+
+    .bagbar {
+      bottom: 74px;
+      min-height: 66px;
+      padding: 14px 24px 8px;
+    }
+
+    .bagbar :is(h1, h2) {
+      font-size: 30px;
+    }
+
+    .stalls p {
+      line-height: 1.4;
+    }
+  }
+
+  /* ── Tall screens: the words go under the town ───────────────────────── */
+  @media (max-aspect-ratio: 1/1) {
+    .shore {
+      left: 16px;
+      right: 16px;
+      bottom: 78px;
+      width: auto;
+    }
+
+    .shore :is(h1, h2) {
+      font-size: 32px;
+    }
+
+    .shore p {
+      margin-top: 4px;
+      font-size: 16px;
+    }
+
+    .isles a {
+      max-width: 46vw;
+      padding: 6px 18px 7px;
+      font-size: 15px;
+      line-height: 1.12;
+    }
+
+    .panel.billboard {
+      width: min(620px, 100%);
+      max-height: 62vh;
+      margin: 0;
+      padding: 7px;
+    }
+
+    .billboard::after {
+      left: 40px;
+      right: 40px;
+      height: 40px;
+    }
+
+    .billboard > .in :is(h1, h2) {
+      font-size: 27px;
+    }
+
+    .ad {
+      grid-template-columns: 1fr;
+      gap: 10px;
+      padding: 16px 18px 14px;
+    }
+
+    .painted > div {
+      padding: 18px;
+    }
+
+    .painted > div:first-child {
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .film-full {
+      max-height: none;
+    }
+
+    .project-text {
+      padding: 26px 18px 32px;
+      font-size: 17px;
+    }
+
+    .flags button {
+      font-size: 15.5px;
+    }
+
+    .legend {
+      left: 16px;
+      right: 16px;
+      bottom: 78px;
+      display: block;
+      width: auto;
+      padding: 20px 18px 14px;
+      translate: none;
+    }
+
+    .legend article {
+      display: block;
+    }
+
+    .legend h3 {
+      margin-top: 8px;
+      font-size: 25px;
+    }
+
+    .legend article > p:not(.who) {
+      margin-top: 6px;
+      font-size: 16.5px;
+    }
+
+    .legend-drive {
+      flex-direction: row-reverse;
+      margin-top: 8px;
+    }
+
+    .panel.pad {
+      width: min(610px, 100%);
+      max-height: 58vh;
+    }
+
+    .pad::before {
+      height: 22px;
+    }
+
+    .panel.pad > .in {
+      padding: 32px 18px 14px 54px;
+      background:
+        linear-gradient(90deg, #0000 42px, #e5a19a 42px 44px, #0000 44px),
+        linear-gradient(118deg, #fff3a8 0 62%, #ffec8c 62%);
+    }
+
+    [data-t="night"] .panel.pad > .in {
+      background: linear-gradient(90deg, #0000 42px, #cc9988 42px 44px, #0000 44px), #f2e4a0;
+    }
+
+    .pad > .in > :is(h1, h2) {
+      font-size: 30px;
+    }
+
+    .pad li button {
+      display: block;
+      font-size: 24px;
+    }
+
+    .pad li b {
+      margin-right: 2px;
+    }
+
+    .pad li button svg {
+      left: -45px;
+      width: 26px;
+      height: 26px;
+    }
+
+    /* No room for tags beside the goods, so they're a grid of buttons under them. */
+    .goods {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 192px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .goods [data-spot] {
+      position: static;
+      width: auto;
+    }
+
+    .goods li:last-child {
+      grid-column: 1/-1;
+    }
+
+    .goods button {
+      width: 100%;
+      max-width: none;
+      height: 100%;
+      min-height: 46px;
+      padding: 4px 8px;
+      font-size: 15px;
+      line-height: 1.14;
+    }
+
+    .goods button::before {
+      display: none;
+    }
+
+    .bagbar {
+      left: 16px;
+      right: 16px;
+      bottom: 78px;
+      flex-wrap: wrap;
+      align-content: center;
+      gap: 2px 12px;
+      width: auto;
+      min-height: 106px;
+      padding: 16px 16px 8px;
+      translate: none;
+    }
+
+    .bagbar :is(h1, h2) {
+      width: 100%;
+      font-size: 23px;
+    }
+
+    .bagbar p {
+      font-size: 16px;
+    }
+
+    .stalls .words {
+      grid-template-columns: 1fr;
+      gap: 10px;
+      width: min(560px, 100%);
+    }
+
+    .stalls h3 {
+      margin-bottom: 1px;
+      font-size: 18px;
+    }
+
+    .stalls p {
+      line-height: 1.45;
+    }
+  }
+
+  /* ── No scripts, or no 3D: an ordinary page (see town.css) ───────────── */
+  :root[data-js] .billboard .film-more {
+    display: none;
+  }
+
+  :root:not([data-js]) .film-more {
+    display: grid;
+    grid-column: 1 / -1;
+    gap: 12px;
+    padding-top: 6px;
+  }
+
+  :root:not([data-js]) {
+    .shore {
+      margin-bottom: 14px;
+      color: var(--ink);
+    }
+
+    .isles,
+    .goods {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .goods button::before,
+    .billboard::before,
+    .billboard::after,
+    .map-print,
+    .flags,
+    .legend-drive {
+      display: none;
+    }
+
+    .legend {
+      display: block;
+      clip-path: none;
+    }
+
+    .legend article + article {
+      margin-top: 24px;
+    }
+
+    .bagbar {
+      margin-top: 14px;
+    }
+  }
+}

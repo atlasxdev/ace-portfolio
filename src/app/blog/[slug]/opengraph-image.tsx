@@ -1,7 +1,6 @@
 import { ImageResponse } from "next/og";
 import { allPosts } from "content-collections";
-import { DATA } from "@/data/resume";
-import { OG_SIZE, OgCard, ogFonts, titleSizeFor } from "@/lib/og";
+import { OG_SIZE, OgPaper, ogFonts, ogPictures } from "@/lib/og";
 
 export const alt = "Blog post";
 export const size = OG_SIZE;
@@ -10,13 +9,10 @@ export const contentType = "image/png";
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const post = allPosts.find((p) => p._meta.path.replace(/\.mdx$/, "") === slug);
-  const fonts = await ogFonts();
+  const [pictures, fonts] = await Promise.all([ogPictures("post"), ogFonts()]);
 
   if (!post) {
-    return new ImageResponse(
-      <OgCard eyebrow="Blog" title="Post not found" titleSize={108} footerLeft={DATA.name} />,
-      { ...size, fonts }
-    );
+    return new ImageResponse(<OgPaper pictures={pictures} title="Post not found" />, { ...size, fonts });
   }
 
   const date = post.publishedAt
@@ -26,19 +22,10 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         day: "numeric",
         timeZone: "UTC",
       })
-    : "";
+    : undefined;
 
   return new ImageResponse(
-    (
-      <OgCard
-        eyebrow="Blog"
-        corner={date || undefined}
-        title={post.title}
-        titleSize={titleSizeFor(post.title)}
-        body={post.summary}
-        footerLeft={`By ${DATA.name}`}
-      />
-    ),
+    <OgPaper pictures={pictures} title={post.title} body={post.summary} date={date} />,
     { ...size, fonts }
   );
 }

@@ -1,0 +1,168 @@
+import {
+  Group,
+  IcosahedronGeometry,
+  type Material,
+  Mesh,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  PlaneGeometry,
+  type Scene,
+  SRGBColorSpace,
+  type Texture,
+  TextureLoader,
+  Vector3,
+} from "three";
+import { Build, type Maker, type Pic, type Pin, type Vec3 } from "./kit";
+import { roadZ } from "./land";
+import type { Light } from "./light";
+import type { Thing } from "./motion";
+import { arch, TOWN2 } from "./places";
+import { BARANGAYS, CLOSED, STOPS } from "./road";
+import { LOTS as TOWN1 } from "./things";
+import { parts, tarp, TOWN3, type Part } from "./touchables";
+
+const LOTS: Record<string, Maker> = { ...TOWN1, ...TOWN2, ...TOWN3 };
+const PARTS = parts({ ...TOWN1, ...TOWN2 });
+const LAST_CARD = Object.keys(LOTS).findLast((id) => /^j\d+$/.test(id));
+
+/** What's built at a stop. One that hasn't been modelled yet borrows a plain lot, so the road never has a hole in it. */
+function lotFor(id: string): Maker {
+  if (LOTS[id]) return LOTS[id];
+  return LAST_CARD && /^j\d+$/.test(id) ? LOTS[LAST_CARD] : LOTS.lot;
+}
+
+/** Where a part goes, for a stop at (x, z). */
+function placeOf(part: Part, x: number, z: number) {
+  return (tall: boolean, inBag: boolean): Vec3 => {
+    const spots = (inBag && part.bag) || part.at;
+    const at = (tall && spots.tall) || spots.wide;
+    return [x + at[0], at[1], z + at[2]];
+  };
+}
+
+/** The four corners of a surface that page text lies on, and the thing that surface belongs to. */
+export type Pinned = { id: string; at: Vector3[] };
+
+/**
+ * Everything that stands beside the road: the lot at each stop with its
+ * pictures, the parts you can play with, and the welcome arches.
+ */
+export function makeLots(scene: Scene, paint: Material, glass: Material, onload: () => void) {
+  const things: Record<string, Thing> = {};
+  const pins: Record<string, Pinned> = {};
+  const pictures: MeshLambertMaterial[] = [];
+  const sheets = new Map<string, Texture>();
+  const loader = new TextureLoader().setPath("/town/art/");
+
+  const meshes = (b: Build, g: Build) => (g.pos.length ? [b.mesh(paint), g.mesh(glass)] : [b.mesh(paint)]);
+  const stand = (id: string, made: Mesh[], ...home: Vec3) => {
+    const o = new Group();
+    o.add(...made);
+    o.position.set(...home);
+    o.userData.id = id;
+    scene.add(o);
+    const thing: Thing = { o, home };
+    things[id] = thing;
+    return thing;
+  };
+  const pin = (from: Pin[] | undefined, id: string, x: number, z: number) => {
+    const by = new Vector3(x, 0, z);
+    for (const p of from ?? []) pins[p.name] = { id, at: p.at.map((v) => v.add(by)) };
+  };
+
+  const sheet = (file: string) => {
+    let t = sheets.get(file);
+    if (!t) {
+      t = loader.load(file, onload);
+      t.colorSpace = SRGBColorSpace;
+      t.anisotropy = 8;
+      sheets.set(file, t);
+    }
+    return t;
+  };
+  const hang = (pic: Pic, x: number, z: number) => {
+    const geometry = new PlaneGeometry(pic.w, pic.h);
+    const { uv } = geometry.attributes;
+    for (let i = 0; i < 4; i++) {
+      uv.setXY(i, (pic.c + uv.getX(i)) / pic.cols, 1 - (pic.r + 1 - uv.getY(i)) / pic.rows);
+    }
+    const map = sheet(pic.sheet);
+    const material = new MeshLambertMaterial({
+      map,
+      emissive: "#fff",
+      emissiveMap: map,
+      emissiveIntensity: 0,
+      transparent: pic.clear,
+    });
+    const mesh = new Mesh(geometry, material);
+    mesh.applyMatrix4(pic.m);
+    mesh.position.x += x;
+    mesh.position.z += z;
+    pictures.push(material);
+    scene.add(mesh);
+  };
+
+  const standParts = (id: string, x: number, z: number) => {
+    for (const part of PARTS[id] ?? []) {
+      const b = new Build();
+      const g = new Build();
+      part.make(b, g);
+      const made = meshes(b, g);
+      for (const m of made) {
+        m.scale.setScalar(part.scale);
+        m.rotation.y = part.turn ?? 0;
+      }
+      const place = placeOf(part, x, z);
+      const thing = stand(part.id, made, ...place(false, false));
+      thing.place = place;
+      if (part.off) thing.o.visible = false;
+    }
+  };
+
+  const standLot = (id: string, x: number, z: number) => {
+    const b = new Build();
+    const g = new Build();
+    lotFor(id)(b, g);
+    pin(b.pins, id, x, z);
+    if (id === "home") {
+      const t = new Build();
+      tarp(t);
+      const cloth = t.mesh(paint);
+      cloth.receiveShadow = false;
+      stand("tarp", [cloth], x, 0, z);
+      pin(t.pins, "tarp", x, z);
+    }
+    for (const pic of b.pics ?? []) hang(pic, x, z);
+    stand(id, meshes(b, g), x, 0, z);
+    if (b.beacon) {
+      const beacon = new Mesh(new IcosahedronGeometry(0.45, 0), new MeshBasicMaterial({ color: "#ff4a36" }));
+      beacon.position.set(b.beacon[0] + x, b.beacon[1], b.beacon[2] + z);
+      scene.add(beacon);
+    }
+  };
+
+  for (const s of STOPS) {
+    s.z = roadZ(s.x) - 11.5;
+    standParts(s.id, s.x, s.z);
+    if (s.kind !== "arch") standLot(s.id, s.x, s.z);
+  }
+  standLot("closed", CLOSED, roadZ(CLOSED) - 11.5);
+  for (const q of BARANGAYS) {
+    const b = new Build();
+    const g = new Build();
+    arch(b, g, q.label, q.color);
+    stand(`gate-${q.id}`, meshes(b, g), q.arch, 0, roadZ(q.arch) - 7.6);
+  }
+
+  return {
+    things,
+    pins,
+    /** Pictures are lit from behind a little after dark, so you can still see them. */
+    light(p: Light) {
+      for (const m of pictures) m.emissiveIntensity = p.star * 0.3 + p.lamp * 0.12;
+    },
+    dispose() {
+      for (const t of sheets.values()) t.dispose();
+    },
+  };
+}

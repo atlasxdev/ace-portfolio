@@ -1,16 +1,13 @@
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { allPosts } from "content-collections";
 
-import { ContactDialogProvider } from "@/components/contact-dialog";
-import { DeferredExtras } from "@/components/deferred-extras";
-import { SiteSidebar } from "@/components/site-sidebar";
-import { ThemeProvider } from "@/components/theme-provider";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { WheelGlide } from "@/components/wheel-glide";
+import { Town } from "@/components/town/town";
 import { DATA } from "@/data/resume";
-import { clashDisplay, geist, geistMono, marker } from "@/lib/fonts";
+import { clashDisplay, figtree, geistMono, gochi, newsreader } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
-import type { Metadata } from "next";
+import { LIGHT_SCRIPT } from "@/town/clock";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -90,58 +87,30 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = { themeColor: "#0d2f3a", viewportFit: "cover" };
+
+/** The newspaper on the road needs only the headlines; the posts themselves stay on their own pages. */
+const POSTS = allPosts
+  .map(({ _meta, title, summary, publishedAt, cover }) => ({ slug: _meta.path, title, summary, publishedAt, cover }))
+  .sort((a, b) => +new Date(b.publishedAt) - +new Date(a.publishedAt));
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body
-        className={cn(
-          "min-h-screen bg-background font-sans antialiased",
-          geist.variable,
-          geistMono.variable,
-          clashDisplay.variable,
-          marker.variable
-        )}
-      >
-        {/* Dark is the design's primary register, but a visitor whose OS says
-            light should get light. `system` respects that; the header toggle
-            still overrides it per-visitor. */}
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
-          <TooltipProvider delayDuration={0}>
-            {/* Gives the glass surfaces something to refract. */}
-            <div id="ambient" aria-hidden />
-
-            <ContactDialogProvider>
-              <SiteSidebar />
-              {/* Clears the fixed desktop sidebar (w-72). No site footer: its
-                  contact links, email and socials all live in the sidebar. */}
-              <div className="flex min-h-screen flex-col lg:pl-72">
-                <main className="flex-1">{children}</main>
-              </div>
-
-              {/* Chat and pet, loaded after first paint. Inside
-                  the provider: the chat offers the contact form mid-chat. */}
-              <DeferredExtras />
-              <WheelGlide />
-            </ContactDialogProvider>
-
-            {/* Outside the providers: neither renders anything, and neither
-                should be re-rendered by a theme or tooltip state change.
-                Cookieless, so there's no consent banner to add. Speed Insights
-                reports real Core Web Vitals from actual visitors, which is the
-                only honest read on what the motion costs. */}
-            <Analytics />
-            <SpeedInsights />
-          </TooltipProvider>
-        </ThemeProvider>
+    // The light script marks <html> before React sees it.
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={cn(figtree.variable, clashDisplay.variable, newsreader.variable, gochi.variable, geistMono.variable)}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: LIGHT_SCRIPT }} />
+      </head>
+      <body>
+        <Town posts={POSTS}>{children}</Town>
+        {/* Cookieless, so there's no consent banner to add. Speed Insights
+            reports real Core Web Vitals from actual visitors, which is the only
+            honest read on what the 3D costs. */}
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );

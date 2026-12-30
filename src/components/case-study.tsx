@@ -1,50 +1,30 @@
-import { Reveal } from "@/components/motion/reveal";
+import { curly } from "@/lib/typography";
 
 /**
- * The four beats a hiring manager actually reads a piece of work for, lifted
- * out of the prose and put above it.
+ * The four beats a hiring manager reads a piece of work for, lifted out of the
+ * prose and put above it. The post underneath still argues the case properly;
+ * this is for someone deciding in ten seconds whether to read it.
  *
- * The post underneath still argues the case properly; this is the version for
- * someone deciding in ten seconds whether to read it. Nothing here is a new
- * claim — each frame restates what the post goes on to demonstrate.
- *
- * Renders nothing unless a post declares the frames, so the three posts
- * without a before-and-after are untouched.
+ * Renders nothing unless a post declares them.
  */
-export function CaseStudy({
-  problem,
-  constraint,
-  decision,
-  outcome,
-}: {
-  problem?: string;
-  constraint?: string;
-  decision?: string;
-  outcome?: string;
-}) {
+export function CaseStudy(beats: { problem?: string; constraint?: string; decision?: string; outcome?: string }) {
   const frames = [
-    { label: "Problem", body: problem },
-    { label: "Constraint", body: constraint },
-    { label: "Decision", body: decision },
-    { label: "Outcome", body: outcome },
+    { label: "Problem", body: beats.problem },
+    { label: "Constraint", body: beats.constraint },
+    { label: "Decision", body: beats.decision },
+    { label: "Outcome", body: beats.outcome },
   ].filter((f): f is { label: string; body: string } => Boolean(f.body));
 
   if (!frames.length) return null;
 
   return (
-    <Reveal kind="fade" delay={0.1}>
-      <dl className="mt-entry grid gap-x-entry gap-y-group border-t border-rule pt-group md:grid-cols-2">
-        {frames.map((frame) => (
-          <div key={frame.label}>
-            <dt className="label text-ink-faint">{frame.label}</dt>
-            <dd className="mt-2 text-body-sm leading-[1.7] text-muted-foreground">
-              {frame.body}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </Reveal>
+    <dl className="story-beats">
+      {frames.map((frame) => (
+        <div key={frame.label}>
+          <dt>{frame.label}</dt>
+          <dd>{curly(frame.body)}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
-
-export default CaseStudy;

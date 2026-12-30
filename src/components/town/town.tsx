@@ -1,0 +1,184 @@
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+
+import { DeferredChat } from "@/components/deferred-chat";
+import { ClockCard, ClockProvider } from "@/components/town/clock-card";
+import { TownContext } from "@/components/town/context";
+import { Header } from "@/components/town/header";
+import { RoadBar } from "@/components/town/road-bar";
+import { StopAt } from "@/components/town/stops";
+import type { PostCard } from "@/components/town/stops/blog";
+import { DATA } from "@/data/resume";
+import { OPEN_CHAT_EVENT } from "@/lib/chat-events";
+import { Drive } from "@/town/drive";
+import { HERO, hrefOf, STOPS, stopAt, stopFor } from "@/town/road";
+
+/** What the browser tab says at each address, as each page's own metadata has it. */
+const TITLES: Record<string, string> = {
+  "/projects": "Projects",
+  "/tech-stacks": "Tech Stacks",
+  "/journey": "Journey",
+  "/blog": "Blog",
+  "/schedule": "Schedule a call",
+};
+
+/** Sets the address bar and the tab for the stop you're parked at. */
+function label(id: string) {
+  const href = hrefOf(id);
+  if (location.pathname + location.hash !== href) history.replaceState(null, "", href);
+  const title = TITLES[href.split("#")[0]];
+  document.title = title ? `${title} | ${DATA.name}` : `${DATA.name} - Full-Stack & Automation Engineer`;
+}
+
+const isPost = (pathname: string) => pathname.startsWith("/blog/");
+const never = () => () => {};
+
+/**
+ * The whole site: one road through Calamba. It lives in the root layout, so
+ * going from page to page is a drive and never a reload; each route only adds
+ * its metadata, and blog posts open as a page over the town.
+ */
+export function Town({ posts, children }: { posts: PostCard[]; children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  /** The last address the drive itself set, so hearing about it again doesn't turn the jeepney round. */
+  const ours = useRef("");
+  const [town] = useState(
+    () =>
+      new Drive(
+        stopFor(pathname) ?? "",
+        isPost(pathname),
+        (id) => {
+          ours.current = hrefOf(id).split("#")[0];
+          label(id);
+        },
+        (href) => router.push(href),
+      ),
+  );
+  const state = useSyncExternalStore(town.subscribe, town.getState, () => town.initial);
+
+  // The homepage is sent whole. The other pages are sent with their own part of
+  // the road, and the rest of it is added once the page is running.
+  const running = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+  const home = town.initial.opened === HERO;
+  const brgy = stopAt(town.initial.opened)?.brgy;
+  const drawn = running || home ? STOPS : STOPS.filter((s) => s.brgy && s.brgy === brgy && !town.initial.page);
+
+  const root = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const road = useRef<HTMLElement>(null);
+  const length = useRef<HTMLDivElement>(null);
+  const view = useRef<HTMLDivElement>(null);
+  const slider = useRef<HTMLInputElement>(null);
+  const ag = useRef<HTMLButtonElement>(null);
+  const bubble = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (!running) return;
+    let here = true;
+    town.mount(
+      {
+        root: root.current!,
+        canvas: canvas.current!,
+        road: road.current!,
+        length: length.current!,
+        view: view.current!,
+        slider: slider.current!,
+        ag: ag.current!,
+        bubble: bubble.current!,
+      },
+      stopFor(location.pathname, location.hash) ?? HERO,
+    );
+    // the words are up; now the town can come
+    import("@/town/load").then(
+      (scenery) => here && town.attach(scenery),
+      () => here && town.fail(),
+    );
+    const back = () => {
+      const id = stopFor(location.pathname, location.hash);
+      if (id) town.show(id);
+    };
+    addEventListener("popstate", back);
+    return () => {
+      here = false;
+      removeEventListener("popstate", back);
+      town.unmount();
+    };
+  }, [town, running]);
+
+  useEffect(() => {
+    if (ours.current === pathname) return;
+    ours.current = pathname;
+    const id = stopFor(pathname, location.hash);
+    if (id && town.heading() !== id) town.show(id);
+  }, [town, pathname]);
+
+  // Without 3D the page is an ordinary one, and the styles go by this.
+  useEffect(() => {
+    if (state.plain) delete document.documentElement.dataset.js;
+  }, [state.plain]);
+
+  /** Links to places on the road drive there; everything else goes to the router. */
+  function follow(e: React.MouseEvent) {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
+    if (!a || a.target || a.hasAttribute("download") || a.origin !== location.origin) return;
+    const id = stopFor(a.pathname, a.hash);
+    if (!id || isPost(a.pathname) || town.away()) return;
+    e.preventDefault();
+    ours.current = a.pathname;
+    if (a.pathname + a.hash !== location.pathname + location.hash) {
+      history.pushState(null, "", a.pathname + a.hash);
+    }
+    town.show(id);
+  }
+
+  return (
+    <TownContext value={town}>
+      <div className="contents" onClickCapture={follow}>
+        <div
+          ref={root}
+          className="town"
+          data-ready={state.ready || undefined}
+          data-lost={state.lost || undefined}
+          inert={state.page}>
+          <canvas ref={canvas} className="town-canvas" aria-hidden />
+          <ClockProvider>
+            <Header />
+            <ClockCard />
+          </ClockProvider>
+          <main ref={road} className="road" aria-label="The road through town. Scroll sideways to drive.">
+            <div ref={length} className="road-length">
+              <div ref={view} className="road-view">
+                {(running || home) && <StopAt id={HERO} posts={posts} />}
+                {drawn.map((s) => (
+                  <StopAt key={s.id} id={s.id} posts={posts} />
+                ))}
+              </div>
+            </div>
+          </main>
+          <button
+            ref={ag}
+            type="button"
+            className="ag"
+            aria-label="Ask Ag, the assistant on the jeepney"
+            onClick={() => {
+              town.say("Hi, I’m Ag.", { happy: true });
+              dispatchEvent(new Event(OPEN_CHAT_EVENT));
+            }}
+          />
+          <p ref={bubble} className="ag-bubble" role="status" />
+          <RoadBar slider={slider} />
+        </div>
+        {children}
+        <DeferredChat />
+      </div>
+    </TownContext>
+  );
+}

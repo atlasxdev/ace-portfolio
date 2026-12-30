@@ -3,10 +3,11 @@
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
- * Snake, behind "/play" in the chat palette. Arrow keys steer on desktop;
+ * Snake, behind "/play" in the chat. Arrow keys steer on desktop;
  * on touch, swipe the board or use the buttons under it. It waits for the
  * first move before starting, and keeps a best score per visitor.
  */
@@ -139,19 +140,17 @@ export function PaletteSnake() {
     }
 
   return (
-    <div className="flex flex-col gap-3 px-4 py-5 lg:px-6">
-      <div className="flex justify-between text-body-sm text-muted-foreground">
+    <div className="flex flex-col gap-3 px-4 py-5 lg:px-8 lg:py-6">
+      <div className="flex justify-between text-muted-foreground">
         <span>
-          Score <b className="font-semibold text-foreground tabular-nums">{game.score}</b>
+          Score <b className="text-foreground tabular-nums">{game.score}</b>
         </span>
         <span>
-          Best <b className="font-semibold text-foreground tabular-nums">{Math.max(best, game.score)}</b>
+          Best <b className="text-foreground tabular-nums">{Math.max(best, game.score)}</b>
         </span>
       </div>
 
       <div
-        role="img"
-        aria-label={`Snake. Score ${game.score}.`}
         onTouchStart={(e) => {
           const t = e.touches[0];
           touchStart.current = { x: t.clientX, y: t.clientY };
@@ -165,43 +164,34 @@ export function PaletteSnake() {
           if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
           steer(Math.abs(dx) > Math.abs(dy) ? { x: Math.sign(dx), y: 0 } : { x: 0, y: Math.sign(dy) });
         }}
-        className="relative grid touch-none gap-0.5 rounded-xl border border-rule bg-black/20 p-2"
-        style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))` }}>
-        {cells.map((c, i) => (
-          <div
-            key={i}
-            className={cn(
-              "aspect-square rounded-[3px]",
-              c === "head" && "bg-foreground",
-              c === "body" && "bg-foreground/70",
-              c === "food" && "rounded-full bg-available",
-              !c && "bg-foreground/4",
-            )}
-          />
-        ))}
+        className="relative touch-none">
+        <div
+          role="img"
+          aria-label={`Snake. Score ${game.score}.`}
+          className="snake grid"
+          style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))` }}>
+          {cells.map((c, i) => (
+            <i key={i} className={cn((i + Math.floor(i / COLS)) % 2 === 1 && "odd", c)} />
+          ))}
+        </div>
 
         {(!game.started || game.over) && (
-          <div className="absolute inset-0 grid place-items-center rounded-xl bg-card/70 text-center backdrop-blur-[1px]">
-            <div>
-              <p className="text-body-lg font-semibold">{game.over ? `Game over. Score ${game.score}.` : "Snake"}</p>
-              <p className="mt-1 text-body-sm text-muted-foreground">
-                {game.over ? (
-                  <>
-                    <span className="hidden lg:inline">Enter to play again, Esc to go back</span>
-                    <button
-                      type="button"
-                      onClick={() => setGame(freshGame())}
-                      className="mt-1 h-9 cursor-pointer rounded-full border border-foreground/12 px-4 text-foreground lg:hidden">
-                      Play again
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <span className="hidden lg:inline">Press an arrow key to start</span>
-                    <span className="lg:hidden">Swipe or tap an arrow to start</span>
-                  </>
-                )}
-              </p>
+          <div className="absolute inset-0 grid place-items-center text-center">
+            <div className="bg-card px-7 py-4">
+              <p className="text-h3 font-bold">{game.over ? `Game over. You got ${game.score}.` : "Snake"}</p>
+              {game.over ? (
+                <>
+                  <p className="mt-1 hidden text-muted-foreground lg:block">Enter to play again, Esc to go back</p>
+                  <Button size="sm" onClick={() => setGame(freshGame())} className="mt-2 lg:hidden">
+                    Play again
+                  </Button>
+                </>
+              ) : (
+                <p className="mt-1 text-muted-foreground">
+                  <span className="hidden lg:inline">Press an arrow key to start</span>
+                  <span className="lg:hidden">Swipe or tap an arrow to start</span>
+                </p>
+              )}
             </div>
           </div>
         )}
@@ -209,7 +199,7 @@ export function PaletteSnake() {
 
       {/* touch controls */}
       <div
-        className="grid grid-cols-3 gap-2 self-center lg:hidden"
+        className="mt-1 grid grid-cols-3 gap-1.5 self-center lg:hidden"
         style={{ gridTemplateAreas: '". up ." "left down right"' }}>
         {(
           [
@@ -219,15 +209,16 @@ export function PaletteSnake() {
             ["right", "Right", ArrowRight, DIRS.ArrowRight],
           ] as const
         ).map(([area, label, Icon, d]) => (
-          <button
+          <Button
             key={area}
-            type="button"
+            variant="secondary"
+            size="icon"
             aria-label={label}
             onClick={() => steer(d)}
             style={{ gridArea: area }}
-            className="grid size-12 cursor-pointer place-items-center rounded-xl border border-foreground/12 bg-foreground/4 text-foreground active:bg-foreground/10">
-            <Icon className="size-5" aria-hidden />
-          </button>
+            className="size-14">
+            <Icon className="size-6" aria-hidden />
+          </Button>
         ))}
       </div>
     </div>

@@ -7,9 +7,9 @@ import { DATA } from "@/data/resume";
  * site to their home screen, and what Chrome uses for the install prompt and
  * the address-bar theming.
  *
- * `theme_color` is the dark ground rather than the light one: the site's
- * primary register is dark, and a browser chrome that flips to white around a
- * near-black page looks broken.
+ * `background_color` is the sky at the horizon, so an installed copy opens on
+ * the same colour the town is drawn over. `theme_color` is the road bar's ink,
+ * the one paint that's on screen at every hour.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -18,8 +18,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: DATA.description,
     start_url: "/",
     display: "standalone",
-    background_color: "#0e0e0e",
-    theme_color: "#0e0e0e",
+    background_color: "#bfe3ee",
+    theme_color: "#0d2f3a",
     categories: ["portfolio", "technology", "productivity"],
     icons: [
       { src: "/icon.svg", type: "image/svg+xml", sizes: "any" },

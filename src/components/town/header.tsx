@@ -1,0 +1,56 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+
+import { AgFace } from "@/components/ag-face";
+import { ClockButton } from "@/components/town/clock-card";
+import { useTown, useTownState } from "@/components/town/context";
+import { writeToAce } from "@/components/town/write";
+import { Button } from "@/components/ui/button";
+import { DATA } from "@/data/resume";
+import { OPEN_CHAT_EVENT } from "@/lib/chat-events";
+import { stopAt } from "@/town/road";
+
+const NAV = [
+  { label: "Home", href: "/", brgy: undefined },
+  { label: "Projects", href: "/projects", brgy: "projects" },
+  { label: "Journey", href: "/journey", brgy: "journey" },
+  { label: "Stacks", href: "/tech-stacks", brgy: "stacks" },
+  { label: "Blog", href: "/blog", brgy: "blog" },
+];
+
+export function Header() {
+  const town = useTown();
+  const here = useTownState((s) => (s.lost ? null : stopAt(s.near)?.brgy?.id));
+
+  return (
+    <header className="town-head">
+      <Link href="/" aria-label={`${DATA.name}, home`} className="flex-none">
+        <Image src="/town/logo.png" alt="" width={69} height={44} priority />
+      </Link>
+      <nav aria-label="Pages" className="town-nav">
+        {NAV.map(({ label, href, brgy }) => (
+          <Link key={href} href={href} className="town-nav-link" aria-current={here === brgy ? "true" : undefined}>
+            {label}
+          </Link>
+        ))}
+      </nav>
+      <ClockButton />
+      <button type="button" className="ask-ag" onClick={() => dispatchEvent(new Event(OPEN_CHAT_EVENT))}>
+        <AgFace className="size-8" />
+        <span>Ask Ag</span>
+      </button>
+      <Button asChild variant="red" className="min-h-12 px-5.5 text-[16px] tall:hidden">
+        <Link
+          href="/#contact"
+          onClick={(e) => {
+            e.preventDefault();
+            writeToAce(town);
+          }}>
+          Message me
+        </Link>
+      </Button>
+    </header>
+  );
+}

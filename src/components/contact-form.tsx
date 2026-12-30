@@ -1,16 +1,19 @@
 "use client";
 
+import { Check, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Check, Loader2, Send } from "lucide-react";
+
+import { useParked, useTown } from "@/components/town/context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DATA } from "@/data/resume";
-import { CONTACT_SENT_EVENT } from "@/lib/pet-store";
+import { PREFILL_EVENT } from "@/lib/prefill";
 
 type Status = "idle" | "sending" | "sent" | "error";
 
+const MAX_MESSAGE = 5000;
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const TURNSTILE_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
@@ -26,7 +29,7 @@ declare global {
   }
 }
 
-// One script tag for the page, however many times the dialog opens.
+// One script tag for the page, however many times the form comes back.
 let turnstileLoad: Promise<Turnstile> | null = null;
 function loadTurnstile() {
   turnstileLoad ??= new Promise<Turnstile>((resolve, reject) => {
@@ -44,8 +47,13 @@ function loadTurnstile() {
   return turnstileLoad;
 }
 
+/** What to say about each field that isn't filled in yet, in the order they're read. */
+const NEEDED = { name: "Add your name first.", email: "Add an email I can reply to.", message: "Tell me what needs building." };
+type Field = keyof typeof NEEDED;
+const FIELDS = Object.keys(NEEDED) as Field[];
+
 /**
- * Contact form, shown in the site-wide contact dialog. Posts to /api/contact, which emails the message to
+ * The form on the signboard. Posts to /api/contact, which emails the message to
  * Ace and sends the visitor a one-time auto-reply.
  *
  * Bot checks: a honeypot field people never see, the time the form was first
@@ -53,33 +61,61 @@ function loadTurnstile() {
  * Turnstile widget whose token the route verifies with Cloudflare.
  */
 export function ContactForm() {
+  const town = useTown();
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
+  const [missing, setMissing] = useState<Field | null>(null);
+  const [message, setMessage] = useState("");
   const startedAt = useRef(0);
+  const prefilled = useRef("");
   const widgetEl = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
   // Without a site key there's no widget to wait for.
   const [verified, setVerified] = useState(!TURNSTILE_SITE_KEY);
 
-  // Set on mount, not during render — the server render would otherwise stamp
+  // The form is on the road for the whole visit, so Cloudflare is only called
+  // on once somebody stops here or starts typing.
+  const parked = useParked("lot");
+  const [wanted, setWanted] = useState(false);
+  if (parked && !wanted) setWanted(true);
+
+  // Set on mount, not during render: the server render would otherwise stamp
   // the build time, and every submission would look minutes old.
   useEffect(() => {
     startedAt.current = Date.now();
   }, []);
 
-  // Rendered explicitly: the form mounts inside a dialog, after Turnstile's
-  // implicit scan of the page has already run. It adds a hidden
-  // `cf-turnstile-response` input to the form, which FormData picks up.
+  // Words sent over from elsewhere on the road. They replace the last ones sent,
+  // but never what the visitor typed: those go above.
   useEffect(() => {
-    if (!TURNSTILE_SITE_KEY || status === "sent") return;
+    const fill = (e: Event) => {
+      const text = (e as CustomEvent<string>).detail;
+      const before = prefilled.current;
+      prefilled.current = text;
+      setMessage((typed) =>
+        (!typed.trim() || typed === before ? text : `${typed.trimEnd()}\n\n${text}`).slice(0, MAX_MESSAGE),
+      );
+      setStatus((s) => (s === "sent" ? "idle" : s));
+    };
+    window.addEventListener(PREFILL_EVENT, fill);
+    return () => window.removeEventListener(PREFILL_EVENT, fill);
+  }, []);
+
+  // Rendered explicitly, once it's wanted. It adds a hidden
+  // `cf-turnstile-response` input to the form, which FormData picks up.
+  const sent = status === "sent";
+  useEffect(() => {
+    if (!TURNSTILE_SITE_KEY || !wanted || sent) return;
     let cancelled = false;
     loadTurnstile()
       .then((turnstile) => {
         if (cancelled || !widgetEl.current) return;
         widgetId.current = turnstile.render(widgetEl.current, {
           sitekey: TURNSTILE_SITE_KEY,
-          theme: "auto",
+          theme: document.documentElement.dataset.t === "night" ? "dark" : "light",
           size: "flexible",
+          // most people never see it; it only takes up room when it has to ask
+          appearance: "interaction-only",
           callback: () => setVerified(true),
           "expired-callback": () => setVerified(false),
           "error-callback": () => setVerified(false),
@@ -91,12 +127,21 @@ export function ContactForm() {
       if (widgetId.current) window.turnstile?.remove(widgetId.current);
       widgetId.current = null;
     };
-  }, [status === "sent"]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [wanted, sent]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const data = Object.fromEntries(new FormData(form));
+
+    const field = (name: Field) => form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement;
+    const first = FIELDS.find((name) => !field(name).value.trim() || !field(name).validity.valid) ?? null;
+    setMissing(first);
+    if (first) {
+      setStatus("idle");
+      field(first).focus();
+      return;
+    }
 
     setStatus("sending");
     setError("");
@@ -121,31 +166,27 @@ export function ContactForm() {
       }
 
       form.reset();
+      setMessage("");
       setVerified(!TURNSTILE_SITE_KEY);
       setStatus("sent");
-      window.dispatchEvent(new Event(CONTACT_SENT_EVENT));
+      town.say("Sent! Ace will write back.", { happy: true });
     } catch {
-      setError("Couldn't reach the server. Please email me directly.");
+      setError("Couldn’t reach the server. Please email me directly.");
       setStatus("error");
     }
   }
 
-  if (status === "sent") {
+  if (sent) {
     return (
-      <div role="status">
-        <div className="flex items-center gap-2.5">
-          <Check className="size-4 text-available" aria-hidden />
-          <p className="font-medium">Message sent.</p>
-        </div>
-        <p className="mt-2 text-body-sm text-muted-foreground">
+      <div className="board-form" role="status">
+        <p className="board-note flex items-center gap-2.5">
+          <Check className="size-5 text-available" aria-hidden />
+          Message sent.
+        </p>
+        <p>
           Thanks — a confirmation is on its way to your inbox, and I&rsquo;ll reply within one to two working days.
         </p>
-        <Button
-          type="button"
-          variant="control"
-          size="pill-sm"
-          onClick={() => setStatus("idle")}
-          className="label mt-group">
+        <Button type="button" variant="outline" onClick={() => setStatus("idle")}>
           Send another
         </Button>
       </div>
@@ -153,28 +194,34 @@ export function ContactForm() {
   }
 
   const sending = status === "sending";
+  const flag = (name: Field) =>
+    missing === name ? ({ "aria-invalid": true, "aria-describedby": "contact-note" } as const) : {};
 
   return (
-    <form onSubmit={onSubmit} className="relative grid gap-snug">
-      <div className="grid gap-snug sm:grid-cols-2">
+    <form noValidate onSubmit={onSubmit} onFocus={() => setWanted(true)} className="board-form">
+      <p>A role, a project, or a process that should run itself. Tell me what you&rsquo;re working on.</p>
+
+      <div className="board-pair">
         <Label>
-          <span className="label">Name</span>
-          <Input name="name" required maxLength={100} autoComplete="name" />
+          Your name
+          <Input name="name" required maxLength={100} autoComplete="name" {...flag("name")} />
         </Label>
         <Label>
-          <span className="label">Email</span>
-          <Input name="email" type="email" required maxLength={254} autoComplete="email" />
+          Your email
+          <Input name="email" type="email" required maxLength={254} autoComplete="email" {...flag("email")} />
         </Label>
       </div>
 
       <Label>
-        <span className="label">Message</span>
+        What needs building?
         <Textarea
           name="message"
           required
-          maxLength={5000}
-          rows={5}
-          placeholder="A role, a project, or just a question."
+          maxLength={MAX_MESSAGE}
+          rows={4}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          {...flag("message")}
         />
       </Label>
 
@@ -187,31 +234,24 @@ export function ContactForm() {
         </label>
       </div>
 
-      {TURNSTILE_SITE_KEY && <div ref={widgetEl} className="min-h-[65px]" />}
+      {TURNSTILE_SITE_KEY && <div ref={widgetEl} className="w-full" />}
 
-      <div className="flex flex-wrap items-center justify-between gap-snug">
-        <p className="text-body-sm text-muted-foreground" aria-live="polite">
-          {status === "error" ? (
-            <span className="text-destructive">
-              {error}{" "}
-              <a href={`mailto:${DATA.contact.email}`} className="underline underline-offset-4">
-                {DATA.contact.email}
-              </a>
-            </span>
-          ) : (
-            "You'll get a confirmation by email."
-          )}
-        </p>
-        <Button
-          type="submit"
-          variant="pill"
-          size="pill"
-          disabled={sending || !verified}
-          title={verified ? undefined : "Waiting for the verification check"}>
-          {sending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />}
-          {sending ? "Sending" : "Send message"}
-        </Button>
-      </div>
+      <Button
+        type="submit"
+        disabled={sending || !verified}
+        title={verified ? undefined : "Waiting for the verification check"}>
+        {sending && <Loader2 className="size-4 animate-spin" aria-hidden />}
+        {sending ? "Sending" : "Send message"}
+      </Button>
+
+      <p id="contact-note" role="status" className="board-note">
+        {missing && NEEDED[missing]}
+        {!missing && status === "error" && (
+          <>
+            {error} <a href={`mailto:${DATA.contact.email}`}>{DATA.contact.email}</a>
+          </>
+        )}
+      </p>
     </form>
   );
 }

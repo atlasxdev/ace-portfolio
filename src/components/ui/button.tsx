@@ -4,38 +4,28 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
+/** A lit face and a shaded one, the way every flat surface in the town is painted. */
 const buttonVariants = cva(
-  "cursor-pointer inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex shrink-0 items-center justify-center gap-2 font-bold whitespace-nowrap no-underline transition-transform duration-150 active:translate-y-0.5 disabled:pointer-events-none disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground shadow hover:bg-primary/90",
-        destructive: "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
-        outline: "border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground",
-        secondary: "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
-        // The site's own two treatments, so page-level buttons stop restating
-        // them by hand: `pill` is the filled call to action, `control` the
-        // bordered square that sits in a header or beside a field.
-        pill: "rounded-full bg-foreground font-medium text-background transition-transform duration-300 hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-60",
-        control:
-          "rounded-control border border-rule text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground",
+        default: "bg-[linear-gradient(118deg,var(--sun-light)_0_46%,var(--sun)_46%_100%)] text-ink",
+        red: "bg-[linear-gradient(118deg,#dc4031_0_46%,#cf2f20_46%_100%)] text-white",
+        ink: "bg-ink text-white hover:bg-red",
+        outline: "text-foreground shadow-[inset_0_0_0_2px_currentColor] hover:bg-soft",
+        secondary: "bg-soft text-foreground hover:bg-[color-mix(in_srgb,var(--soft),var(--ink)_12%)]",
+        ghost: "text-foreground hover:bg-soft",
+        link: "text-foreground underline",
       },
       size: {
-        default: "h-9 px-4 py-2",
-        sm: "h-8 rounded-md px-3 text-xs",
-        lg: "h-10 rounded-md px-8",
-        icon: "h-9 w-9 rounded-full",
-        control: "size-7",
-        pill: "h-auto gap-2 px-5 py-2.5 text-body-sm",
-        "pill-sm": "h-auto gap-1.5 px-3 py-1.5",
+        default: "min-h-12.5 px-6 text-[17px]",
+        sm: "min-h-11 px-4 text-[16px]",
+        lg: "min-h-15 px-8.5 text-[19px]",
+        icon: "size-11",
       },
     },
-    defaultVariants: {
-      variant: "default",
-      size: "default",
-    },
+    defaultVariants: { variant: "default", size: "default" },
   },
 );
 
@@ -47,7 +37,9 @@ export interface ButtonProps
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, ...props }, ref) => {
     const Comp = asChild ? Slot : "button";
-    return <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} />;
+    return (
+      <Comp data-slot="button" className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} />
+    );
   },
 );
 Button.displayName = "Button";

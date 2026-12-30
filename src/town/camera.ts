@@ -1,0 +1,110 @@
+import { HERO, stopAt, type Stop } from "./road";
+
+/** Where the camera stands for a stop. */
+export type Eye = {
+  /** How high it is, and the height it looks at. */
+  high: number;
+  look: number;
+  /** How far left of the stop it stands, still looking at it. */
+  side?: number;
+  /** Moves the stop and the camera together: along the road, or away from it. */
+  pan?: number;
+  ahead?: number;
+  /** Slides the finished picture, as a share of the screen, to make room for words. */
+  sx?: number;
+  sy?: number;
+  /** Where the jeepney parks, from the stop. */
+  jeep?: number;
+  /** Steps back from the usual distance. */
+  zoom?: number;
+  /** Or: how much of the town must fit across, and between the header and the road bar. */
+  fit?: number;
+  tall?: number;
+};
+
+/** For wide screens, tall ones, and short wide ones when they differ. */
+type Eyes = [wide: Eye, tall: Eye, short?: Eye];
+
+const NOTE: Eyes = [
+  { high: 13, look: 5, side: -7, sy: 0.15, jeep: -14 },
+  { high: 19, look: 4, side: -7, sx: 0.01, sy: 0.17 },
+];
+
+const EYES = {
+  hero: [
+    { high: 15, look: 6.5, side: -5, sx: 0.02, jeep: -35.4 },
+    { high: 46, look: 2, side: -4, sx: 0.02, sy: -0.005, jeep: 9 },
+  ],
+  panel: [
+    { high: 11.5, look: 6.4, side: -11, sx: -0.2, jeep: -13.5 },
+    { high: 19, look: 4, side: -7, sx: 0.01, sy: 0.19 },
+  ],
+  note: NOTE,
+  arch: NOTE,
+  home: [
+    { high: 12.5, look: 8.4, side: -3, pan: -16.4, fit: 43, tall: 20, jeep: -25 },
+    { high: 19, look: 4, side: -7, sx: 0.01, sy: 0.2 },
+    { high: 12.5, look: 9.6, side: -3, pan: -15, fit: 47, tall: 17, jeep: -25 },
+  ],
+  "arch-projects": [
+    { high: 58, look: 0, ahead: 31, pan: 3, fit: 74, tall: 42, jeep: -5 },
+    { high: 84, look: 0, ahead: 45, fit: 32, sy: 0.07 },
+    { high: 52, look: 0, ahead: 34, pan: 3, fit: 78, jeep: -5 },
+  ],
+  office: [
+    { high: 42, look: 0, ahead: -14, fit: 57, tall: 34, sy: 0.085, jeep: -30 },
+    { high: 34, look: 0, ahead: -8, fit: 21, sy: 0.17, jeep: -30 },
+    { high: 46, look: 0, ahead: -10, fit: 76, sy: 0.075, jeep: -30 },
+  ],
+  w0: [
+    { high: 13, look: 6, side: -5, pan: 0, tall: 20, fit: 35, jeep: 1.6 },
+    { high: 19, look: 4, side: -5, sx: 0.01, sy: 0.22, fit: 24 },
+  ],
+  talyer: [
+    { high: 44, look: 0, ahead: -4, pan: 2, fit: 65, tall: 33, sy: 0.02, jeep: -21 },
+    { high: 34, look: 0, ahead: 0, fit: 27, sy: 0.18, jeep: -24 },
+    { high: 46, look: 0, ahead: -4, pan: 2, fit: 78, sy: 0.05, jeep: -21 },
+  ],
+  card: [
+    { high: 11.5, look: 6, side: -9, sx: -0.265, jeep: -9.4, zoom: 1.04 },
+    { high: 19, look: 4, side: -7, sx: 0.01, sy: 0.24 },
+  ],
+  // the newspaper and the signboard are wide, so the camera steps back and gives them room
+  news: [
+    { high: 13, look: 6.4, side: -11, sx: -0.365, jeep: -10.5, zoom: 1.45 },
+    { high: 19, look: 4, side: -7, sx: 0.01, sy: 0.21 },
+  ],
+  wide: [
+    { high: 12, look: 6.4, side: -11, sx: -0.325, jeep: -12, zoom: 1.4 },
+    { high: 19, look: 4, side: -7, sx: 0.01, sy: 0.2 },
+  ],
+  // where a barangay's arch stands beside the building, it needs room too
+  gate: [
+    { high: 12, look: 6.4, side: -11, sx: -0.325, jeep: -13.5, zoom: 1.42 },
+    { high: 19, look: 4, side: -7, sx: 0.01, sy: 0.21 },
+  ],
+  line: [
+    { high: 13, look: 6.4, side: -9, sx: 0.02, sy: -0.16, jeep: -20, zoom: 1.4 },
+    { high: 19, look: 4, side: -7, sx: 0.01, sy: 0.21 },
+  ],
+} satisfies Record<string, Eyes>;
+
+function eyesFor(stop: Stop | undefined): Eyes {
+  if (!stop) return EYES.hero;
+  if (stop.id in EYES) return EYES[stop.id as keyof typeof EYES];
+  if (stop.kind !== "panel") return EYES[stop.kind];
+  if (stop.id === "shed") return EYES.panel;
+  if (["awards", "campus", "lot"].includes(stop.id)) return EYES.gate;
+  return stop.brgy?.id === "journey" ? EYES.card : EYES.wide;
+}
+
+export const eyeFor = (id: string, screen: { tall: boolean; short: boolean }): Eye => {
+  const [wide, tall, short] = eyesFor(id === HERO ? undefined : stopAt(id));
+  return screen.tall ? tall : (screen.short && short) || wide;
+};
+
+/** Where the road is closed. */
+export const LOST = {
+  wide: { pan: 0, ahead: 0, high: 11.5, look: 6.4, side: -11, shift: [-0.2, 0] as [number, number] },
+  tall: { pan: 0, ahead: 0, high: 19, look: 4, side: -7, shift: [0.01, 0.19] as [number, number] },
+};

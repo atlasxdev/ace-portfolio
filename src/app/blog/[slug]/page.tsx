@@ -1,13 +1,12 @@
 import { AskAgButton } from "@/components/ask-ag-button";
 import { CaseStudy } from "@/components/case-study";
-import { Reveal } from "@/components/motion/reveal";
 import { PostCover } from "@/components/post-cover";
+import { Reader } from "@/components/reader";
 import { DATA } from "@/data/resume";
-import { formatDate } from "@/lib/utils";
+import { curly, minutes, shortDate } from "@/lib/typography";
 import { mdxComponents } from "@/mdx-components";
 import { MDXContent } from "@content-collections/mdx/react";
 import { allPosts } from "content-collections";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -148,36 +147,30 @@ export default async function Blog({
   ]).replace(/</g, "\u003c");
 
   return (
-    <div className="mx-auto max-w-6xl px-group pt-7 pb-20">
+    <>
       <script type="application/ld+json" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: jsonLdContent }} />
 
-      <Reveal kind="fade" onLoad>
-        <Link
-          href="/blog"
-          className="label group inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
-          aria-label="Back to all posts">
-          <ChevronLeft className="size-3 transition-transform group-hover:-translate-x-0.5" />
-          All posts
-        </Link>
-      </Reveal>
-
-      <Reveal onLoad>
-        <article className="glass mt-5 overflow-hidden p-group md:p-entry">
-          {/* Bleeds past the article's own padding to meet the card edges. */}
-          <div className="-mx-group mb-group md:-mx-entry md:-mt-entry md:mb-entry -mt-group">
-            <PostCover slug={slug} index={currentIndex} src={post.cover} alt={post.title} />
+      <Reader key={slug} slug={slug}>
+        <article className="story">
+          <div className="dateline">
+            <span>Notes from the build</span>
+            <time dateTime={post.publishedAt}>{shortDate(post.publishedAt)}</time>
+            <span>{minutes(post.content)} minute read</span>
           </div>
 
-          <h1 className="font-display text-[clamp(1.4rem,3.5vw,1.9rem)] leading-[1.08] font-semibold tracking-[-0.02em] text-balance">
-            {post.title}
-          </h1>
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-            <p className="label text-ink-faint">{formatDate(post.publishedAt)}</p>
-            <AskAgButton />
+          <h1 id="post-title">{curly(post.title)}</h1>
+
+          <div className="story-top">
+            <PostCover first src={post.cover} sizes="(max-aspect-ratio: 1/1) 100vw, 760px" />
+            <div>
+              <p className="story-lede">{curly(post.summary)}</p>
+              <p className="story-by">
+                By {post.author ?? DATA.name}, {DATA.location}
+              </p>
+              <AskAgButton />
+            </div>
           </div>
 
-          {/* Above the prose on the pieces that have a before-and-after: the
-              four beats someone deciding whether to read this needs. */}
           <CaseStudy
             problem={post.problem}
             constraint={post.constraint}
@@ -185,43 +178,43 @@ export default async function Blog({
             outcome={post.outcome}
           />
 
-          <div className="prose mt-8 max-w-full font-sans leading-relaxed text-pretty text-muted-foreground dark:prose-invert">
-            <MDXContent code={post.mdx} components={mdxComponents} />
-          </div>
+          <MDXContent code={post.mdx} components={mdxComponents} />
+
+          {(previousPost || nextPost) && (
+            <nav className="story-turn" aria-label="Previous and next post">
+              {previousPost && (
+                <Link href={`/blog/${getSlug(previousPost)}`} scroll={false} rel="prev">
+                  <span>Previous</span>
+                  {curly(previousPost.title)}
+                </Link>
+              )}
+              {nextPost && (
+                <Link href={`/blog/${getSlug(nextPost)}`} scroll={false} rel="next">
+                  <span>Next</span>
+                  {curly(nextPost.title)}
+                </Link>
+              )}
+            </nav>
+          )}
+
+          {sortedPosts.length > 1 && (
+            <section className="story-more">
+              <h2>More posts</h2>
+              <ul>
+                {sortedPosts
+                  .filter((p) => p !== post)
+                  .map((p) => (
+                    <li key={p._meta.path}>
+                      <Link href={`/blog/${getSlug(p)}`} scroll={false}>
+                        {curly(p.title)}
+                      </Link>
+                    </li>
+                  ))}
+              </ul>
+            </section>
+          )}
         </article>
-      </Reveal>
-
-      <Reveal kind="fade" delay={0.1}>
-        <nav className="mt-4 flex flex-col gap-3 sm:flex-row">
-          {previousPost ? (
-            <Link
-              href={`/blog/${getSlug(previousPost)}`}
-              className="glass glass-hover group flex flex-1 flex-col gap-1 p-4">
-              <span className="label flex items-center gap-1">
-                <ChevronLeft className="size-3" />
-                Previous
-              </span>
-              <span className="text-sm font-medium wrap-break-word">{previousPost.title}</span>
-            </Link>
-          ) : (
-            <div className="hidden flex-1 sm:block" />
-          )}
-
-          {nextPost ? (
-            <Link
-              href={`/blog/${getSlug(nextPost)}`}
-              className="glass glass-hover group flex flex-1 flex-col gap-1 p-4 text-right">
-              <span className="label flex items-center justify-end gap-1">
-                Next
-                <ChevronRight className="size-3" />
-              </span>
-              <span className="text-sm font-medium wrap-break-word">{nextPost.title}</span>
-            </Link>
-          ) : (
-            <div className="hidden flex-1 sm:block" />
-          )}
-        </nav>
-      </Reveal>
-    </div>
+      </Reader>
+    </>
   );
 }

@@ -2,89 +2,74 @@
 @import "tw-animate-css";
 @plugin "@tailwindcss/typography";
 
-@custom-variant dark (&:where(.dark, .dark *));
+/* The town's own objects, one file per part of it. */
+@import "../styles/town.css";
+@import "../styles/work.css";
+@import "../styles/story.css";
+@import "../styles/paper.css";
+@import "../styles/chat.css";
 
-/* Every transition on the site runs on the spring curve (--ease-spring, in
-   :root below) unless it names its own, for as long as the curve takes to
-   settle. A plain @theme, not inline, so these replace Tailwind's defaults on
-   :root rather than being folded into utilities. */
+/* Night in Calamba is the dark theme. */
+@custom-variant dark (&:where([data-t="night"], [data-t="night"] *));
+
+/* A tall screen puts words under the town; any other puts them beside it. */
+@custom-variant tall (@media (max-aspect-ratio: 1/1));
+
 @theme {
-  --default-transition-duration: 0.45s;
-  --default-transition-timing-function: var(--ease-spring);
+  --default-transition-duration: 0.18s;
+}
+
+/* The fonts' own variables are on <html>, so these can be used by name anywhere. */
+@theme static {
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --font-display: var(--font-clash), "Arial Black", sans-serif;
+  --font-news: var(--font-newsreader), Georgia, serif;
+  --font-hand: var(--font-gochi), "Segoe Print", cursive;
+  --font-mono: var(--font-geist-mono), ui-monospace, Consolas, monospace;
 }
 
 @theme inline {
-  --font-display: var(--font-clash), var(--font-sans), sans-serif;
-  --font-marker: var(--font-permanent-marker), cursive;
-
-  /* Breakpoints from the reference system: phone < 810, tablet 810–1199,
-     desktop >= 1200. These replace Tailwind's 768/1024 defaults. */
   --breakpoint-sm: 480px;
   --breakpoint-md: 810px;
   --breakpoint-lg: 1200px;
-  /* xl was a duplicate of lg and unused. It now marks the width at which the
-     floating dock has room to sit beside the content: below 1320 the dock's
-     right edge lands within 16px of the section labels, so the bar keeps the
-     job. 2xl follows so the scale stays in order. */
   --breakpoint-xl: 1320px;
   --breakpoint-2xl: 1600px;
 
-  /* Six-step spacing scale. The 24 -> 48 -> 96 jump is what gives the page its
-     cadence; nothing should sit between these steps. */
-  --spacing-tight: 10px;   /* tight pairings — nav clusters, label + value  */
-  --spacing-snug: 16px;    /* compact internal stacks                       */
-  --spacing-group: 24px;   /* card content groups                           */
-  --spacing-entry: 48px;   /* between entries — projects, work history      */
-  --spacing-section: 96px; /* between major sections                        */
-
-  /* Reading measure. The reference system specifies a 720px module; this runs
-     wider because the page's cards were reading cramped at that width. Body
-     text is unaffected — every paragraph carries its own `ch` cap, so the
-     measure stays readable and only the surfaces around it grow. */
-  --container-module: 900px;
-  --container-gutter: 144px;
-  --container-row: 1188px; /* 144 gutter + 48 gap + 900 module + 2x48 page padding */
-  /* The Approach band runs wider still: five steps side by side need the room,
-     and it drops the label gutter to get it. Only ~60px per side beyond the
-     normal shell, so the edges don't read as a different page. */
-  --container-wide: 1400px;
-
-  /* Type scale — two steps down from the original 96/64/24/18/16/14/12,
-     which crowded the columns once the sidebar took 288px off the page.
-     Tailwind's xs/sm/base are pulled down with it so utility-sized text
-     stays in step. */
-  --text-display: 60px;
-  --text-display--line-height: 64px;
-  --text-display--letter-spacing: -0.03em;
-  --text-h2: 40px;
-  --text-h2--line-height: 46px;
+  --text-h2: 34px;
+  --text-h2--line-height: 1.06;
   --text-h2--letter-spacing: -0.02em;
-  --text-h3: 17px;
-  --text-h3--line-height: 24px;
-  --text-h3--letter-spacing: -0.01em;
-  --text-body-lg: 15px;
-  --text-body-lg--line-height: 24px;
-  --text-body: 14px;
-  --text-body--line-height: 22px;
-  --text-body-sm: 12.5px;
-  --text-body-sm--line-height: 19px;
-  --text-label: 10px;
-  --text-label--line-height: 14px;
-  --text-xs: 10.5px;
-  --text-xs--line-height: 15px;
-  --text-sm: 12.5px;
-  --text-sm--line-height: 19px;
-  --text-base: 14px;
-  --text-base--line-height: 22px;
-  --color-ink-faint: var(--ink-faint);
-  --color-rule: var(--rule);
+  --text-h3: 22px;
+  --text-h3--line-height: 1.15;
+  --text-h3--letter-spacing: -0.02em;
+  --text-body-sm: 15.5px;
+  --text-body-sm--line-height: 1.45;
+  --text-base: 17px;
+  --text-base--line-height: 1.5;
+  --text-sm: 15.5px;
+  --text-sm--line-height: 1.45;
+  --text-xs: 14px;
+  --text-xs--line-height: 1.4;
+
+  /* Nothing in a low poly town is rounded. */
+  --radius-control: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+
+  /* The paints: the same ones the jeepney and the arches are done in. */
+  --color-sun: var(--sun);
+  --color-sun-light: var(--sun-light);
+  --color-red: #c62d1f;
+  --color-red-light: #d63a2b;
+  --color-ink: #0d2f3a;
+  --color-bar: var(--bar);
+  --color-soft: var(--soft);
+  --color-body: var(--body);
+
+  --color-ink-faint: var(--body);
+  --color-rule: var(--border);
   --color-available: var(--available);
-  /* Compact controls take 4px; cards keep the larger --radius. */
-  --radius-control: 4px;
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -103,651 +88,127 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/* The look follows the light over Calamba: <html data-t> is day, dawn, dusk
+   or night (src/town/clock.ts), and only these few colours change with it. */
 :root {
-  --radius: 0.875rem;
+  --panel: #ffffff;
+  --ink: #0d2f3a;
+  --body: #2a4a55;
+  --soft: #e6f1f3;
+  --bar: #0d2f3a;
+  --low: #bfe3ee;
+  --top: #4fb0e0;
+  --orb: #ffc22e;
+  --sun: #ffc22e;
+  --sun-light: #ffd15c;
+  --available: #1c7446;
 
-  /* The site'''s springs for CSS transitions, sampled from the same model as
-     SPRING and SNAPPY in lib/motion.ts (0.3s perceived, bounce 0 and 0.15), so
-     CSS and Framer motion share one feel. Each settles in ~450ms: pair them
-     with a 0.45s duration.
-
-     --ease-spring was referenced by .glass-hover but never declared. An
-     undefined var() invalidates the whole transition shorthand at
-     computed-value time, so every glass card'''s hover was snapping instantly. */
-  --ease-spring: linear(0, 0.047, 0.145, 0.266, 0.383, 0.495, 0.591, 0.674, 0.741, 0.798, 0.843, 0.878, 0.905, 0.927, 0.944, 0.958, 0.968, 0.975, 0.981, 0.986, 0.989, 0.992, 0.994, 0.995, 0.997, 0.997, 0.998, 0.999, 1);
-  --ease-snappy: linear(0, 0.045, 0.145, 0.268, 0.396, 0.52, 0.627, 0.718, 0.792, 0.853, 0.899, 0.933, 0.959, 0.977, 0.989, 0.997, 1.001, 1.004, 1.005, 1.006, 1.006, 1.005, 1.004, 1.003, 1.003, 1.002, 1.002, 1.001, 1);
-
-  /* Light-mode greys run darker than a straight inversion of dark mode: the
-     body face is light-weight, so mid-grey on off-white read washed out.
-
-     Editorial neutrals. Not pure greys — each carries a slight cool bias so the
-     ground reads as chosen rather than inherited. */
-  --background: #fafaf9;
-  --foreground: #141414;
-  --card: #ffffff;
-  --card-foreground: #141414;
-  --popover: #ffffff;
-  --popover-foreground: #141414;
-  --primary: #141414;
-  --primary-foreground: #fafaf9;
-  --secondary: #f0f0ef;
-  --secondary-foreground: #141414;
-  --muted: #f0f0ef;
-  --muted-foreground: #4a4a4a;
-  --accent: #f0f0ef;
-  --accent-foreground: #141414;
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: #dcdcdc;
-  --input: #e4e4e4;
-  --ring: #9a9a9a;
-
-  /* design-system extras */
-  --ink-faint: #5c5c5c;
-  --rule: #dcdcdc;
-  --available: #8f6216;
-  --glass-bg: color-mix(in srgb, var(--card) 52%, transparent);
-  --glass-brd: color-mix(in srgb, var(--foreground) 12%, transparent);
-  --glass-hi: color-mix(in srgb, var(--foreground) 6%, transparent);
-  --ambient: 0.16;
-
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: #ffffff;
-  --sidebar-foreground: #141414;
-  --sidebar-primary: #141414;
-  --sidebar-primary-foreground: #fafaf9;
-  --sidebar-accent: #f0f0ef;
-  --sidebar-accent-foreground: #141414;
-  --sidebar-border: #dcdcdc;
-  --sidebar-ring: #9a9a9a;
+  --radius: 0px;
+  --background: var(--panel);
+  --foreground: var(--ink);
+  --card: var(--panel);
+  --card-foreground: var(--ink);
+  --popover: var(--panel);
+  --popover-foreground: var(--ink);
+  --primary: var(--sun);
+  --primary-foreground: #0d2f3a;
+  --secondary: var(--soft);
+  --secondary-foreground: var(--ink);
+  --muted: var(--soft);
+  --muted-foreground: var(--body);
+  --accent: var(--soft);
+  --accent-foreground: var(--ink);
+  --destructive: #b8281b;
+  --border: color-mix(in srgb, var(--ink) 18%, transparent);
+  --input: #6f929d;
+  --ring: var(--sun);
 }
 
-.dark {
-  --background: #0e0e0e;
-  --foreground: #f2f2f2;
-  --card: #141414;
-  --card-foreground: #f2f2f2;
-  --popover: #141414;
-  --popover-foreground: #f2f2f2;
-  --primary: #f2f2f2;
-  --primary-foreground: #141414;
-  --secondary: #1c1c1c;
-  --secondary-foreground: #f2f2f2;
-  --muted: #1c1c1c;
-  --muted-foreground: #a8a8a8;
-  --accent: #1c1c1c;
-  --accent-foreground: #f2f2f2;
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: #242424;
-  --input: #2a2a2a;
-  --ring: #565656;
+:root[data-t="dawn"] {
+  --panel: #fff7f2;
+  --ink: #3b2146;
+  --body: #5d4563;
+  --soft: #ffe6d9;
+  --bar: #3b2146;
+  --low: #ffdcc2;
+  --top: #6f95d6;
+  --orb: #ffb23e;
+}
 
-  --ink-faint: #8f8f8f;
-  --rule: #242424;
-  --available: #d9a441;
-  --glass-bg: color-mix(in srgb, var(--card) 52%, transparent);
-  --glass-brd: color-mix(in srgb, var(--foreground) 12%, transparent);
-  --glass-hi: color-mix(in srgb, var(--foreground) 6%, transparent);
-  --ambient: 0.42;
+:root[data-t="dusk"] {
+  --panel: #fff1e4;
+  --ink: #3a1c3d;
+  --body: #5a3a52;
+  --soft: #ffdcc0;
+  --bar: #3a1c3d;
+  --low: #ffb27a;
+  --top: #5a5fae;
+  --orb: #ff9d2e;
+}
 
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: #141414;
-  --sidebar-foreground: #f2f2f2;
-  --sidebar-primary: #f2f2f2;
-  --sidebar-primary-foreground: #141414;
-  --sidebar-accent: #1c1c1c;
-  --sidebar-accent-foreground: #f2f2f2;
-  --sidebar-border: #242424;
-  --sidebar-ring: #565656;
+:root[data-t="night"] {
+  --panel: #141f4d;
+  --ink: #ffffff;
+  --body: #ccd6ff;
+  --soft: #22307a;
+  --bar: #0a1133;
+  --low: #2f4b8f;
+  --top: #0b1440;
+  --orb: #fff1c4;
+  --available: #5fe39a;
+  --destructive: #ff9c8f;
+  --input: #8797d6;
 }
 
 @layer base {
-  /* The enter and exit animations (dialogs, sheets, tooltips, the
-     accordion) take their curve from --tw-ease: default it to the spring. */
-  *,
-  ::before,
-  ::after,
-  ::backdrop {
-    --tw-ease: var(--ease-spring);
-  }
-
   * {
-    @apply border-border;
+    @apply border-border min-w-0;
   }
 
-  /* Jump links land below the sticky header and the section nav rather than
-     underneath them. `scroll-behavior` is on the root so in-page anchors ease
-     instead of teleporting — and is dropped under reduced motion, where a long
-     smooth scroll is exactly the kind of movement to avoid. */
   html {
-    scroll-behavior: smooth;
+    background: var(--low);
   }
-
-  /* Things thrown or flown across the page (the Approach cards, the project
-     cards leaving the folder) may pass the screen edge; they never widen the
-     page or let it scroll sideways. clip, not hidden, so nothing becomes a
-     scroll container and sticky positioning still works. */
-  html,
-  body {
-    overflow-x: clip;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    html {
-      scroll-behavior: auto;
-    }
-  }
-
-  section[id] {
-    scroll-margin-top: 104px;
-  }
-
 
   body {
-    @apply bg-background text-foreground;
-    font-size: var(--text-body);
-    line-height: var(--text-body--line-height);
+    @apply bg-transparent font-sans text-base text-foreground antialiased;
   }
 
-  /* Shiki dual theme support */
-  .shiki,
-  .shiki span {
-    color: var(--shiki-light);
-    background-color: transparent;
+  h1,
+  h2 {
+    @apply font-display font-semibold;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
   }
 
-  .dark .shiki,
-  .dark .shiki span {
-    color: var(--shiki-dark);
-    background-color: transparent;
+  h3 {
+    @apply font-bold;
+    font-size: 18px;
+    line-height: 1.3;
+    text-wrap: balance;
   }
 
-.prose pre {
-    @apply leading-relaxed bg-transparent! font-mono!;
+  /* A plain link is underlined; one with a class says for itself. */
+  a:not([class]) {
+    text-decoration: underline;
   }
 
-  .prose code {
-    @apply m-0! mx-1! border rounded-md! px-1.5 py-0.5 bg-muted/60 dark:bg-muted/40 text-[13px]! font-mono text-foreground/90!;
+  a {
+    text-underline-offset: 5px;
+    text-decoration-thickness: 2px;
   }
 
-  .prose code::before, .prose code::after {
-    @apply content-none!;
+  button {
+    cursor: pointer;
   }
 
-  .prose h1 {
-    @apply text-2xl! font-semibold! tracking-tight! leading-tight!;
+  button:disabled {
+    cursor: default;
   }
 
-  .prose h2 {
-    @apply text-xl! font-semibold! tracking-tight! leading-tight!;
-  }
-
-  .prose h3 {
-    @apply text-lg! font-semibold! tracking-tight! leading-tight!;
-  }
-
-  .prose h4 {
-    @apply text-base! font-medium! tracking-tight! leading-tight!;
-  }
-
-  .prose h5 {
-    @apply text-base! font-medium! tracking-tight! leading-tight!;
-  }
-
-  .prose h6 {
-    @apply text-base! font-medium! tracking-tight! leading-tight!;
-  }
-
-  .prose a {
-    @apply text-primary underline underline-offset-4;
-  }
-
-  .prose blockquote {
-    @apply border-l-4 border-amber-500! pl-4 italic bg-muted/50 p-4 rounded-md rounded-l-none;
-  }
-
-  .prose blockquote p {
-    @apply m-0!;
-  }
-
-  .prose blockquote p:first-child {
-    @apply mt-0!;
-  }
-
-  /* Task lists (remark-gfm): remove bullet marker so it renders like a pure checklist */
-  .prose :where(ul.contains-task-list):not(:where([class~="not-prose"] *)) {
-    @apply list-none! pl-0!;
-  }
-
-  .prose :where(li.task-list-item):not(:where([class~="not-prose"] *)) {
-    @apply pl-0!;
-  }
-
-  .prose
-    :where(li.task-list-item > input[type="checkbox"]):not(
-      :where([class~="not-prose"] *)
-    ) {
-    @apply mr-2 align-middle!;
-  }
-
-  .prose :where(table):not(:where([class~="not-prose"]) *) {
-    @apply w-full min-w-full;
-    border-collapse: separate;
-    border-spacing: 0;
-  }
-
-  .prose :where(th):not(:where([class~="not-prose"] *)),
-  .prose :where(td):not(:where([class~="not-prose"] *)) {
-    @apply px-6 py-4 align-middle m-0 whitespace-nowrap;
-  }
-
-  .prose tr{
-    @apply hover:bg-accent/50! transition-colors! cursor-pointer! h-10!;
-  }
-
-  .prose :where(th):not(:where([class~="not-prose"] *)) {
-    @apply text-left font-semibold text-foreground border-b border-border m-0! bg-muted/50 p-3! py-2!;
-  }
-
-  .prose :where(td):not(:where([class~="not-prose"] *)) {
-    @apply text-muted-foreground border-b border-border text-sm! p-2!;
-  }
-
-  .prose :where(th:not(:last-child)):not(:where([class~="not-prose"] *)),
-  .prose :where(td:not(:last-child)):not(:where([class~="not-prose"] *)) {
-    @apply border-r border-border;
-  }
-
-  .prose :where(tbody tr:last-child td):not(:where([class~="not-prose"] *)) {
-    @apply border-b-0;
-  }
-
-}
-/* ===========================================================================
-   Editorial design system
-   =========================================================================== */
-
-@layer components {
-  /* --- Glass ---------------------------------------------------------------
-     Frosted panels only read as glass when there is something behind them to
-     refract, which is what #ambient below provides. The ::before is a specular
-     top edge — it is what makes the surface look lit rather than merely
-     translucent. */
-
-  .glass {
-    position: relative;
-    background: var(--glass-bg);
-    -webkit-backdrop-filter: blur(24px) saturate(1.8);
-    backdrop-filter: blur(24px) saturate(1.8);
-    border: 1px solid var(--glass-brd);
-    border-radius: var(--radius);
-    box-shadow:
-      inset 0 1px 0 var(--glass-hi),
-      0 1px 28px -10px rgb(0 0 0 / 0.4);
-  }
-
-  .glass::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto;
-    height: 45%;
-    border-radius: inherit;
-    background: linear-gradient(
-      to bottom,
-      color-mix(in srgb, var(--foreground) 5%, transparent),
-      transparent
-    );
-    pointer-events: none;
-  }
-
-  .glass-hover {
-    transition:
-      transform 0.45s var(--ease-snappy),
-      border-color 0.45s var(--ease-spring),
-      background-color 0.45s var(--ease-spring);
-  }
-
-  /* --- Certificate paper ----------------------------------------------------
-     Warm white stock with a faint grain (two fine noise-like gradients), lit
-     a little from the top, and a shadow that lifts it off the page. */
-  .cert-paper {
-    background:
-      repeating-linear-gradient(115deg, rgb(0 0 0 / 0.01) 0 1px, transparent 1px 4px),
-      linear-gradient(180deg, #fdfcf8, #f6f3ea);
-    box-shadow:
-      0 1px 1px rgb(0 0 0 / 0.08),
-      0 10px 20px -8px rgb(0 0 0 / 0.25),
-      0 30px 60px -24px rgb(0 0 0 / 0.45);
-  }
-
-  /* --- Masking tape (the Projects folder's label) ---------------------------
-     Translucent crepe paper with torn ends: the ends are a jagged clip-path,
-     the crinkle a pair of faint repeating gradients. */
-  .tape {
-    background:
-      repeating-linear-gradient(90deg, rgb(0 0 0 / 0.025) 0 1px, transparent 1px 5px),
-      repeating-linear-gradient(0deg, rgb(255 255 255 / 0.05) 0 2px, transparent 2px 7px),
-      linear-gradient(180deg, rgb(240 228 196 / 0.94), rgb(226 211 172 / 0.94));
-    clip-path: polygon(
-      0% 10%, 2.5% 0%, 97% 3%, 100% 14%, 98.2% 32%, 100% 51%, 97.6% 70%, 100% 87%, 96.5% 100%,
-      3% 97%, 0.4% 84%, 2.2% 64%, 0% 45%, 2.6% 26%
-    );
-  }
-
-  /* --- Icon folder (tech stacks) -------------------------------------------
-     The fan springs out on hover or tap. Tiles get their own compositor layer
-     so moving them never repaints the folder. The front pocket stays put: it
-     blurs what is behind it, and moving a backdrop-filter re-blurs every
-     frame, which is what made the hover stutter. */
-  .folder-tile,
-  .folder-lift {
-    transition:
-      transform 0.45s var(--ease-snappy),
-      opacity 0.45s var(--ease-spring);
-    will-change: transform;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .folder-tile,
-    .folder-lift {
-      transition: none;
-    }
-  }
-
-  .glass-hover:hover {
-    transform: translateY(-2px);
-    border-color: color-mix(in srgb, var(--foreground) 22%, transparent);
-    background: color-mix(in srgb, var(--card) 68%, transparent);
-  }
-
-  /* --- Approach step badge -------------------------------------------------
-     Each step carries its hue as `--step`, one of the four brand colours the
-     ambient field is already built from, so the colour reads as belonging to
-     the page rather than imported with the component.
-
-     Fill and ring are low-alpha mixes so the disc reads as tinted glass, not a
-     solid chip. The icon is darkened on the light ground: those hues are tuned
-     for a near-black page and several — the green worst — fall under the 3:1
-     non-text threshold on #fafaf9 if used raw. */
-
-  .step-badge {
-    background: color-mix(in srgb, var(--step) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--step) 34%, transparent);
-    color: color-mix(in srgb, var(--step) 68%, #000);
-    box-shadow: 0 0 22px -8px color-mix(in srgb, var(--step) 55%, transparent);
-    transition:
-      box-shadow 0.45s var(--ease-spring),
-      border-color 0.45s var(--ease-spring);
-  }
-
-  .dark .step-badge {
-    background: color-mix(in srgb, var(--step) 16%, transparent);
-    border-color: color-mix(in srgb, var(--step) 42%, transparent);
-    color: var(--step);
-  }
-
-  /* The one flourish: the step's hue blooms when its tile is hovered, or
-     when it is the open step in Approach. */
-  .group:hover .step-badge,
-  .step-badge:hover,
-  .step-badge[data-active] {
-    border-color: color-mix(in srgb, var(--step) 62%, transparent);
-    box-shadow: 0 0 34px -6px color-mix(in srgb, var(--step) 75%, transparent);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .step-badge {
-      transition: none;
-    }
-  }
-
-  /* --- Editorial layout ---------------------------------------------------- */
-
-  /* Label: 12/16, weight 500, uppercase with wide tracking. Kept in the mono
-     face — that's a skin choice; the metrics come from the reference. */
-  .label {
-    font-family: var(--font-mono);
-    font-size: var(--text-label);
-    line-height: var(--text-label--line-height);
-    font-weight: 500;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--muted-foreground);
-  }
-
-  /* Label gutter beside a 720px content module. Below the tablet breakpoint
-     the gutter collapses and the module goes fluid — the reference adds
-     vertical separation on mobile rather than compressing the content. */
-  .row {
-    display: grid;
-    grid-template-columns: var(--container-gutter) minmax(0, var(--container-module));
-    gap: var(--spacing-entry);
-    align-items: start;
-  }
-
-  @media (max-width: 809px) {
-    .row {
-      /* minmax(0,...), not 1fr: grid items default to min-width:auto, so a
-         child with a wide min-content pushes the track past the container
-         instead of being contained by it. */
-      grid-template-columns: minmax(0, 1fr);
-      gap: var(--spacing-snug);
-    }
-  }
-
-  /* The page shell: the row width, centred, with the page gutter. */
-  .shell {
-    width: 100%;
-    max-width: var(--container-row);
-    margin-inline: auto;
-    padding-inline: var(--spacing-group);
-  }
-
-  @media (min-width: 810px) {
-    .shell {
-      padding-inline: var(--spacing-entry);
-    }
-  }
-
-  /* Wide band. Below 1200px these do nothing at all, so a section marked wide
-     is indistinguishable from every other one on phone and tablet — it only
-     breaks out where there's genuinely room to. Declared after .shell/.row
-     because they override on source order, not specificity. */
-  @media (min-width: 1200px) {
-    .shell-wide {
-      max-width: var(--container-wide);
-    }
-
-    /* The label leaves the gutter and sits above the row: at this width the
-       content needs the full measure, and a 144px gutter would eat a column. */
-    .row-wide {
-      display: block;
-    }
-
-    .row-wide > .label {
-      margin-bottom: var(--spacing-group);
-    }
+  :focus-visible {
+    outline: 3px solid var(--sun);
+    outline-offset: 3px;
   }
 }
-
-/* --- Ambient field ---------------------------------------------------------
-   Fixed behind everything, tinted from the stack's own brand hues and held at
-   very low saturation so it reads as atmosphere rather than decoration. */
-
-#ambient {
-  position: fixed;
-  inset: -20vmax;
-  z-index: -1;
-  pointer-events: none;
-  opacity: var(--ambient);
-  background:
-    radial-gradient(38vmax 38vmax at 18% 12%, #3178c6 0%, transparent 62%),
-    radial-gradient(34vmax 34vmax at 82% 30%, #3ecf8e 0%, transparent 60%),
-    radial-gradient(40vmax 40vmax at 62% 72%, #d97757 0%, transparent 62%),
-    radial-gradient(30vmax 30vmax at 22% 88%, #ea4b71 0%, transparent 58%);
-  filter: blur(64px) saturate(0.7);
-  animation: ambient-drift 34s ease-in-out infinite alternate;
-}
-
-@keyframes ambient-drift {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(2%, -2.5%, 0) scale(1.06);
-  }
-  100% {
-    transform: translate3d(-2%, 2%, 0) scale(1.02);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #ambient {
-    animation: none;
-  }
-}
-
-/* Theme switch: the new palette grows out of the clicked toggle as a circle
-   (mode-toggle.tsx drives the clip-path). The default cross-fade would fight it. */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-
-/* Chat: the typing dots and the cursor at the end of a streaming reply. */
-.chat-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background: var(--muted-foreground);
-  animation: chat-bob 1.2s ease-in-out infinite;
-}
-.chat-dot:nth-child(2) { animation-delay: 0.15s; }
-.chat-dot:nth-child(3) { animation-delay: 0.3s; }
-@keyframes chat-bob {
-  0%, 80%, 100% { opacity: 0.3; transform: translateY(0); }
-  40% { opacity: 1; transform: translateY(-2px); }
-}
-.chat-caret {
-  display: inline-block;
-  width: 7px;
-  height: 1em;
-  margin-left: 2px;
-  vertical-align: -0.15em;
-  border-radius: 1px;
-  background: currentColor;
-  animation: chat-blink 1s steps(1) infinite;
-}
-@keyframes chat-blink {
-  50% { opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .chat-dot { animation: none; opacity: 0.6; }
-  .chat-caret { animation: none; }
-}
-
-/* Ag, the site pet (ag-pet.tsx). */
-.ag-bob { animation: ag-bob 2.4s ease-in-out infinite; }
-@keyframes ag-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
-.ag-blink { animation: ag-blink 4.5s infinite; transform-box: fill-box; transform-origin: center; }
-@keyframes ag-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
-.ag-chew { animation: ag-chew 0.22s steps(1) infinite; transform-box: fill-box; transform-origin: top; }
-@keyframes ag-chew { 50% { transform: scaleY(2); } }
-.ag-step-0 { animation: ag-step 0.3s steps(1) infinite; }
-.ag-step-1 { animation: ag-step 0.3s steps(1) infinite reverse; }
-@keyframes ag-step { 0% { opacity: 1; } 50% { opacity: 0; } }
-.ag-zzz { animation: ag-zzz 2s ease-out infinite; }
-@keyframes ag-zzz { 0% { opacity: 0; transform: translate(0, 4px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(8px, -14px); } }
-.ag-annoyed { filter: sepia(0.6) saturate(3) hue-rotate(-45deg) drop-shadow(0 2px 0 rgb(0 0 0 / 0.25)); }
-
-/* Ag's speech bubble and menu: a pixel window in Ag's own silver, with
-   notched corners, a bevel and a hard shadow. Same in both themes. */
-.ag-box {
-  --ag-px: 3px;
-  --ag-ink: #2a2d33;
-  background: #f4f5f7;
-  color: #141414;
-  box-shadow:
-    0 calc(-1 * var(--ag-px)) 0 0 var(--ag-ink),
-    0 var(--ag-px) 0 0 var(--ag-ink),
-    calc(-1 * var(--ag-px)) 0 0 0 var(--ag-ink),
-    var(--ag-px) 0 0 0 var(--ag-ink),
-    inset 0 calc(-1 * var(--ag-px)) 0 0 #cfd3d8,
-    inset var(--ag-px) var(--ag-px) 0 0 #ffffff;
-  filter: drop-shadow(var(--ag-px) var(--ag-px) 0 rgb(0 0 0 / 0.3));
-  font-size: 14px;
-  line-height: 1.25;
-  -webkit-font-smoothing: none;
-}
-.ag-item { position: relative; }
-.ag-item:hover, .ag-item:focus-visible { background: #dfe2e6; outline: none; }
-.ag-item:active { transform: translateY(1px); }
-/* the menu cursor: a pixel arrow beside the chosen item */
-.ag-item::before {
-  content: "";
-  position: absolute;
-  left: 3px;
-  top: 50%;
-  width: 6px;
-  height: 10px;
-  margin-top: -5px;
-  background: #2a2d33;
-  /* a stepped triangle, 2px pixels */
-  clip-path: polygon(0 0, 2px 0, 2px 2px, 4px 2px, 4px 4px, 6px 4px, 6px 6px, 4px 6px, 4px 8px, 2px 8px, 2px 10px, 0 10px);
-  opacity: 0;
-}
-.ag-item:hover::before, .ag-item:focus-visible::before { opacity: 1; }
-.ag-kbd {
-  display: inline-block;
-  min-width: 1.4em;
-  padding: 0 4px;
-  margin: 0 5px;
-  background: #fff;
-  box-shadow: 0 -2px 0 0 #2a2d33, 0 2px 0 0 #2a2d33, -2px 0 0 0 #2a2d33, 2px 0 0 0 #2a2d33, inset 0 -2px 0 0 #cfd3d8;
-  font-family: inherit;
-  text-align: center;
-}
-/* the one action in the note: dark, like a pressed key */
-.ag-cta { background: #2a2d33; color: #f4f5f7; padding: 0 12px; height: 30px; cursor: pointer; white-space: nowrap; }
-.ag-cta:hover, .ag-cta:focus-visible { background: #4a4f57; outline: none; }
-.ag-cta:focus-visible { box-shadow: 0 0 0 2px #f4f5f7, 0 0 0 4px #2a2d33; }
-.ag-cta:active { transform: translateY(1px); }
-/* air rushing past Ag while the page scrolls */
-.ag-air {
-  position: absolute;
-  top: 0;
-  width: 3px;
-  background: #cfd3d8;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.2);
-  opacity: 0;
-  animation-duration: 0.32s;
-  animation-timing-function: steps(4);
-  animation-iteration-count: infinite;
-}
-.ag-air-up { animation-name: ag-air-up; }
-.ag-air-down { animation-name: ag-air-down; }
-@keyframes ag-air-up { 0% { opacity: 0; transform: translateY(48px); } 25% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(-36px); } }
-@keyframes ag-air-down { 0% { opacity: 0; transform: translateY(-36px); } 25% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(48px); } }

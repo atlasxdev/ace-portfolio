@@ -12,12 +12,11 @@ import { cn } from "@/lib/utils";
  * a bordered row and shouldn't draw a second box around itself.
  */
 const inputVariants = cva(
-  "w-full text-body-sm text-foreground placeholder:text-ink-faint disabled:cursor-not-allowed disabled:opacity-60",
+  "w-full text-[17px] font-medium text-foreground placeholder:text-body disabled:cursor-not-allowed disabled:opacity-60",
   {
     variants: {
       variant: {
-        default:
-          "rounded-control border border-rule bg-background/60 px-3 py-2.5 transition-colors focus:border-foreground/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+        default: "min-h-13 border-2 border-input bg-card px-3.5 py-3 aria-invalid:border-destructive",
         ghost: "bg-transparent outline-none",
       },
     },

@@ -8,9 +8,8 @@ import { DATA } from "@/data/resume";
  * profile links. Blog posts already emit their own Article schema; the site's
  * root had none.
  *
- * `primaryImageOfPage` points Google's result thumbnail at the AG monogram.
- * Without it Google picked an on-page image of its own (the VizServe logo in
- * the work section). It's a large PNG because Google passes over small images
+ * `primaryImageOfPage` points Google's result thumbnail at the AG plate.
+ * Without it Google picked an on-page image of its own (the VizServe logo). It's a large PNG because Google passes over small images
  * for thumbnails; robots.ts also keeps the company logos out of its reach.
  *
  * Everything below is drawn from DATA rather than restated, so it can't drift

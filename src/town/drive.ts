@@ -1,0 +1,815 @@
+import type { Town, TownState } from "@/components/town/context";
+
+import { eyeFor, LOST, type Eye } from "./camera";
+import { hourInCalamba, phaseOf } from "./clock";
+import { BARANGAYS, CLOSED, HERO, hrefOf, PROJECT_IDS, STOPS } from "./road";
+import type { makeWorld, World } from "./world";
+
+/** The page elements the town is drawn in and driven with. */
+export type Parts = {
+  root: HTMLElement;
+  canvas: HTMLCanvasElement;
+  /** The wide thing you scroll, what makes it wide, and the window that stays put inside it. */
+  road: HTMLElement;
+  length: HTMLElement;
+  view: HTMLElement;
+  slider: HTMLInputElement;
+  ag: HTMLElement;
+  bubble: HTMLElement;
+};
+
+/** The 3D, once it has been downloaded (see load.ts). */
+export type Scenery = {
+  makeWorld: typeof makeWorld;
+  /** The landmarks on the Experience map: which building, and where on the paper. */
+  marks: readonly (readonly [string, number, number, number])[];
+  /** How far along the map's road each one is, 0 to 1. */
+  stopsAt: readonly number[];
+};
+
+const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const ease = (t: number) => t * t * (3 - 2 * t);
+/** One step from a towards b, never past it. */
+const toward = (a: number, b: number, step: number) => (Math.abs(b - a) <= step ? b : a + Math.sign(b - a) * step);
+
+/** A screenful of scrolling drives this many screenfuls of road. */
+const PACE = 2.2;
+const IDS = [HERO, ...STOPS.map((s) => s.id)];
+const PLACES = [0, ...STOPS.map((s) => s.x)];
+const LAST = IDS.length - 1;
+const OFFICE = IDS.indexOf("office");
+const KEYS: Record<string, 1 | -1> = {
+  ArrowRight: 1,
+  ArrowDown: 1,
+  PageDown: 1,
+  " ": 1,
+  ArrowLeft: -1,
+  ArrowUp: -1,
+  PageUp: -1,
+};
+
+type Point = [number, number];
+
+/** Lays a w by h box over four points of the screen. */
+function over(w: number, h: number, [a, b, c, d]: Point[]) {
+  const x1 = b[0] - c[0];
+  const x2 = d[0] - c[0];
+  const x3 = a[0] - b[0] + c[0] - d[0];
+  const y1 = b[1] - c[1];
+  const y2 = d[1] - c[1];
+  const y3 = a[1] - b[1] + c[1] - d[1];
+  const k = x1 * y2 - x2 * y1;
+  const g = (x3 * y2 - x2 * y3) / k;
+  const i = (x1 * y3 - x3 * y1) / k;
+  const m = [
+    (b[0] - a[0] + g * b[0]) / w,
+    (b[1] - a[1] + g * b[1]) / w,
+    0,
+    g / w,
+    (d[0] - a[0] + i * d[0]) / h,
+    (d[1] - a[1] + i * d[1]) / h,
+    0,
+    i / h,
+    0,
+    0,
+    1,
+    0,
+    a[0],
+    a[1],
+    0,
+    1,
+  ];
+  return `matrix3d(${m.map((v) => +v.toFixed(7))})`;
+}
+
+/**
+ * Drives the page. One road, scrolled sideways: the town is drawn on a canvas
+ * behind real page text, and every page of the site is a place on it.
+ *
+ * It's a plain object rather than React state because it runs every frame:
+ * React draws the words once, and this moves them. What React does need to
+ * know (where you are, whether you're parked) is in `getState()`.
+ */
+export class Drive implements Town {
+  readonly initial: TownState;
+  private state: TownState;
+  private readonly heard = new Set<() => void>();
+  private readonly taps = new Set<(id: string) => boolean | void>();
+  private readonly covers = new Set<string>();
+
+  private parts: Parts | null = null;
+  private world: World | null = null;
+  private scenery: Scenery | null = null;
+  private sections: HTMLElement[] = [];
+  private pins: { el: HTMLElement; at: number; size: [number, number] | null }[] = [];
+  private spots: { el: HTMLElement; at: number }[] = [];
+  private off = new AbortController();
+
+  // the screen, and where each stop is on it
+  private w = 0;
+  private h = 0;
+  private short = false;
+  private need = 56;
+  private at: number[] = [];
+  private lift: number[] = [];
+  private gap: number[] = [];
+
+  // the drive
+  private cur = 0;
+  private speed = 0;
+  private headed = -1;
+  private held = false;
+  private dir: 1 | -1 = 1;
+  private idle: ReturnType<typeof setTimeout> | undefined;
+  private running = false;
+  private before = 0;
+
+  // the light
+  private preview: number | null = null;
+  private hour = 10;
+
+  // Ag
+  private line = "";
+  private lineUntil = 0;
+  private lineWide = 0;
+  private happyUntil = 0;
+
+  // things you can play with, kept here so they're right from the first frame
+  private mark = 0;
+  private stage = 0;
+  private readonly bag = new Set<string>();
+  private readonly car = { on: 0, t: 0, back: false, x: 0 };
+
+  private readonly calm = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+
+  /**
+   * @param opened the stop this page's address is at
+   * @param onPark called with a stop's address when the jeepney parks there
+   * @param page whether that address is a whole page over the town
+   * @param onLeave called instead of driving when a whole page (a post, a closed
+   *   road) lies over the town: only the router can take that away
+   */
+  constructor(
+    opened: string,
+    page: boolean,
+    private readonly onPark: (id: string) => void,
+    private readonly onLeave: (href: string) => void,
+  ) {
+    this.initial = {
+      opened,
+      near: opened,
+      parked: null,
+      tall: false,
+      ready: false,
+      plain: false,
+      lost: false,
+      page,
+      arches: [],
+    };
+    this.state = this.initial;
+  }
+
+  // ── What the rest of the page sees ───────────────────────────────────────
+
+  getState = () => this.state;
+
+  subscribe = (fn: () => void) => {
+    this.heard.add(fn);
+    return () => void this.heard.delete(fn);
+  };
+
+  onTap = (fn: (id: string) => boolean | void) => {
+    this.taps.add(fn);
+    return () => void this.taps.delete(fn);
+  };
+
+  private set(change: Partial<TownState>) {
+    const keys = Object.keys(change) as (keyof TownState)[];
+    if (keys.every((k) => this.state[k] === change[k])) return;
+    this.state = { ...this.state, ...change };
+    for (const fn of this.heard) fn();
+  }
+
+  // ── Starting and stopping ────────────────────────────────────────────────
+
+  /** Takes over the page. The words are in place from here; the 3D can come later. */
+  mount(parts: Parts, start: string) {
+    this.parts = parts;
+    this.off = new AbortController();
+    const { road, view, slider } = parts;
+    this.sections = IDS.map((id) => view.querySelector<HTMLElement>(`[data-stop="${id}"]`)!);
+    const owner = (el: Element) => this.sections.indexOf(el.closest<HTMLElement>("[data-stop]")!);
+    this.pins = [...view.querySelectorAll<HTMLElement>("[data-pin]")].map((el) => ({ el, at: owner(el), size: null }));
+    this.spots = [...view.querySelectorAll<HTMLElement>("[data-spot]")].map((el) => ({ el, at: owner(el) }));
+    this.hour = this.preview ?? hourInCalamba();
+
+    const { signal } = this.off;
+    const listen = <K extends keyof WindowEventMap>(k: K, fn: (e: WindowEventMap[K]) => void, passive = true) =>
+      addEventListener(k, fn, { signal, passive });
+
+    road.addEventListener("scroll", this.scrolled, { signal, passive: true });
+    slider.addEventListener(
+      "input",
+      () => {
+        this.headed = -1;
+        road.scrollLeft = Number(slider.value) / PACE;
+      },
+      { signal },
+    );
+    view.addEventListener(
+      "focusin",
+      (e) => {
+        const i = this.sections.indexOf((e.target as Element).closest<HTMLElement>("[data-stop]")!);
+        if (i >= 0 && Math.abs(this.at[i] - this.cur) > this.w * 0.3) this.goTo(i);
+      },
+      { signal },
+    );
+    road.addEventListener("click", this.tapped, { signal });
+    this.watchPointer(road, signal);
+    this.watchTouch(road, signal);
+    listen("wheel", this.wheeled, false);
+    listen("keydown", this.keyed, false);
+    listen("resize", this.layout);
+    listen("pointerdown", () => void (this.held = true));
+    for (const k of ["pointerup", "pointercancel", "touchend"] as const) {
+      listen(k, () => {
+        this.held = false;
+        this.rest(240);
+      });
+    }
+    document.fonts?.addEventListener("loadingdone", this.layout, { signal });
+    const clock = setInterval(this.wake, 1000);
+    signal.addEventListener("abort", () => clearInterval(clock));
+
+    this.layout();
+    this.show(start, true);
+  }
+
+  /** The 3D has arrived. */
+  attach(scenery: Scenery) {
+    if (!this.parts || this.world) return;
+    const small = Math.min(innerWidth, innerHeight) < 600;
+    try {
+      this.world = scenery.makeWorld(this.parts.canvas, { shadow: small ? 2048 : 4096, onload: this.wake });
+    } catch (e) {
+      console.error("The town couldn't be drawn, so the page is a plain one:", e);
+      this.fail();
+      return;
+    }
+    this.scenery = scenery;
+    this.car.t = scenery.stopsAt[this.mark];
+    this.car.x = scenery.marks[this.mark][1];
+    this.world.stage(this.stage, true);
+    this.layout();
+  }
+
+  /** No 3D here: the page becomes an ordinary one you read from top to bottom. */
+  fail() {
+    this.unmount();
+    this.set({ plain: true });
+  }
+
+  unmount() {
+    this.off.abort();
+    clearTimeout(this.idle);
+    this.world?.dispose();
+    this.world = null;
+    this.parts = null;
+    this.running = false;
+    for (const s of this.sections) {
+      s.style.transform = s.style.opacity = "";
+    }
+    this.set({ ready: false });
+  }
+
+  // ── The screen ───────────────────────────────────────────────────────────
+
+  private readonly layout = () => {
+    const p = this.parts;
+    if (!p) return;
+    const keep = this.at.length ? this.nearest() : 0;
+    const w = (this.w = innerWidth);
+    const h = (this.h = innerHeight);
+    const wide = w / h;
+    const tall = wide <= 1;
+    this.short = !tall && h < 690;
+    this.need = tall ? mix(27, 46, clamp((wide - 0.45) / 0.5)) : Math.max(56, 35 * wide) * (h < 680 ? 1.14 : 1);
+    const unit = w / this.need;
+    p.root.style.setProperty("--u", `${unit}px`);
+    const lead = w * (tall ? 1.3 : 1.05);
+    this.at = PLACES.map((x, i) => (i ? lead + (x - PLACES[1]) * unit : 0));
+    this.gap = this.at.map((x, i) => Math.min(w, x - (this.at[i - 1] ?? -w), (this.at[i + 1] ?? x + w) - x));
+    p.length.style.width = `${this.at[LAST] / PACE + w}px`;
+    p.slider.max = String(this.at[LAST]);
+    // a late font mustn't stop a drive that's under way
+    if (this.headed >= 0) this.rest(60);
+    else if (keep) {
+      this.cur = this.at[keep];
+      p.road.scrollLeft = this.cur / PACE;
+    }
+
+    // stops out of sight aren't laid out, so they have to come back to be measured
+    p.root.dataset.measuring = "";
+    // long captions raise the view, so the words always sit on water and never on the sand
+    this.lift = this.sections.map((s, i) => {
+      const words = s.querySelector<HTMLElement>(i ? ".words" : ".intro");
+      if (!words) return 0;
+      const foot = parseFloat(i ? getComputedStyle(s).paddingBottom : getComputedStyle(words).bottom);
+      const top = h - words.offsetHeight - foot;
+      const shore = !i ? (tall ? 0.62 : 0.7) : tall ? 0.5 : s.classList.contains("at-arch") && h > 679 ? 0.66 : 0.7;
+      return clamp((h * shore + 12 - top) / h, 0, 0.2);
+    });
+    for (const el of p.view.querySelectorAll<HTMLElement>(".panel > .in")) {
+      const more = el.scrollHeight > el.clientHeight + 6 && getComputedStyle(el).overflowY === "auto";
+      el.parentElement!.toggleAttribute("data-more", more);
+    }
+    this.measure(tall);
+    delete p.root.dataset.measuring;
+
+    const arches = BARANGAYS.map((b) => this.at[STOPS.findIndex((s) => s.brgy === b) + 1] / this.at[LAST]);
+    this.set({ tall, arches: arches.join() === this.state.arches.join() ? this.state.arches : arches });
+    this.wake();
+  };
+
+  /** Sizes the words that lie on things in the town to what those cover when you're parked there. */
+  private measure(tall: boolean) {
+    const { world } = this;
+    if (!world) return;
+    world.things.tarp.o.visible = !tall;
+    world.lay(tall, this.bag);
+    for (const pin of this.pins) {
+      const { el } = pin;
+      const tarp = el.dataset.pin === "tarp";
+      if (tall && tarp) {
+        // on a tall screen the tarpaulin is an ordinary card
+        el.style.cssText = "";
+        pin.size = null;
+        continue;
+      }
+      world.aim(this.shot(pin.at, 0, tall));
+      const [a, b, c, d] = world.pinAt(el.dataset.pin!, this.w, this.h);
+      const far = (p: Point, q: Point) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+      const w = Math.round((far(a, b) + far(d, c)) / 2);
+      const h = Math.round((far(a, d) + far(b, c)) / 2);
+      pin.size = [w, h];
+      el.style.width = `${w}px`;
+      el.style.height = `${h}px`;
+      el.style.fontSize = `${tarp ? Math.min(w / 60, h / 35) : Math.min(w / 40, h / 8.6)}px`;
+    }
+  }
+
+  private nearest(p = this.cur) {
+    return this.at.reduce((b, x, i) => (Math.abs(x - p) < Math.abs(this.at[b] - p) ? i : b), 0);
+  }
+
+  // ── Driving ──────────────────────────────────────────────────────────────
+
+  go = (id: string, now = false) => {
+    if (this.away()) this.onLeave(hrefOf(id));
+    else this.show(id, now);
+  };
+
+  step = (by: 1 | -1) => {
+    const i = clamp((this.headed >= 0 ? this.headed : this.nearest()) + by, 0, LAST);
+    this.go(IDS[i]);
+  };
+
+  /** Whether something the router put there is in the way of the road. */
+  away = () => this.state.lost || this.state.page;
+
+  /** Drives there, whatever lies over the road. */
+  show = (id: string, now = false) => {
+    const i = IDS.indexOf(id);
+    if (i >= 0) this.goTo(i, now);
+  };
+
+  /** Where the jeepney is, or is on its way to. */
+  heading = () => IDS[this.headed >= 0 ? this.headed : this.nearest()];
+
+  private goTo(i: number, now = false) {
+    const p = this.parts;
+    if (this.state.plain) document.querySelector(`[data-stop="${IDS[i]}"]`)?.scrollIntoView();
+    if (!p) return;
+    i = clamp(i, 0, LAST);
+    this.headed = i;
+    const left = this.at[i] / PACE;
+    if (now || this.calm?.matches) {
+      this.cur = this.at[i];
+      p.road.scrollLeft = left;
+      this.wake();
+      this.rest(60);
+    } else p.road.scrollTo({ left, behavior: "smooth" });
+  }
+
+  private readonly rest = (ms: number) => {
+    clearTimeout(this.idle);
+    this.idle = setTimeout(this.settle, ms);
+  };
+
+  /** Let go between stops and the jeepney rolls on to the next one; at a stop, it parks. */
+  private readonly settle = () => {
+    const p = this.parts;
+    if (this.held || !p) return;
+    // where the road is, even if the picture is still catching up
+    const here = p.road.scrollLeft * PACE;
+    const i = this.nearest(here);
+    if (Math.abs(this.at[i] - here) < 4 && (this.headed < 0 || this.headed === i)) {
+      this.headed = -1;
+      if (this.state.lost || this.covers.size) return;
+      this.set({ parked: IDS[i] });
+      this.onPark(IDS[i]);
+      return;
+    }
+    if (this.headed >= 0) return this.goTo(this.headed);
+    if (this.calm?.matches) return;
+    const next =
+      this.dir > 0 ? this.at.findIndex((x) => x > here + 4) : this.at.findLastIndex((x: number) => x < here - 4);
+    this.goTo(next < 0 ? i : next);
+  };
+
+  private left = 0;
+  private readonly scrolled = () => {
+    const now = this.parts!.road.scrollLeft;
+    if (Math.abs(now - this.left) > 1) this.dir = now > this.left ? 1 : -1;
+    this.left = now;
+    this.wake();
+    this.rest(180);
+  };
+
+  private readonly keyed = (e: KeyboardEvent) => {
+    if (this.covers.size || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+    const at = e.target as Element;
+    if (at !== this.parts?.slider && at.closest("input, textarea, select, [role=dialog]")) return;
+    // a button or a link keeps the keys that press it
+    if (e.key === " " && at.closest("a, button")) return;
+    const by = KEYS[e.key];
+    if (by) {
+      e.preventDefault();
+      this.step(by);
+    } else if (e.key === "Home") this.goTo(0);
+    else if (e.key === "End") this.goTo(LAST);
+  };
+
+  /** An up-and-down wheel drives too, unless it's over a panel with more to read. */
+  private readonly wheeled = (e: WheelEvent) => {
+    if (e.ctrlKey || this.covers.size || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    const el = (e.target as Element).closest?.<HTMLElement>(".panel[data-more] > .in, [data-scrolls]");
+    if (el) {
+      if (el.hasAttribute("data-scrolls")) return;
+      if (e.deltaY > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0) return;
+    }
+    e.preventDefault();
+    this.headed = -1;
+    this.parts!.road.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 32 : 1);
+  };
+
+  /** So does an up-and-down swipe, and it keeps rolling when you let go. */
+  private watchTouch(road: HTMLElement, signal: AbortSignal) {
+    let last: { x: number; y: number; t: number } | null = null;
+    let fling = 0;
+    const on = <K extends "touchstart" | "touchmove" | "touchend">(k: K, fn: (e: TouchEvent) => void) =>
+      road.addEventListener(k, fn, { signal, passive: true });
+    on("touchstart", (e) => {
+      fling = 0;
+      this.headed = -1;
+      const reading = (e.target as Element).closest(".panel[data-more] > .in");
+      last = reading ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp };
+    });
+    on("touchmove", (e) => {
+      if (!last) return;
+      const { clientX: x, clientY: y } = e.touches[0];
+      const dy = last.y - y;
+      if (Math.abs(dy) > Math.abs(last.x - x)) {
+        road.scrollLeft += dy * 1.3;
+        fling = (dy * 1.3) / Math.max(8, e.timeStamp - last.t);
+      }
+      last = { x, y, t: e.timeStamp };
+    });
+    on("touchend", () => {
+      const roll = () => {
+        if (Math.abs(fling) < 0.05 || signal.aborted) return;
+        road.scrollLeft += fling * 16;
+        fling *= 0.94;
+        requestAnimationFrame(roll);
+      };
+      if (!this.calm?.matches && last) roll();
+    });
+  }
+
+  // ── Touching the town ────────────────────────────────────────────────────
+
+  /** Whether a click landed on the town itself and not on somebody's words. */
+  private onGround(e: Event) {
+    const el = e.target as Element;
+    const p = this.parts!;
+    return el === p.road || el === p.view || el === p.length || el.matches("[data-stop]");
+  }
+
+  private under(e: MouseEvent) {
+    return this.world!.pickAt((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+  }
+
+  private readonly tapped = (e: MouseEvent) => {
+    if (!this.world || !this.onGround(e)) return;
+    const hit = this.under(e);
+    if (!hit) return;
+    for (const fn of this.taps) if (fn(hit.id)) return;
+    const isle = /^isle(\d+)$/.exec(hit.id);
+    if (isle) {
+      this.go(PROJECT_IDS[Number(isle[1])]);
+      return;
+    }
+    if (hit.id === "jeep") {
+      this.say("Beep beep!", { ms: 1200, happy: true });
+      return;
+    }
+    if (!this.calm?.matches) this.world.poke(hit);
+    this.wake();
+  };
+
+  /** The pointer turns into a hand over what can be tapped; checked a few times a second. */
+  private watchPointer(road: HTMLElement, signal: AbortSignal) {
+    let last = 0;
+    road.addEventListener(
+      "pointermove",
+      (e) => {
+        if (e.pointerType !== "mouse" || !this.world || e.timeStamp - last < 90) return;
+        last = e.timeStamp;
+        road.style.cursor = this.onGround(e) && this.under(e) ? "pointer" : "";
+      },
+      { signal, passive: true },
+    );
+  }
+
+  hop = (id: string, height = 1.1) => {
+    if (this.calm?.matches) return;
+    this.world?.jump(id, height);
+    this.wake();
+  };
+
+  setMark = (n: number) => {
+    this.mark = n;
+    if (this.calm?.matches && this.scenery) this.car.x = this.scenery.marks[n][1];
+    else this.hop(`mark${n}`);
+    this.wake();
+  };
+
+  setStage = (n: number) => {
+    this.stage = n;
+    this.world?.stage(n, this.calm?.matches ?? false);
+    this.wake();
+  };
+
+  setGood = (n: number, inside: boolean) => {
+    const id = `good${n}`;
+    if (inside) this.bag.add(id);
+    else this.bag.delete(id);
+    this.world?.send(id, inside, this.state.tall, this.calm?.matches ?? false);
+    this.wake();
+  };
+
+  say = (line: string, { ms = 1800, happy = false }: { ms?: number; happy?: boolean } = {}) => {
+    const now = performance.now();
+    this.line = line;
+    this.lineUntil = now + ms;
+    if (happy) this.happyUntil = now + 1000;
+    this.wake();
+  };
+
+  setHour = (hour: number | null) => {
+    this.preview = hour;
+    this.wake();
+  };
+
+  setLost = (lost: boolean) => {
+    this.set({ lost, parked: null });
+    this.wake();
+  };
+
+  setCovered = (who: string, covered: boolean) => {
+    if (covered) this.covers.add(who);
+    else this.covers.delete(who);
+    this.set({ page: this.covers.has("post") });
+    if (this.covers.size) this.set({ parked: null });
+    else if (this.parts) this.rest(60);
+  };
+
+  /**
+   * Where the jeepney is on the Experience map: how much of it is there and
+   * not on the road, and how far along the map's own road it has got.
+   */
+  private ride(dt: number) {
+    const { car, scenery } = this;
+    if (!scenery) return { k: 0, t: 0, back: false };
+    const on = Math.abs(this.at[OFFICE] - this.cur) < this.w * 0.22 ? 1 : 0;
+    const to = scenery.stopsAt[this.mark];
+    const x = scenery.marks[this.mark][1];
+    if (this.calm?.matches) {
+      car.on = on;
+      car.t = to;
+      car.x = x;
+    } else {
+      car.on = toward(car.on, on, dt / 0.42);
+      if (car.on > 0.9) {
+        car.back = to < car.t - 1e-4 || (car.back && to === car.t);
+        car.t = toward(car.t, to, dt * Math.max(0.16, Math.abs(to - car.t) * 2.6));
+        if (to > car.t) car.back = false;
+      }
+      car.x += (x - car.x) * (1 - Math.exp(-dt * 7));
+      if (Math.abs(car.x - x) < 0.02) car.x = x;
+    }
+    return {
+      k: ease(car.on),
+      t: car.t,
+      back: car.back,
+      moving: car.on !== on || (on && (car.t !== to || car.x !== x)),
+    };
+  }
+
+  // ── Drawing ──────────────────────────────────────────────────────────────
+
+  private readonly wake = () => {
+    if (this.running || !this.parts) return;
+    this.running = true;
+    this.before = 0;
+    requestAnimationFrame(this.frame);
+  };
+
+  private reach(eye: Eye, tall: boolean) {
+    if (!eye.fit && !eye.tall) return this.need * (eye.zoom ?? 1);
+    const across = (eye.fit ?? 0) * (tall ? Math.max(1, this.w / this.h / 0.47) : 1);
+    // 136: the header and the road bar
+    return Math.max(across, eye.tall && !tall ? (eye.tall * this.w) / (this.h - 136) : 0);
+  }
+
+  /** The camera between stop i and the next one, t of the way there. */
+  private shot(i: number, t: number, tall = this.state.tall) {
+    const { w, h, need } = this;
+    const screen = { tall, short: this.short };
+    const j = Math.min(LAST, i + 1);
+    const a = eyeFor(IDS[i], screen);
+    const b = eyeFor(IDS[j], screen);
+    const q = ease(t);
+    const wide = w / h;
+    const e = i ? 1 : q;
+    const at = (key: keyof Eye) => mix(a[key] ?? 0, b[key] ?? 0, q);
+    const open = tall ? Math.max(75, (75 * wide) / 0.46) : Math.max(96, 60 * wide);
+    const far = (k: number, eye: Eye) => (k ? this.reach(eye, tall) : open);
+    // the map is wider than a phone, so there the view slides along it with the jeepney
+    const map = tall ? (i === OFFICE ? 1 - q : j === OFFICE && i !== j ? q : 0) * this.car.x : 0;
+    const parked = -need * 0.29;
+    return {
+      x: mix(PLACES[i], PLACES[j], t),
+      w,
+      h,
+      need: mix(far(i, a), far(j, b), q),
+      high: at("high"),
+      look: at("look"),
+      side: at("side"),
+      ahead: at("ahead"),
+      pan: at("pan") + map,
+      fov: tall ? mix(44, 40, e) : 32,
+      shift: [at("sx"), at("sy") + mix(this.lift[i], this.lift[i + 1] ?? 0, q)] as [number, number],
+      jeepAt: tall ? mix(9, mix(a.jeep ?? parked, b.jeep ?? parked, q), e) : at("jeep"),
+    };
+  }
+
+  private readonly frame = (now: number) => {
+    const p = this.parts;
+    if (!p) {
+      this.running = false;
+      return;
+    }
+    const { w, h, at } = this;
+    const { tall, lost } = this.state;
+    const still = this.calm?.matches ?? false;
+    // never zero: two frames can share a timestamp, and the speed is divided by this
+    const dt = this.before ? clamp((now - this.before) / 1000, 0.001, 0.05) : 0.016;
+    this.before = now;
+
+    const target = p.road.scrollLeft * PACE;
+    const was = this.cur;
+    this.cur = still ? target : mix(this.cur, target, 1 - Math.exp(-dt * 10));
+    if (Math.abs(target - this.cur) < 0.6) this.cur = target;
+    const { cur } = this;
+    this.speed = mix(this.speed, (cur - was) / dt / w, 1 - Math.exp(-dt * 12));
+    if (Math.abs(this.speed) < 0.002) this.speed = 0;
+    const { speed } = this;
+
+    const want = this.preview ?? hourInCalamba();
+    this.hour = still || Math.abs(want - this.hour) < 0.01 ? want : mix(this.hour, want, 1 - Math.exp(-dt * 9));
+    const light = document.documentElement.dataset;
+    const phase = phaseOf(this.hour);
+    if (light.t !== phase) light.t = phase;
+
+    // which two stops are we between?
+    let i = 0;
+    while (i < LAST - 1 && cur >= at[i + 1]) i++;
+    this.slide();
+    if (document.activeElement !== p.slider || Math.abs(Number(p.slider.value) - cur) > 2) p.slider.value = String(cur);
+    p.root.style.setProperty("--done", (cur / at[LAST]).toFixed(4));
+    const near = this.nearest();
+    this.set({ near: IDS[near] });
+    if (this.state.parked && Math.abs(at[IDS.indexOf(this.state.parked)] - cur) > w * 0.3) this.set({ parked: null });
+
+    let busy = false;
+    if (this.world) {
+      const shot = this.shot(i, clamp((cur - at[i]) / (at[i + 1] - at[i])));
+      const ride = this.ride(dt);
+      const jeepAt = lost ? -14 : shot.jeepAt;
+      const happy = now < this.happyUntil;
+      this.world.render({
+        ...shot,
+        ...(lost && { x: CLOSED, need: this.need, ...LOST[tall ? "tall" : "wide"] }),
+        time: this.hour,
+        dpr: Math.min(devicePixelRatio || 1, tall ? 2 : 1.75),
+        jeepAt,
+        spin: (shot.x + jeepAt) / 0.754 + ride.t * 90,
+        onMap: ride,
+        mood: happy ? "happy" : speed > 1.8 ? "down" : speed < -1.8 ? "up" : "hello",
+        squash: clamp(1 + speed * 0.1, 0.72, 1.32) * (happy ? 1 + Math.sin((this.happyUntil - now) / 60) * 0.07 : 1),
+        bump: speed && !still ? Math.abs(Math.sin(cur / 60)) * 0.05 * clamp(Math.abs(speed)) : 0,
+        lean: still ? 0 : clamp(speed * 0.012, -0.04, 0.04),
+      });
+      this.follow();
+      this.speak(now, near);
+      this.set({ ready: true });
+      busy = this.world.busy() || Boolean(ride.moving);
+    }
+
+    const changing = Math.abs(want - this.hour) > 0.004;
+    if (cur !== target || speed || changing || now < this.lineUntil || now < this.happyUntil || busy) {
+      requestAnimationFrame(this.frame);
+    } else this.running = false;
+  };
+
+  /** Moves each stop's words with the road, and fades them as you leave. */
+  private slide() {
+    const { w, cur } = this;
+    this.sections.forEach((s, n) => {
+      const d = this.at[n] - cur;
+      const far = Math.abs(d) > w * 1.05;
+      if (s.hasAttribute("data-off") !== far) s.toggleAttribute("data-off", far);
+      if (far) {
+        s.removeAttribute("data-there");
+        return;
+      }
+      const lies = s.classList.contains("still");
+      const beside = lies || s.classList.contains("at-panel");
+      const o = !n
+        ? 1
+        : beside
+          ? clamp(2.05 - Math.abs(d) / (this.gap[n] * 0.33))
+          : clamp(1.6 - Math.abs(d) / (this.gap[n] * 0.27));
+      if (!lies) s.style.transform = `translate3d(${d}px,0,0)`;
+      s.style.opacity = String(o);
+      s.toggleAttribute("data-there", o > 0.5);
+    });
+  }
+
+  /** Keeps the words that lie on things on those things, and the signs above theirs. */
+  private follow() {
+    const { w, h } = this;
+    const world = this.world!;
+    for (const { el, at, size } of this.pins) {
+      if (size && !this.sections[at].hasAttribute("data-off")) {
+        el.style.transform = over(...size, world.pinAt(el.dataset.pin!, w, h));
+      }
+    }
+    for (const { el, at } of this.spots) {
+      if (this.sections[at].hasAttribute("data-off")) continue;
+      if (this.state.tall && el.closest(".goods")) {
+        // no room for tags on a phone: there they're a list of buttons
+        el.style.transform = "";
+        continue;
+      }
+      const { spot, up, out } = el.dataset;
+      const [x, y] = world.spotAt(spot!, Number(up ?? 0), Number(out ?? 0), w, h);
+      const above = el.classList.contains("over") ? "-100%" : "0";
+      el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,${above})`;
+    }
+  }
+
+  /** Ag's button and speech bubble, over Ag. */
+  private speak(now: number, near: number) {
+    const { ag, bubble } = this.parts!;
+    const { w, h, cur, speed } = this;
+    const { tall, lost } = this.state;
+    const [x, y] = this.world!.agAt(w, h);
+    ag.style.transform = `translate(${x}px,${y + 26}px)`;
+    if (Math.abs(speed) > 2.4 && now > this.lineUntil) this.say(speed > 0 ? "Wheee!" : "Backing up!", { ms: 700 });
+    const line =
+      now < this.lineUntil ? this.line : lost ? "Wrong way!" : cur < w * 0.06 && !tall ? "Scroll and I’ll drive." : "";
+    if (line && bubble.textContent !== line) {
+      bubble.textContent = line;
+      this.lineWide = bubble.offsetWidth;
+    }
+    bubble.style.opacity = line ? "1" : "0";
+    // the jeepney starts near the left edge, where the name is, so there it speaks to the left
+    const left = !near && !tall && !lost;
+    const from = clamp(x - (left ? 132 : 0), 12, Math.max(12, w - this.lineWide - 12));
+    bubble.style.transform = `translate(${from}px,${y - 62}px)`;
+    bubble.toggleAttribute("data-left", left);
+  }
+}
