@@ -100,7 +100,8 @@ function pageContext(page: unknown) {
   if (typeof page !== "string") return "";
   const slug = page.match(/^\/blog\/([\w-]+)\/?$/)?.[1];
   const post = slug && allPosts.find((p) => p._meta.path.replace(/\.mdx$/, "") === slug);
-  if (post) return `\n\nThe visitor is reading the post "${post.title}" right now. "This post", "this" or "here" means that post.`;
+  if (post)
+    return `\n\nThe visitor is reading the post "${post.title}" right now. "This post", "this" or "here" means that post.`;
   if (/^\/[\w-]*\/?$/.test(page)) return `\n\nThe visitor is on the ${page === "/" ? "home" : page} page of the site.`;
   return "";
 }

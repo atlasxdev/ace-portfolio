@@ -124,6 +124,7 @@ function Poster({ project }: { project: Project }) {
       {/* What its page says, for readers that can't open it: search engines, and a page without 3D. */}
       <div className="film-more">
         <p className="meta">{years(project.dates)}</p>
+        {video && <p>{video.blurb}</p>}
         <p>
           <Rich text={project.description} />
         </p>

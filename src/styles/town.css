@@ -471,8 +471,8 @@
   /* On the corner, so the card is no wider for it. */
   .ag-care.ag-sound {
     position: absolute;
-    top: -12px;
-    right: -12px;
+    top: -15px;
+    right: -15px;
     width: 31px;
     height: 31px;
   }
@@ -1024,6 +1024,10 @@
 
     .ag-care:not(.ag-sound) {
       width: 29px;
+    }
+
+    .ag-care.ag-sound {
+      right: -20px;
     }
 
     .ag-care svg {

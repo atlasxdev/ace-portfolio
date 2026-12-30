@@ -1009,7 +1009,7 @@ export class Drive implements Town {
     };
     const at = (side: Side) => {
       const [left, top] = place[side];
-      return [clamp(left, 12, Math.max(12, w - wide - 12)), clamp(top, 82, h - 74 - high)];
+      return [clamp(left, 12, Math.max(12, w - wide - 22)), clamp(top, 82, h - 74 - high)];
     };
     // Its own spot at this stop, or wherever else round the jeepney is clear of the words on this screen.
     const spot = `${guide?.ask ?? line} ${w} ${h} ${wide} ${high}`;

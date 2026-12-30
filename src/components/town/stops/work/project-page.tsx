@@ -73,6 +73,7 @@ export function ProjectPage({
         <div className="project-text">
           <DialogTitle className="text-[42px] leading-[1.06] portrait:text-[32px]">{project.title}</DialogTitle>
           <p className="meta">{years(project.dates)}</p>
+          {video && <p className="font-semibold">{video.blurb}</p>}
           <p>
             <Rich text={project.description} />
           </p>
