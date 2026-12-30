@@ -41,6 +41,8 @@ function makeFish(paint: Material) {
 /** How long the house takes to come up, and the dust to settle. */
 const RISE = 340;
 const DUST = 560;
+/** How long after one building of the city the next one goes up. */
+const NEXT = 210;
 /** How long a machine runs for. */
 const RUN = 2600;
 
@@ -76,7 +78,7 @@ export function makeMotion(scene: Scene, paint: Material, things: Record<string,
 
   /** Makes a thing hop, unless it's in the air already. */
   const jump = (id: string, arc = 1.8) => {
-    if (!moves.has(id) && rising?.id !== id) move(id, arc, 420);
+    if (!moves.has(id) && !growing.has(id) && rising?.id !== id) move(id, arc, 420);
   };
 
   /** Puts everything where it goes on this screen. Wide and tall ones lay the same things out differently. */
@@ -122,6 +124,32 @@ export function makeMotion(scene: Scene, paint: Material, things: Record<string,
     if (quiet) return;
     if (up) rising = { id: `stage${n}`, t0: performance.now() };
     else move(n < 0 ? "stage-lot" : `stage${n}`, 0.5, 240);
+  };
+
+  /** When each building of the city that's on its way up starts. */
+  const growing = new Map<string, number>();
+  /** Stands these up one after another, in this order, and takes away the rest of the `all` they belong to. */
+  const raise = (all: string[], ids: string[], quiet = false) => {
+    const now = performance.now();
+    let n = 0;
+    for (const id of all) {
+      const { o } = things[id];
+      if (!ids.includes(id) || quiet) {
+        growing.delete(id);
+        o.scale.set(1, 1, 1);
+        o.visible = ids.includes(id);
+      } else if (!o.visible && !growing.has(id)) growing.set(id, now + 120 + n++ * NEXT);
+    }
+  };
+  const drawGrowing = (now: number) => {
+    for (const [id, t0] of growing) {
+      if (now < t0) continue;
+      const { o } = things[id];
+      const u = clamp((now - t0) / RISE) - 1;
+      o.visible = true;
+      o.scale.set(1, Math.max(0.02, 1 + 2.5 * u ** 3 + 1.5 * u ** 2), 1);
+      if (!u) growing.delete(id);
+    }
   };
 
   /** Stands the house up at once, if it's still on its way. */
@@ -207,14 +235,16 @@ export function makeMotion(scene: Scene, paint: Material, things: Record<string,
     lay,
     run,
     stage,
+    raise,
     splash,
     tick(now: number) {
       drawMoves(now);
       drawRuns(now);
       drawRise(now);
+      drawGrowing(now);
       drawSplash(now);
     },
     /** Something is still in the air. */
-    busy: () => moves.size > 0 || runs.size > 0 || rising !== null || splashed !== null,
+    busy: () => moves.size > 0 || runs.size > 0 || growing.size > 0 || rising !== null || splashed !== null,
   };
 }

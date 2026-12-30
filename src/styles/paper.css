@@ -777,8 +777,7 @@
   }
 
   /* Paper is paper, whatever the hour. */
-  .letter,
-  .id {
+  .letter {
     --panel: #ffffff;
     --card: #ffffff;
     --ink: #0d2f3a;

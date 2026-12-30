@@ -17,8 +17,11 @@ const isTown = (x: number) => smooth(HOME - 18, HOME - 4, x);
 
 const ROADMAP = stopAt("roadmap")!.x;
 const SHOP = stopAt("talyer")!.x;
+const CITY = stopAt("office")!.x;
 /** The two big fronts, which nothing should grow or stand in front of. */
 const FRONTS = ["cinema", "store"].map((id) => stopAt(id)!);
+/** The city on Experience has two rows of its own, as far back as the village's houses. */
+const nearCity = (x: number) => x > CITY - 23 && x < CITY + 43;
 const nearFront = (x: number, more = 0) => FRONTS.some((s) => Math.abs(x - s.x) < s.r + more);
 
 const nearArch = (x: number, r = 5) => BARANGAYS.some((b) => Math.abs(b.arch - x) < r);
@@ -146,7 +149,7 @@ function sideStreets(b: Build) {
 function powerLines(b: Build) {
   const poles: [x: number, z: number][] = [];
   for (let x = HOME + 31; x < X1 - 10; x += 23) {
-    const far = nearMap(x, 34) || nearFront(x, 6);
+    const far = nearMap(x, 34) || nearFront(x, 6) || nearCity(x);
     poles.push([x + (nearArch(x, 4) ? 7 : 0), roadZ(x) - (far ? 39 : 19)]);
   }
   poles.forEach(([x, z], i) => {
@@ -451,7 +454,7 @@ function trees(b: Build) {
 /** A row of houses, `d` from the road and at least `gap` apart. */
 function houses(b: Build, g: Build, d: number, gap: number) {
   for (let x = 40; x < X1 - 20; x += rr(gap, gap + 3)) {
-    if ((d > -20 && nearLot(x, 0.5)) || nearArch(x, 6.5) || nearMap(x)) continue;
+    if ((d > -20 && nearLot(x, 0.5)) || nearArch(x, 6.5) || nearMap(x) || nearCity(x)) continue;
     const z = roadZ(x) + d + rr(-1.5, 1.5);
     const y = height(x, z) - 0.1;
     const turn = rr(-0.2, 0.2);

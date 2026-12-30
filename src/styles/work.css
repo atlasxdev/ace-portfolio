@@ -158,137 +158,297 @@
     letter-spacing: -0.01em;
   }
 
-  /* ── Experience: a company ID for each job, on its lanyard ───────────── */
-  .panel.jobs {
-    width: min(1060px, 69vw);
-    background: none;
+  /* ── Experience: a city with a sign on every building, and a panel with the rest ── */
+  .city-signs button {
+    display: grid;
+    max-width: 158px;
+    padding: 6px 11px 7px;
+    background: #fff;
+    color: #0d2f3a;
+    font-size: 14.5px;
+    line-height: 1.24;
+    text-align: center;
+    text-wrap: balance;
+    opacity: 0;
+    transition:
+      opacity 0.2s,
+      translate 0.2s;
+    translate: 0 8px;
+  }
+
+  /* Each goes up with its building, a little after the one before (see NEXT in motion.ts). */
+  .city-signs[data-begun] button {
+    opacity: 1;
+    transition-delay: calc(var(--n) * 0.21s + 0.2s);
+    translate: 0 0;
+  }
+
+  .city-signs[data-begun] button[data-later] {
+    opacity: 0;
+    transition-delay: 0s;
+    visibility: hidden;
+  }
+
+  .city-signs b {
+    font-size: 15.5px;
+    font-weight: 700;
+  }
+
+  .city-signs .city-job {
+    max-width: 190px;
+    padding: 7px 13px 8px;
+    background: #0d2f3a;
+    color: #fff;
+  }
+
+  .city-signs .city-job b {
+    font: 600 16.5px/1.14 var(--font-display);
+    letter-spacing: -0.015em;
+  }
+
+  /* The newest one says it all on two lines, so it stays under the header. */
+  .city-signs .newest {
+    display: block;
+    max-width: none;
+    white-space: nowrap;
+  }
+
+  .city-signs .newest b {
+    display: block;
+    font-size: 21px;
+  }
+
+  .city-signs button:is(:hover, [aria-pressed="true"]) {
+    background: #ffc22e;
+    color: #0d2f3a;
+  }
+
+  .city-signs li:has(button:is(:hover, [aria-pressed="true"])) {
+    z-index: 1;
+  }
+
+  /* Paper is paper, whatever the hour. */
+  .panel.career {
+    --panel: #ffffff;
+    --ink: #0d2f3a;
+    --body: #2a4a55;
+    position: absolute;
+    right: 48px;
+    bottom: 84px;
+    width: min(900px, calc(100vw - 500px));
+    max-height: none;
     clip-path: none;
   }
 
-  .panel.jobs::before {
+  .panel.career::before {
     display: none;
   }
 
-  /* They swing past its edges, so it can't be a box that scrolls. */
-  .panel.jobs > .in {
-    padding: 0;
-    overflow: visible;
+  .panel.career > .in {
+    gap: 0;
+    padding: 16px 24px 18px;
   }
 
-  .ids {
-    display: grid;
-    grid-template-columns: 1.62fr 1fr;
-    gap: 22px;
-    align-items: start;
-  }
-
-  .id {
-    --strap: #4457a8;
-    --strap-2: #394a92;
-    position: relative;
-    padding: 0 28px 26px;
-    background: linear-gradient(118deg, #ffffff 0 58%, #f1f5f7 58%);
-    color: #0d2f3a;
-    transform-origin: 50% -80px;
-  }
-
-  .id:nth-child(even) {
-    --strap: #23292e;
-    --strap-2: #14181b;
-  }
-
-  /* The lanyard, from past the top of the screen to the slot it's clipped through. */
-  .id::before {
-    content: "";
-    position: absolute;
-    left: calc(50% - 22px);
-    bottom: calc(100% - 20px);
-    width: 44px;
-    height: 60vh;
-    background: linear-gradient(118deg, var(--strap) 50%, var(--strap-2) 50%) 0 0/44px 88px;
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), 66% 100%, 34% 100%, 0 calc(100% - 26px));
-  }
-
-  /* The slot. */
-  .id::after {
-    content: "";
-    position: absolute;
-    top: 12px;
-    left: calc(50% - 36px);
-    width: 72px;
-    height: 10px;
-    background: #fff;
-    opacity: 0.9;
-  }
-
-  .id-company {
+  .career-top {
     display: flex;
     align-items: center;
-    gap: 16px;
-    margin-inline: -28px;
-    padding: 36px 28px 16px;
-    background: linear-gradient(118deg, var(--strap) 0 54%, var(--strap-2) 54%);
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .panel .career-top :is(h1, h2) {
+    padding: 0;
+    font-size: 21px;
+    line-height: 1.1;
+  }
+
+  /* What the city was like in each of its years. */
+  .years {
+    display: flex;
+    gap: 4px;
+  }
+
+  .years button {
+    padding: 4px 12px 5px;
+    background: #e8eef0;
+    color: #0d2f3a;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .years button:hover {
+    background: #d5dfe3;
+  }
+
+  .years button[aria-pressed="true"] {
+    background: #0d2f3a;
     color: #fff;
   }
 
-  .id-company img {
-    width: 68px;
-    height: 68px;
-    padding: 6px;
-    background: #fff;
+  .career-job {
+    display: grid;
+    grid-template-columns: 270px 1fr;
+    gap: 26px;
+  }
+
+  .career-job:not([data-on]) {
+    display: none;
+  }
+
+  .firm-name {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .firm-name img {
+    flex: none;
+    width: 46px;
+    height: 46px;
     object-fit: contain;
   }
 
-  .panel .id-company p {
+  .panel .firm-name p {
     display: grid;
-    color: #fff;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+
+  .firm-name a {
+    color: var(--ink);
     font-size: 16px;
-    line-height: 1.35;
-  }
-
-  .id-company a {
-    font-size: 18px;
     font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
   }
 
-  .id h3 {
-    margin-top: 18px;
+  /* One step for each role, the newest on top, with a line up through them. */
+  .roles {
+    display: grid;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .roles li {
+    position: relative;
+  }
+
+  .roles:has(li + li) li {
+    padding-left: 24px;
+  }
+
+  .roles:has(li + li) li::before {
+    content: "";
+    position: absolute;
+    top: 4px;
+    left: 0;
+    width: 13px;
+    height: 13px;
+    background: #b8c6cc;
+  }
+
+  .roles:has(li + li) li:first-child::before {
+    background: #d23a2a;
+  }
+
+  .roles li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    inset: 17px auto -14px 5px;
+    width: 3px;
+    background: #b8c6cc;
+  }
+
+  .roles h3 {
+    color: var(--ink);
+    font: 700 16px/1.2 var(--font-sans);
+    letter-spacing: 0;
+  }
+
+  .roles li:first-child h3 {
     color: #b8281b;
-    font: 600 38px/1.04 var(--font-display);
+    font: 600 21px/1.06 var(--font-display);
     letter-spacing: -0.02em;
   }
 
-  .id:nth-child(even) h3 {
-    font-size: 30px;
+  .panel .roles p {
+    margin-top: 2px;
+    font-size: 15px;
+    line-height: 1.3;
   }
 
-  .id-dates {
+  .dids {
     display: grid;
+    align-content: start;
+  }
+
+  .dids h4 {
+    color: var(--ink);
+    font: 700 16.5px/1.3 var(--font-sans);
+  }
+
+  .dids h4 button {
+    width: 100%;
+    padding: 6px 0 7px;
+    font: inherit;
+    text-align: left;
+  }
+
+  .dids h4 button:hover {
+    text-decoration: underline;
+    text-decoration-color: #ffc22e;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 4px;
+  }
+
+  [data-view="list"] .dids li + li {
+    border-top: 1px solid #d5dfe3;
+  }
+
+  [data-view="list"] .dids li > div,
+  [data-view="one"] .dids li:not([data-on]) {
+    display: none;
+  }
+
+  [data-view="all"] .dids {
+    gap: 12px;
+  }
+
+  [data-view="one"] .dids h4 {
+    color: #b8281b;
+    font: 600 25px/1.12 var(--font-display);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .panel .dids p {
     margin-top: 6px;
+    font-size: 16.5px;
+    line-height: 1.42;
+  }
+
+  .did-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+    margin-top: 8px;
+  }
+
+  .did-links :is(a, button) {
+    padding: 3px 0;
+    color: var(--ink);
     font-size: 16px;
-    line-height: 1.4;
-  }
-
-  .id-dates strong {
-    font-size: 18px;
-  }
-
-  .id-did {
-    display: grid;
-    gap: 9px;
-    margin-top: 14px;
-    padding-top: 14px;
-    border-top: 2px solid #d5dfe3;
-    font-size: 16px;
-    line-height: 1.4;
-  }
-
-  .id-did b {
     font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: #ffc22e;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 4px;
   }
 
-  [data-t="night"] .id {
-    background: linear-gradient(118deg, #e9eefb 0 58%, #dbe3f5 58%);
+  .did-links :is(a, button):hover {
+    color: #b8281b;
   }
 
   .flags button,
@@ -853,8 +1013,130 @@
     text-underline-offset: 3px;
   }
 
+  /* ── Laptops: more room for the city ── */
+  @media (max-height: 820px) and (min-aspect-ratio: 1/1) {
+    .city-signs button {
+      max-width: 142px;
+      padding: 5px 8px 6px;
+      font-size: 13.5px;
+      line-height: 1.2;
+    }
+
+    .city-signs b {
+      font-size: 14.5px;
+    }
+
+    .city-signs .city-job:not(.newest) {
+      max-width: 160px;
+      padding: 5px 10px 6px;
+    }
+
+    .city-signs .city-job b {
+      font-size: 15px;
+    }
+
+    .city-signs .newest {
+      padding: 3px 10px 4px;
+    }
+
+    .city-signs .newest b {
+      font-size: 19px;
+    }
+
+    .panel.career {
+      bottom: 74px;
+    }
+
+    .panel.career > .in {
+      padding: 11px 20px 12px;
+    }
+
+    .career-top {
+      margin-bottom: 7px;
+    }
+
+    .roles {
+      gap: 7px;
+      margin-top: 8px;
+    }
+
+    .dids h4 button {
+      padding: 3px 0 4px;
+    }
+
+    .dids h4 {
+      font-size: 15.5px;
+    }
+
+    [data-view="one"] .dids h4 {
+      font-size: 22px;
+    }
+
+    .panel .dids p {
+      margin-top: 4px;
+      font-size: 15.5px;
+      line-height: 1.38;
+    }
+  }
+
   /* ── Narrower desktops ───────────────────────────────────────────────── */
   @media (max-width: 1180px) and (min-aspect-ratio: 1/1) {
+    .panel.career {
+      right: 24px;
+      width: min(700px, calc(100vw - 340px));
+    }
+
+    .career-job {
+      grid-template-columns: 226px 1fr;
+      gap: 16px;
+    }
+
+    .roles h3,
+    .firm-name a {
+      font-size: 14.5px;
+    }
+
+    .roles li:first-child h3 {
+      font-size: 19px;
+    }
+
+    .panel :is(.firm-name, .roles) p {
+      font-size: 14px;
+    }
+
+    .firm-name img {
+      width: 38px;
+      height: 38px;
+    }
+
+    .dids h4 {
+      font-size: 14.5px;
+    }
+
+    .city-signs button {
+      max-width: 124px;
+      padding: 4px 7px 5px;
+      font-size: 13px;
+      line-height: 1.18;
+    }
+
+    .city-signs b {
+      font-size: 13.5px;
+    }
+
+    .city-signs .city-job:not(.newest) {
+      max-width: 142px;
+      padding: 5px 8px 6px;
+    }
+
+    .city-signs .city-job b {
+      font-size: 13.5px;
+    }
+
+    .city-signs .newest b {
+      font-size: 17px;
+    }
+
     .legend article {
       grid-template-columns: 196px 1fr;
       column-gap: 22px;
@@ -1019,48 +1301,109 @@
 
   /* ── Short ones: a laptop with the browser's bars all showing ────────── */
   @media (max-height: 680px) and (min-aspect-ratio: 1/1) {
-    /* Here the longer ID doesn't fit, so it scrolls, and the lanyards go. */
-    .panel.jobs {
-      width: 74vw;
+    .city-signs button {
+      max-width: 120px;
+      padding: 2px 7px 3px;
+      font-size: 12.5px;
+      line-height: 1.14;
     }
 
-    .panel.jobs > .in {
-      overflow: hidden auto;
+    .city-signs b {
+      font-size: 13px;
     }
 
-    .id::before,
-    .id::after {
-      display: none;
+    .city-signs .city-job:not(.newest) {
+      max-width: 140px;
+      padding: 3px 5px 4px;
     }
 
-    .id {
-      padding: 0 22px 16px;
+    .city-signs .city-job b {
+      font-size: 13px;
     }
 
-    .id-company {
-      gap: 12px;
-      margin-inline: -22px;
-      padding: 10px 22px;
+    .city-signs .newest b {
+      font-size: 16px;
     }
 
-    .id-company img {
-      width: 44px;
-      height: 44px;
-      padding: 4px;
+    .panel.career {
+      bottom: 68px;
     }
 
-    .id h3,
-    .id:nth-child(even) h3 {
-      margin-top: 12px;
-      font-size: 26px;
+    .panel.career > .in {
+      padding: 6px 16px 6px;
     }
 
-    .id-did {
-      gap: 5px;
-      margin-top: 9px;
-      padding-top: 9px;
+    .career-top {
+      margin-bottom: 4px;
+    }
+
+    .panel .career-top :is(h1, h2) {
+      font-size: 17px;
+    }
+
+    .years button {
+      padding: 2px 10px 3px;
+      font-size: 14px;
+    }
+
+    .career-job {
+      grid-template-columns: 232px 1fr;
+      gap: 18px;
+    }
+
+    .firm-name img {
+      width: 32px;
+      height: 32px;
+    }
+
+    .roles {
+      gap: 4px;
+      margin-top: 5px;
+    }
+
+    .roles li:first-child h3 {
+      font-size: 17px;
+    }
+
+    .roles h3,
+    .firm-name a {
       font-size: 14.5px;
-      line-height: 1.35;
+    }
+
+    .panel :is(.firm-name, .roles) p {
+      margin-top: 0;
+      font-size: 13.5px;
+      line-height: 1.24;
+    }
+
+    .dids h4 button {
+      padding: 1px 0 2px;
+    }
+
+    .dids h4 {
+      font-size: 14px;
+    }
+
+    [data-view="one"] .dids h4 {
+      font-size: 19px;
+    }
+
+    .panel .dids p {
+      margin-top: 2px;
+      font-size: 14.5px;
+      line-height: 1.34;
+    }
+
+    .did-links {
+      margin-top: 3px;
+    }
+
+    .did-links :is(a, button) {
+      font-size: 14.5px;
+    }
+
+    [data-view="all"] .dids {
+      gap: 5px;
     }
 
     .legend img {
@@ -1245,36 +1588,107 @@
       padding: 3px 9px 0;
     }
 
-    .panel.jobs {
-      width: min(620px, 100%);
-      max-height: 62vh;
-    }
-
-    .panel.jobs > .in {
-      overflow: hidden auto;
-    }
-
-    .ids {
-      grid-template-columns: 1fr;
-    }
-
-    .id::before,
-    .id::after {
+    /* No room for signs on the buildings: the panel has every one of them, with the city over it. */
+    .city-signs {
       display: none;
     }
 
-    .id {
-      padding: 0 20px 20px;
+    .panel.career {
+      inset: auto 12px 78px;
+      width: auto;
+      max-width: 640px;
+      max-height: 54vh;
+      margin-inline: auto;
     }
 
-    .id-company {
-      margin-inline: -20px;
-      padding: 14px 20px;
+    .panel.career > .in {
+      padding: 14px 16px 16px;
+      scrollbar-width: none;
     }
 
-    .id h3,
-    .id:nth-child(even) h3 {
-      font-size: 29px;
+    .panel .career-top :is(h1, h2) {
+      font-size: min(17px, 4.3vw);
+      white-space: nowrap;
+    }
+
+    .years button {
+      padding: 7px 9px 8px;
+      font-size: 14px;
+    }
+
+    .career-job,
+    .career-job:not([data-on]) {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .career-job + .career-job {
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 3px solid #0d2f3a;
+    }
+
+    .roles li:first-child h3 {
+      font-size: 23px;
+    }
+
+    /* What was done there, each opening under itself. */
+    .career-job .dids {
+      gap: 0;
+    }
+
+    .career-job .dids li,
+    [data-view="one"] .dids li:not([data-on]) {
+      display: block;
+      border-top: 1px solid #d5dfe3;
+    }
+
+    .career-job[data-view] .dids h4 {
+      color: var(--ink);
+      font: 700 16.5px/1.28 var(--font-sans);
+      letter-spacing: 0;
+    }
+
+    .dids h4 button {
+      position: relative;
+      min-height: 44px;
+      padding: 10px 30px 11px 0;
+    }
+
+    /* Says that it opens, and which way. */
+    .dids h4 button::after {
+      content: "";
+      position: absolute;
+      top: calc(50% - 4px);
+      right: 4px;
+      width: 14px;
+      height: 9px;
+      background: #d23a2a;
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      transition: rotate 0.18s;
+    }
+
+    .dids h4 button[aria-expanded="true"]::after {
+      rotate: 180deg;
+    }
+
+    .career-job[data-view] .dids li > div {
+      display: none;
+      padding-bottom: 14px;
+    }
+
+    .career-job[data-view] .dids li[data-on] > div {
+      display: block;
+    }
+
+    .panel .dids p {
+      margin-top: 0;
+      font-size: 16px;
+    }
+
+    .did-links :is(a, button) {
+      padding: 8px 0;
     }
 
     .legend img {
@@ -1473,6 +1887,34 @@
   }
 
   :root:not([data-js]) {
+    .city-signs,
+    .years {
+      display: none;
+    }
+
+    .career-job,
+    .career-job:not([data-on]) {
+      display: grid;
+    }
+
+    .career-job + .career-job {
+      margin-top: 24px;
+    }
+
+    .career-job[data-view] .dids {
+      gap: 14px;
+    }
+
+    .career-job[data-view] .dids li,
+    .career-job[data-view] .dids li > div {
+      display: block;
+      border: 0;
+    }
+
+    .panel.career {
+      width: 100%;
+    }
+
     .map-print,
     .flags,
     .machines,

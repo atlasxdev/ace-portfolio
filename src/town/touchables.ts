@@ -7,6 +7,8 @@ import { MILESTONES } from "./road";
 import { housePlan, plot } from "./places";
 import { signpost } from "./signpost";
 import { store, tindera, WINDOW } from "./store";
+import { FLOORS, SIGHTS } from "@/data/career";
+import { city, FLOOR, floorsOf, GROUND, LANDMARKS } from "./city";
 import { floor, MACHINE_AT, MACHINES, type Moving, shed } from "./workshop";
 import { C, person, bush } from "./things";
 
@@ -146,49 +148,6 @@ function map(b: Build) {
   b.pin("roadmap", 24, 4.4, -12.4, mapY(-12.4, 6.4) + 0.2, 6.3, true);
 }
 
-// ── Experience: the office, with somebody on the way in ────────────────────
-function office(b: Build, g: Build) {
-  b.box(17, 0.3, 12, PAVE, 3.4, 0, -0.4);
-  b.at(3, 0.3, -2.6, 0, () =>
-    g.at(3, 0.3, -2.6, 0, () => {
-      b.box(11, 13.4, 6.4, "#4457a8");
-      b.box(11.6, 0.6, 7, CREAM, 0, 13.4, 0);
-      for (let row = 0; row < 3; row++) {
-        b.box(11.3, 0.34, 6.7, CREAM, 0, 4 + row * 3.1, 0);
-        for (const x of [-3.9, -1.3, 1.3, 3.9]) g.box(1.9, 1.9, 0.14, C.glass, x, 4.9 + row * 3.1, 3.2);
-      }
-      g.box(2.8, 3, 0.14, C.glass, 0, 0, 3.24);
-      b.box(4.4, 0.36, 2, "#56c7e3", 0, 3.3, 4);
-      for (const x of [-3.7, 3.7]) g.box(2.3, 2, 0.14, C.glass, x, 1, 3.2);
-      // a screen on the roof, with its work on it
-      b.box(6.4, 4.2, 0.5, INK, 0, 14.4, 0.6);
-      g.box(5.6, 3.4, 0.1, C.glass, 0, 14.8, 0.92);
-      for (const [y, w, c] of [
-        [17.2, 3.2, C.yellow],
-        [16.3, 4.4, "#ffffff"],
-        [15.4, 2.4, C.red],
-      ] as const)
-        b.box(w, 0.42, 0.1, c, (w - 5) / 2, y, 1);
-    }),
-  );
-  // the ID is on its lanyard already
-  const staff = (x: number, z: number, r: number, shirt: string) =>
-    b.at(
-      x,
-      0.3,
-      z,
-      r,
-      () => {
-        person(b, shirt, "#24386f");
-        b.box(0.34, 0.42, 0.08, "#ffffff", 0, 0.98, 0.32);
-      },
-      1.3,
-    );
-  staff(-0.4, 3.4, 0.4, "#56c7e3");
-  staff(6.6, 3.6, -0.5, "#f0b93a");
-  b.at(9.8, 0.3, 2.6, 0, () => bush(b, 1.2));
-}
-
 // ── Contact: a mailbox, with something in it ────────────────────────────────
 function mailbox(b: Build) {
   b.geo(new THREE.CylinderGeometry(8.6, 9, 0.35, 9), "#8cc653", { p: [0, 0.1, 0], s: [1.1, 1, 0.66] }, 0.05);
@@ -232,6 +191,11 @@ function mailbox(b: Build) {
 /** Where the house on the list goes up. */
 const HOUSE: Spot = { wide: [17, 0, 0] };
 
+const standing = ({ wide, tall }: { wide: [number, number]; tall: [number, number] }, y: number): Spot => ({
+  wide: [wide[0], y, wide[1]],
+  tall: [tall[0], y, tall[1]],
+});
+
 /** What stands at each of these stops, beyond its lot. */
 export const parts = (LOTS: Record<string, Maker>): Record<string, Part[]> => ({
   roadmap: MARKS.map(([lot, x, z, s], i) => ({
@@ -254,6 +218,22 @@ export const parts = (LOTS: Record<string, Maker>): Record<string, Part[]> => ({
     ...[0, 1, 2, 3, 4].map((i) => ({ id: "stage" + i, make: LOTS["w" + i], scale: 1.15, at: HOUSE, off: true })),
     { id: "stage-lot", make: (b) => aside(() => plot(b)), scale: 1.15, at: HOUSE },
     { id: "stage-plan", make: (b) => aside(() => housePlan(b)), scale: 1.15, at: HOUSE, chalk: true },
+  ],
+  office: [
+    ...FLOORS.map((f) => ({
+      id: f.id,
+      make: ((b, g) => aside(() => floorsOf(f)(b, g))) as Maker,
+      scale: 1,
+      off: true,
+      at: standing(f, GROUND + f.up * FLOOR),
+    })),
+    ...SIGHTS.map((s) => ({
+      id: s.id,
+      make: ((b, g) => aside(() => LANDMARKS[s.kind](b, g))) as Maker,
+      scale: 1,
+      off: true,
+      at: standing(s, GROUND),
+    })),
   ],
   talyer: [
     {
@@ -279,7 +259,7 @@ export const TOWN3: Record<string, Maker> = {
   cinema,
   store,
   roadmap: map,
-  office,
+  office: (b) => aside(() => city(b)),
   lot: signpost,
   w0: (b) => {
     for (const [x, z] of [

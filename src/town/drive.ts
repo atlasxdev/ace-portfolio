@@ -2,6 +2,7 @@ import type { Town, TownState } from "@/components/town/context";
 import { type AgSound, play } from "@/lib/ag-sounds";
 
 import { eyeFor, LOST, type Eye } from "./camera";
+import { CITY } from "@/data/career";
 import { hourInCalamba, phaseOf } from "./clock";
 import { type Side, tourOf } from "./guide";
 import type { JeepMood } from "./jeep";
@@ -192,6 +193,7 @@ export class Drive implements Town {
   // things you can play with, kept here so they're right from the first frame
   private mark = 0;
   private stage = -1;
+  private city: string[] = [];
   private readonly car = { on: 0, t: 0, back: false, x: 0 };
 
   // the town by itself
@@ -748,6 +750,12 @@ export class Drive implements Town {
     this.wake();
   };
 
+  setCity = (ids: string[], now = false) => {
+    this.city = ids;
+    if (this.state.ready) this.world?.raise(CITY, ids, now || (this.calm?.matches ?? false));
+    this.wake();
+  };
+
   run = (n: number) => {
     if (!this.calm?.matches) this.world?.run(`good${n}`);
     this.wake();
@@ -1055,7 +1063,11 @@ export class Drive implements Town {
         this.follow();
         this.speak(now, near, cur === target && !speed && !this.up);
       }
-      this.set({ ready: true });
+      if (!this.state.ready) {
+        this.set({ ready: true });
+        // it only starts to grow once there's somebody to see it
+        this.setCity(this.city);
+      }
       busy = this.world.busy() || Boolean(ride.moving) || now - this.poppedAt < POP;
     }
 

@@ -98,6 +98,10 @@ export const ROOM: Record<string, [on: number, arch: number, r: number]> = {
   w0: [70, -1, 19],
   store: [WIDE / 2 + 62, WIDE / 2 + 9, WIDE / 2 + 9],
   talyer: [60, 0, 33],
+  // the city stands to the right of its arch
+  office: [106, 31, 38],
+  // clear of the city's last buildings
+  awards: [80, 13, 17],
 };
 
 /** Where the plaza is, the first stop after the name on the hill. */
@@ -146,7 +150,7 @@ function build() {
         z: 0,
         kind: "panel",
         brgy,
-        r: ROOM[id]?.[2] ?? (["office", "line", "awards", "campus"].includes(id) ? 17 : 13),
+        r: ROOM[id]?.[2] ?? (["line", "campus"].includes(id) ? 17 : 13),
         name: NAMES[id] ?? brgy.label,
         href: HREFS[id] ?? `/#${brgy.id}`,
       });

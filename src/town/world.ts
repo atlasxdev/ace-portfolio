@@ -327,7 +327,7 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
   }
 
   return {
-    /** The things that stand on their own, by id: each lot, mark, good, stage, isle and gate, and the tarpaulin. */
+    /** The things that stand on their own, by id: each lot, mark, good, stage, building, isle and gate, and the tarpaulin. */
     things,
     render,
     aim,
@@ -344,6 +344,7 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
     run: motion.run,
     lay: motion.lay,
     stage: motion.stage,
+    raise: motion.raise,
     /** Something is still moving, so there's another frame to draw. */
     busy: motion.busy,
     dispose,

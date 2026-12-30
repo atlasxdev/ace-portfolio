@@ -43,31 +43,80 @@ export const DATA = {
     },
   },
 
+  /** Newest first. On Experience a job is a building, each role some floors of it, and what was done there its landmarks. */
   work: [
     {
       company: "VizServe Private Limited",
       href: "https://vizserve.com",
-      badges: [],
       location: "Remote/Hybrid",
-      title: "System Engineer I",
-      previousTitle: "Associate System Developer (Jan 2025 – Jan 2026)",
       logoUrl: "/orgs/vizserve.png",
-      start: "January 2025",
-      end: "Present",
-      description:
-        "- Replaced a legacy admissions portal with a self-service parent portal, carrying 1,539 applications across 3 academic years, serving 888 parents in AY2025 and digitizing 11,368 documents.\n- Configured Manatal ATS and built a WordPress careers portal on its REST API, cutting screening from 3 days to same-day for 200+ monthly applicants and manual data entry by 80%.\n- Automated background and reference checks in n8n for 100+ candidates weekly, lifting response rates 25%.\n- Consolidated spreadsheet-based school operations into one platform, collapsing a multi-day per-term report card process to minutes.\n- Launched a HitPay online store and inventory for the group's uniform and supplies shop across 7 product categories, giving families a single checkout in place of manual order-taking.",
+      wall: "#4457a8",
+      roles: [
+        { title: "System Engineer I", start: "January 2026", end: "Present" },
+        { title: "Associate System Developer", start: "January 2025", end: "January 2026" },
+      ],
+      did: [
+        {
+          what: "Admissions portal",
+          headline: "Replaced the old admissions portal with one parents use themselves",
+          sign: "Parents enrol themselves",
+          landmark: "school",
+          project: "Online Admission System",
+          text: "Replaced a legacy admissions portal with a self-service parent portal, carrying 1,539 applications across 3 academic years, serving 888 parents in AY2025 and digitizing 11,368 documents.",
+        },
+        {
+          what: "Hiring pipeline",
+          headline: "Cut hiring screening from 3 days to same day",
+          sign: "3 days to same day",
+          landmark: "hiring",
+          project: "Recruitment Process Automation",
+          text: "Configured Manatal ATS and built a WordPress careers portal on its REST API, cutting screening from 3 days to same-day for 200+ monthly applicants and manual data entry by 80%.",
+        },
+        {
+          what: "Background checks",
+          headline: "Automated background and reference checks",
+          sign: "Automated",
+          landmark: "checks",
+          project: "Recruitment Process Automation",
+          text: "Automated background and reference checks in n8n for 100+ candidates weekly, lifting response rates 25%.",
+        },
+        {
+          what: "School records",
+          headline: "Cut report cards from days to minutes",
+          sign: "Days to minutes",
+          landmark: "records",
+          project: "Student Information System",
+          text: "Consolidated spreadsheet-based school operations into one platform, collapsing a multi-day per-term report card process to minutes.",
+        },
+        {
+          what: "Online store",
+          headline: "Launched the online store, replacing manual orders",
+          sign: "Orders moved online",
+          landmark: "shop",
+          project: "HAPI Online Store",
+          text: "Launched a HitPay online store and inventory for the group's uniform and supplies shop across 7 product categories, giving families a single checkout in place of manual order-taking.",
+        },
+      ],
     },
     {
       company: "Lamina Studios",
       href: "https://laminastudios.com/",
-      badges: [],
       location: "Remote",
-      title: "Frontend Developer Intern",
       logoUrl: "/orgs/lamina-studios.png",
-      start: "January 2024",
-      end: "May 2024",
-      description:
-        "- Built a registration system for truck drivers and helpers in Laravel and BladewindUI, taking sign-up off paper and into a single reviewable flow.\n- Designed multi-step forms with saved drafts and field-level validation, so applicants could stop and resume without losing an entry and submissions arrived complete.",
+      wall: "#2b3338",
+      roles: [{ title: "Frontend Developer Intern", start: "January 2024", end: "May 2024" }],
+      did: [
+        {
+          what: "Driver registration",
+          headline: "Took driver sign-up off paper",
+          text: "Built a registration system for truck drivers and helpers in Laravel and BladewindUI, taking sign-up off paper and into a single reviewable flow.",
+        },
+        {
+          what: "Forms that save",
+          headline: "Built forms you can stop and come back to",
+          text: "Designed multi-step forms with saved drafts and field-level validation, so applicants could stop and resume without losing an entry and submissions arrived complete.",
+        },
+      ],
     },
   ],
   education: [
@@ -127,8 +176,10 @@ export const DATA = {
         poster: "/projects/admissions-demo.jpg",
         duration: 21,
         uploadDate: "2026-10-06",
-        shows: "enrolment that used to mean chasing paperwork; documents checked (missing and expired passes flagged) before they're sent; the parent dashboard showing exactly what's missing; drafts that save themselves; and a live clip of a parent resuming a draft.",
-        blurb: "Self-service enrolment for parents: drafts that save themselves, and documents checked before they're sent.",
+        shows:
+          "enrolment that used to mean chasing paperwork; documents checked (missing and expired passes flagged) before they're sent; the parent dashboard showing exactly what's missing; drafts that save themselves; and a live clip of a parent resuming a draft.",
+        blurb:
+          "Self-service enrolment for parents: drafts that save themselves, and documents checked before they're sent.",
       },
       links: [
         { type: "Case study", href: "/blog/admissions-portal-rebuild" },
@@ -150,8 +201,10 @@ export const DATA = {
         poster: "/projects/sis-demo.jpg",
         duration: 22,
         uploadDate: "2026-10-06",
-        shows: "school records that used to live in spreadsheets; a grading sheet where teachers enter raw scores and the system computes the totals and grades; a report card that builds itself; one student record behind every module; and a live clip from a class list to a report card.",
-        blurb: "One student record behind grades, attendance and report cards. Teachers enter raw scores; the system does the maths.",
+        shows:
+          "school records that used to live in spreadsheets; a grading sheet where teachers enter raw scores and the system computes the totals and grades; a report card that builds itself; one student record behind every module; and a live clip from a class list to a report card.",
+        blurb:
+          "One student record behind grades, attendance and report cards. Teachers enter raw scores; the system does the maths.",
       },
       links: [],
     },
@@ -209,8 +262,10 @@ export const DATA = {
         poster: "/projects/marginalia-study.jpg",
         duration: 28,
         uploadDate: "2026-10-13",
-        shows: "an exam three days away and the notes piling up; Mochi, the pixel study buddy, popping in; a PDF of lecture notes turning into flashcards; a study session where Mochi slumps at a wrong answer and the card flips to an explanation; and a practice exam score, the weak topics and a study playlist.",
-        blurb: "Your own notes become flashcards, and a pixel buddy studies them with you: it checks your answers, explains what you miss and runs practice exams.",
+        shows:
+          "an exam three days away and the notes piling up; Mochi, the pixel study buddy, popping in; a PDF of lecture notes turning into flashcards; a study session where Mochi slumps at a wrong answer and the card flips to an explanation; and a practice exam score, the weak topics and a study playlist.",
+        blurb:
+          "Your own notes become flashcards, and a pixel buddy studies them with you: it checks your answers, explains what you miss and runs practice exams.",
       },
       links: [
         { type: "Website", href: "https://marginalia.aceguevarra.xyz/" },
@@ -232,8 +287,10 @@ export const DATA = {
         poster: "/projects/dma-demo.jpg",
         duration: 22,
         uploadDate: "2026-10-06",
-        shows: "a meal typed in plain words (sinigang na baboy with rice) on the live site; how each part affects blood sugar; the healthier swaps it suggested; and the portion tip drawn as a plate (half vegetables, a quarter protein, a quarter carbs).",
-        blurb: "Describe a meal in your own words and get how it affects blood sugar, healthier swaps and portion tips. Filipino dishes included.",
+        shows:
+          "a meal typed in plain words (sinigang na baboy with rice) on the live site; how each part affects blood sugar; the healthier swaps it suggested; and the portion tip drawn as a plate (half vegetables, a quarter protein, a quarter carbs).",
+        blurb:
+          "Describe a meal in your own words and get how it affects blood sugar, healthier swaps and portion tips. Filipino dishes included.",
       },
       links: [
         { type: "Website", href: "https://diabetes-meal-assistant.vercel.app/" },

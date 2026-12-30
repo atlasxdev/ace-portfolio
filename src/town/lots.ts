@@ -167,6 +167,12 @@ export function makeLots(scene: Scene, paint: Material, glass: Material, onload:
       const { x } = STOPS.find((s) => s.id === q.stops[0])!;
       gate.place = (tall) => (tall ? [x + 1.6, 0, home[2] - 3] : home);
     }
+    if (q.id === "experience") {
+      // On a phone the city fills the view from side to side, and the arch stands behind it.
+      const { home } = gate;
+      const { x, z } = STOPS.find((s) => s.id === q.stops[0])!;
+      gate.place = (tall) => (tall ? [x - 11.5, 0, z - 27] : home);
+    }
     if (q.id === "journey") {
       // The map fills a phone from side to side, so there the arch stands behind it.
       const { home } = gate;

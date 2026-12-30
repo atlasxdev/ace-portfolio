@@ -15,7 +15,7 @@ const TOUR: Record<string, Told> = {
     ask: "Which project should I see first?",
     side: "down",
   },
-  office: { line: "Ace’s jobs so far.", ask: "What does Ace do now?", side: "down" },
+  office: { line: "Tap a building for more.", ask: "What does Ace do now?", side: "down" },
   awards: { line: "Both of these came from work.", ask: "What did Ace win these for?", side: "down" },
   w0: { line: "This is how Ace works.", ask: "How does Ace start a project?", side: "down" },
   store: { line: "Tap a tool to see where Ace used it.", ask: "What’s Ace’s main stack?", side: "down" },

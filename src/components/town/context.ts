@@ -22,6 +22,8 @@ export type Town = {
   setMark(n: number): void;
   /** How far up the house is, 0 to 4. */
   setStage(n: number): void;
+  /** Which buildings of the city on Experience are up, by their ids in src/data/career.ts. New ones grow. */
+  setCity(ids: string[], now?: boolean): void;
   /** Runs a machine in the workshop. */
   run(n: number): void;
   /** Ag says something from the jeepney's roof, happily if you like. */

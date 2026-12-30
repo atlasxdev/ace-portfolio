@@ -77,10 +77,11 @@ const EYES = {
     { high: 17, look: 5, side: -4, pan: 10, fit: 31, sy: 0.225, jeep: 4 },
     { high: 14, look: 12, pan: -2.6, fit: 64, tall: 29, jeep: -27 },
   ],
-  // two company IDs take up more of the screen than any other words
   office: [
-    { high: 12.5, look: 6.6, side: -9, sx: -0.405, jeep: -12.5, zoom: 1.8 },
-    { high: 19, look: 4, side: -7, pan: -5, sx: 0.01, sy: 0.2, zoom: 1.4 },
+    { high: 36, look: 2.4, ahead: -5, pan: 2, fit: 83, tall: 43, sy: 0.07, jeep: -27 },
+    { high: 56, look: 3, ahead: -6, fit: 37.5, sy: 0.215, jeep: -27 },
+    { high: 36, look: 2.4, ahead: -5, pan: 9, fit: 96, tall: 39.5, sy: 0.029, jeep: -27 },
+    { high: 36, look: 2.4, ahead: -5, pan: 2, fit: 83, sy: 0.095, jeep: -27 },
   ],
   // the newspaper and the signboard are wide, so the camera steps back and gives them room
   news: [

@@ -35,12 +35,10 @@ export const AG_PROFILE = [
     "Work experience",
     DATA.work.map((w) =>
       [
-        `  - ${w.title} at ${w.company} (${w.start} - ${w.end}, ${w.location})`,
-        "previousTitle" in w && w.previousTitle ? `    Previously: ${w.previousTitle}` : "",
-        bullets(w.description),
-      ]
-        .filter(Boolean)
-        .join("\n"),
+        `  - ${w.company} (${w.location})`,
+        ...w.roles.map((r) => `    ${r.title}, ${r.start} - ${r.end}`),
+        bullets(w.did.map((d) => d.text).join("\n")),
+      ].join("\n"),
     ),
   ),
 

@@ -98,7 +98,7 @@ function recruiterBrief() {
   const [job] = DATA.work;
   return {
     content: [
-      `${DATA.name} is a full-stack and automation engineer, currently ${job.title} at ${job.company} (since ${job.start}). He builds web apps, internal tools and automations, and lately focuses on AI-augmented development.`,
+      `${DATA.name} is a full-stack and automation engineer, currently ${job.roles[0].title} at ${job.company} (there since ${job.roles.at(-1)!.start}). He builds web apps, internal tools and automations, and lately focuses on AI-augmented development.`,
       `Core stack: ${TECH_BAND.slice(0, 8)
         .map((t) => t.name)
         .join(", ")}.`,
