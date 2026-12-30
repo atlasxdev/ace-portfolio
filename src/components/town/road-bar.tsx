@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import { MapIcon } from "lucide-react";
 import { useState } from "react";
 
 import { useTown, useTownState } from "@/components/town/context";
+import { TownMap } from "@/components/town/town-map";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { BARANGAYS, HERO, stopAt, STOPS } from "@/town/road";
 
@@ -21,6 +22,7 @@ export function RoadBar({ slider }: { slider: React.Ref<HTMLInputElement> }) {
   const near = useTownState((s) => s.near);
   const lost = useTownState((s) => s.lost);
   const arches = useTownState((s) => s.arches);
+  const tall = useTownState((s) => s.tall);
   const [open, setOpen] = useState(false);
 
   const stop = stopAt(near);
@@ -37,7 +39,7 @@ export function RoadBar({ slider }: { slider: React.Ref<HTMLInputElement> }) {
             <small>{kind}</small>
             {place}
           </span>
-          <i />
+          <MapIcon aria-label="Open the map" />
         </PopoverTrigger>
         <PopoverContent
           side="top"
@@ -45,18 +47,15 @@ export function RoadBar({ slider }: { slider: React.Ref<HTMLInputElement> }) {
           sideOffset={12}
           collisionPadding={16}
           className="places"
-          aria-label="Places in town"
+          aria-label="Map of the town"
           // the drive starts right away, so the page shouldn't hold on to the button
           onCloseAutoFocus={(e) => e.preventDefault()}>
-          {PLACES.map(({ label, href, color }) => (
-            <Link
-              key={href}
-              href={href}
-              style={{ "--c": color } as React.CSSProperties}
-              onClickCapture={() => setOpen(false)}>
-              {label}
-            </Link>
-          ))}
+          <TownMap
+            places={PLACES}
+            here={lost ? "" : (PLACES.find((p) => p.label === stop?.brgy?.label)?.href ?? "/")}
+            across={tall ? 3 : 4}
+            onPick={() => setOpen(false)}
+          />
         </PopoverContent>
       </Popover>
       <div className="road-strip">
