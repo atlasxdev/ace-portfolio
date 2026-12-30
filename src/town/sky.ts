@@ -107,7 +107,16 @@ export function makeSky(scene: Scene, shadow: number) {
   const hemi = new HemisphereLight("#fff", "#888", 1);
   sun.castShadow = true;
   sun.shadow.mapSize.set(shadow, shadow);
-  Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 60, bottom: -60, near: 10, far: 330 });
+  /** How much of the town the sun's shadows cover, more of it for a look from above. */
+  let wide = 0;
+  const cover = (k: number) => {
+    if (wide === k) return;
+    wide = k;
+    const [w, h] = [75 * k, 60 * k];
+    Object.assign(sun.shadow.camera, { left: -w, right: w, top: h, bottom: -h, near: 10, far: 330 * k });
+    sun.shadow.camera.updateProjectionMatrix();
+  };
+  cover(1);
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.06;
   const lamp = new PointLight("#ffc27a", 0, 46, 1.9);
@@ -132,8 +141,11 @@ export function makeSky(scene: Scene, shadow: number) {
       hemi.groundColor.set(p.ground);
       hemi.intensity = p.hemi;
     },
-    /** Moves the sky along with the camera, which looks at (x, z) from `back` away. */
-    follow(cam: PerspectiveCamera, x: number, z: number, back: number, p: Light) {
+    /**
+     * Moves the sky along with the camera, which looks at (x, z) from `back`
+     * away. `above` is for looking down on the town, at another x.
+     */
+    follow(cam: PerspectiveCamera, x: number, z: number, back: number, p: Light, above?: { k: number; x: number } | 0) {
       fog.near = back + 90;
       fog.far = back + 760;
       dome.mesh.position.copy(cam.position);
@@ -141,16 +153,19 @@ export function makeSky(scene: Scene, shadow: number) {
       clouds.position.set(x * 0.95 + (p.hour - 10) * 2.2, mix(0, -8, clamp(x / HOME)), -330);
 
       dir.set(...p.dir).normalize();
-      sun.position.set(x, 0, z).addScaledVector(dir, 150);
-      sun.target.position.set(x, 0, z);
+      const high = above && above.k > 0.35;
+      cover(high ? 2.4 : 1);
+      const under = high ? above.x : x;
+      sun.position.set(under, 0, z).addScaledVector(dir, 150 * wide);
+      sun.target.position.set(under, 0, z);
 
       // the sun crosses from left to right and sets behind the hills; then the moon takes over
       const t = (p.hour - SUNRISE) / (SUNSET - SUNRISE);
       const up = t > 0 && t < 1;
       const across = up ? mix(-0.4, 0.4, t) : -0.36;
-      const high = up ? 34 + Math.sin(t * Math.PI) ** 0.7 * 118 : 142;
+      const tall = up ? 34 + Math.sin(t * Math.PI) ** 0.7 * 118 : 142;
       const turning = Math.min(Math.abs(p.hour - SUNRISE), Math.abs(p.hour - SUNSET));
-      disc.position.set(cam.position.x + across * 520, high, cam.position.z - 560);
+      disc.position.set(cam.position.x + across * 520, tall, cam.position.z - 560);
       disc.scale.setScalar(p.size * clamp(turning * 7, 0.01));
       disc.lookAt(cam.position);
 

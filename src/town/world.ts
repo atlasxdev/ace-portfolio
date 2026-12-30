@@ -8,6 +8,7 @@ import {
   type Object3D,
   PCFShadowMap,
   PerspectiveCamera,
+  Plane,
   Raycaster,
   Scene,
   Vector2,
@@ -53,6 +54,8 @@ export type Shot = View &
     /** The hour to light it by, 0 to 24. */
     time: number;
     dpr?: number;
+    /** How far up the camera is on its way to looking down on the town, 0 to 1. */
+    up?: number;
     /** The road is going by. */
     moving?: boolean;
   };
@@ -178,6 +181,14 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
     return toScreen(point.set(x, y + up, z + out), w, h);
   };
 
+  /** Over a barangay's arch, or over the name on the hill: where its sign goes when you look down on the town. */
+  const signAt = (id: string, w: number, h: number) => {
+    const gate = things[`gate-${id}`];
+    if (!gate) return toScreen(point.set(0, 17, -14), w, h);
+    const { x, y, z } = gate.o.position;
+    return toScreen(point.set(x, y + 13.5, z), w, h);
+  };
+
   /** Where Ag's lid is. */
   const agAt = (w: number, h: number) => toScreen(jeep.ag.localToWorld(point.set(0, 2.9, 0)), w, h);
 
@@ -219,6 +230,13 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
     return o && { id: String(o.userData.id), x: hit.point.x, z: hit.point.z };
   };
 
+  const floor = new Plane(new Vector3(0, 1, 0), 0);
+  /** How far along the road this point of the screen is. x and y run from -1 to 1. */
+  const roadAt = (x: number, y: number) => {
+    ray.setFromCamera(finger.set(x, y), cam);
+    return ray.ray.intersectPlane(floor, point)?.x ?? null;
+  };
+
   /** Touches what `pickAt` found: water splashes, and anything else hops. */
   const poke = (hit: Hit | null) => {
     if (!hit) return;
@@ -256,7 +274,7 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
 
   /** Draws one frame of the town. */
   function render(shot: Shot) {
-    const { x, w, h, time, dpr = 1, ahead = 0 } = shot;
+    const { x, w, h, time, dpr = 1, ahead = 0, pan = 0, up = 0 } = shot;
     motion.tick(performance.now());
     if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
       renderer.setPixelRatio(dpr);
@@ -264,7 +282,9 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
     }
     const back = aim(shot);
     land.follow(x);
-    sky.follow(cam, x, depth(x) + ahead, back, lightFor(time));
+    // from above, the ground is as far off as the camera is high
+    const far = mix(back, Math.hypot(back, shot.high), up);
+    sky.follow(cam, x, depth(x) + ahead, far, lightFor(time), up && { k: up, x: x + pan });
     jeep.drive(x, shot);
     // Shadows are half the work, and nothing but the jeepney's own can tell when they skip a frame on the move.
     renderer.shadowMap.needsUpdate = !shot.moving || frames++ % 2 === 0;
@@ -297,7 +317,9 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
     archAt,
     pinAt,
     spotAt,
+    signAt,
     pickAt,
+    roadAt,
     poke,
     jump: motion.jump,
     run: motion.run,

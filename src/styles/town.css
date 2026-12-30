@@ -553,6 +553,114 @@
     display: none;
   }
 
+  /* ── Looking down on the town ────────────────────────────────────────────── */
+  .town[data-above] .road-view > :is(.hero, .stop),
+  .town[data-above] > :is(.ag, .ag-bubble) {
+    visibility: hidden;
+  }
+
+  .town[data-above] .road {
+    cursor: pointer;
+  }
+
+  .above-signs li {
+    position: absolute;
+    left: 0;
+    top: 0;
+    animation: above-in 0.22s 0.3s backwards;
+  }
+
+  .above-signs li[data-out] {
+    visibility: visible;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @keyframes above-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* A board on a pole: its barangay's colour, and what's there under it. */
+  .above-signs a {
+    display: grid;
+    margin-bottom: 20px;
+    color: #0d2f3a;
+    line-height: 1.1;
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+    filter: drop-shadow(0 4px 0 #0d2f3a59);
+    transition: translate 0.16s;
+  }
+
+  .above-signs a::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: calc(50% - 2px);
+    width: 4px;
+    height: 20px;
+    background: #0d2f3a;
+  }
+
+  .above-signs b {
+    padding: 7px 14px 8px;
+    background: var(--c);
+    color: #fff;
+    font: 600 21px/1.05 var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  .above-signs span {
+    padding: 5px 12px 7px;
+    background: #fffaf0;
+    font-size: 15.5px;
+    font-weight: 600;
+  }
+
+  /* Where the jeepney is, and where a tap would land. */
+  .above-signs [data-here] span {
+    background: var(--sun);
+  }
+
+  .above-signs li[data-under] a,
+  .above-signs a:is(:hover, :focus-visible) {
+    translate: 0 -6px;
+  }
+
+  .above-card {
+    position: absolute;
+    z-index: 3;
+    left: 50%;
+    bottom: 82px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 9px 14px 10px 10px;
+    background: #ffc22e;
+    color: #0d2f3a;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    filter: drop-shadow(0 5px 0 #a86a00);
+    translate: -50% 0;
+    animation: above-up 0.26s 0.2s cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+  }
+
+  .above-card .ag-face {
+    margin-top: -22px;
+  }
+
+  @keyframes above-up {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+
   /* ── The road bar ────────────────────────────────────────────────────── */
   .road-bar {
     position: absolute;
@@ -682,7 +790,7 @@
   /* ── The map of the town ─────────────────────────────────────────────── */
   .town-map {
     position: relative;
-    height: min(452px, calc(100dvh - 184px));
+    height: min(452px, calc(100dvh - 246px));
     overflow: hidden;
   }
 
@@ -1202,6 +1310,29 @@
 
     .map-sight {
       scale: 0.72;
+    }
+
+    .above-signs b {
+      padding: 6px 10px 7px;
+      font-size: 19px;
+    }
+
+    .above-signs span {
+      padding: 4px 8px 6px;
+      font-size: 14.5px;
+    }
+
+    .above-card {
+      left: 12px;
+      right: 12px;
+      max-width: 440px;
+      margin-inline: auto;
+      text-wrap: balance;
+      gap: 11px;
+      justify-content: space-between;
+      font-size: 16px;
+      white-space: normal;
+      translate: none;
     }
 
     .stop:not(.still) {

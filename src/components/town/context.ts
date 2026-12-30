@@ -10,6 +10,10 @@ import { createContext, useContext, useEffect, useEffectEvent, useSyncExternalSt
 export type Town = {
   /** Drives to a stop, by its id in src/town/road.ts. */
   go(id: string, now?: boolean): void;
+  /** Lifts the camera to look down on the town, or comes back down to the nearest stop. */
+  setAbove(on: boolean): void;
+  /** From above, goes over to a stop without coming down. */
+  flyTo(id: string): void;
   /** Drives one stop on or back. */
   step(by: 1 | -1): void;
   /** Makes a thing in the town hop: a landmark, a machine, the tindera. */
@@ -53,6 +57,8 @@ export type TownState = {
   /** There's no 3D and never will be: the page reads as an ordinary one. */
   plain: boolean;
   lost: boolean;
+  /** You're looking down on the town from high up. */
+  above: boolean;
   /** A whole page, a blog post, lies over the town. */
   page: boolean;
   /** Where each barangay is along the road, 0 to 1, for the road bar. */

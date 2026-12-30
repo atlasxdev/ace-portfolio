@@ -1,10 +1,11 @@
 "use client";
 
-import { MapIcon } from "lucide-react";
+import { Bird, MapIcon } from "lucide-react";
 import { useState } from "react";
 
 import { useTown, useTownState } from "@/components/town/context";
 import { TownMap } from "@/components/town/town-map";
+import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { BARANGAYS, HERO, stopAt, STOPS } from "@/town/road";
 
@@ -23,6 +24,8 @@ export function RoadBar({ slider }: { slider: React.Ref<HTMLInputElement> }) {
   const lost = useTownState((s) => s.lost);
   const arches = useTownState((s) => s.arches);
   const tall = useTownState((s) => s.tall);
+  // there has to be a town to look down on
+  const flies = useTownState((s) => s.ready && !s.above && !s.lost && !s.page);
   const [open, setOpen] = useState(false);
 
   const stop = stopAt(near);
@@ -56,6 +59,17 @@ export function RoadBar({ slider }: { slider: React.Ref<HTMLInputElement> }) {
             across={tall ? 3 : 4}
             onPick={() => setOpen(false)}
           />
+          {flies && (
+            <Button
+              className="mt-2.5 w-full"
+              onClick={() => {
+                setOpen(false);
+                town.setAbove(true);
+              }}>
+              <Bird aria-hidden />
+              See it from above
+            </Button>
+          )}
         </PopoverContent>
       </Popover>
       <div className="road-strip">

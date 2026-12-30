@@ -43,7 +43,7 @@ function useClock() {
 /** The time in the header, once you've driven off the hill where the card is. */
 export function ClockButton() {
   const { open, setOpen, time } = useClock();
-  const away = useTownState((s) => s.near !== HERO || s.lost);
+  const away = useTownState((s) => s.near !== HERO || s.lost || s.above);
   return (
     <button
       type="button"
@@ -62,7 +62,7 @@ export function ClockButton() {
 export function ClockCard() {
   const town = useTown();
   const { open, setOpen, preview, setPreview, time } = useClock();
-  const away = useTownState((s) => s.near !== HERO || s.lost);
+  const away = useTownState((s) => s.near !== HERO || s.lost || s.above);
   const slider = useRef<HTMLInputElement>(null);
 
   useEffect(() => town.setHour(preview), [town, preview]);

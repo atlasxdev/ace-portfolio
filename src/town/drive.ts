@@ -5,7 +5,7 @@ import { eyeFor, LOST, type Eye } from "./camera";
 import { hourInCalamba, phaseOf } from "./clock";
 import { type Side, tourOf } from "./guide";
 import type { JeepMood } from "./jeep";
-import { BARANGAYS, CLOSED, HERO, hrefOf, STOPS } from "./road";
+import { BARANGAYS, CLOSED, HERO, hrefOf, STOPS, stopAt, X0, X1 } from "./road";
 import type { makeWorld, World } from "./world";
 
 /** The page elements the town is drawn in and driven with. */
@@ -42,6 +42,10 @@ const PACE = 2.2;
 const WORDS = ".panel:not(.jobs), .map-print, .legend, h1, h2, p, li, button, a";
 /** How long Ag springs about after popping up to speak, in ms. */
 const POP = 1000;
+/** How long the camera takes to rise over the town or come back down, in seconds. */
+const RISE = 0.6;
+/** How steeply it looks down from up there, in radians. */
+const TILT = { wide: 0.9, tall: 1.02 };
 /** How long a scoop of rice takes to reach Ag, in ms. */
 const FALL = 440;
 /** How long Ag sits at a stop with nobody about before it nods off, by night and by day. */
@@ -132,6 +136,12 @@ export class Drive implements Town {
   // the drive
   private cur = 0;
   private speed = 0;
+  /** How far the road goes for each pixel scrolled. More from above, where everything is smaller. */
+  private pace = PACE;
+  /** How far up the camera is, 0 to 1, and the signs over the barangays while it's up. */
+  private up = 0;
+  private signs: HTMLElement[] = [];
+  private sharp = 0;
   private headed = -1;
   private held = false;
   private dir: 1 | -1 = 1;
@@ -199,6 +209,7 @@ export class Drive implements Town {
       ready: false,
       plain: false,
       lost: false,
+      above: false,
       page,
       arches: [],
     };
@@ -249,7 +260,7 @@ export class Drive implements Town {
       "input",
       () => {
         this.headed = -1;
-        road.scrollLeft = Number(slider.value) / PACE;
+        road.scrollLeft = Number(slider.value) / this.pace;
       },
       { signal },
     );
@@ -354,13 +365,14 @@ export class Drive implements Town {
     const lead = w * (tall ? 1.3 : 1.05);
     this.at = PLACES.map((x, i) => (i ? lead + (x - PLACES[1]) * unit : 0));
     this.gap = this.at.map((x, i) => Math.min(w, x - (this.at[i - 1] ?? -w), (this.at[i + 1] ?? x + w) - x));
-    p.length.style.width = `${this.at[LAST] / PACE + w}px`;
+    if (this.state.above) this.pace = (PACE * this.seen(tall)) / this.need;
+    p.length.style.width = `${this.at[LAST] / this.pace + w}px`;
     p.slider.max = String(this.at[LAST]);
     // a late font mustn't stop a drive that's under way
     if (this.headed >= 0) this.rest(60);
     else if (keep) {
       this.cur = this.at[keep];
-      p.road.scrollLeft = this.cur / PACE;
+      p.road.scrollLeft = this.cur / this.pace;
     }
 
     // stops out of sight aren't laid out, so they have to come back to be measured
@@ -428,8 +440,44 @@ export class Drive implements Town {
 
   step = (by: 1 | -1) => {
     const i = clamp((this.headed >= 0 ? this.headed : this.nearest()) + by, 0, LAST);
-    this.go(IDS[i]);
+    if (this.state.above) this.goTo(i);
+    else this.go(IDS[i]);
   };
+
+  setAbove = (on: boolean) => {
+    if (on === this.state.above) return;
+    if (!on) return this.land(this.headed >= 0 ? this.headed : this.nearest());
+    if (this.away() || !this.world) return;
+    clearTimeout(this.idle);
+    clearTimeout(this.warming);
+    this.sharp = this.plainer;
+    this.headed = -1;
+    this.set({ above: true, parked: null });
+    this.scale((PACE * this.seen()) / this.need);
+    this.wake();
+  };
+
+  /** Comes down at a stop, wherever along the road that is. */
+  private land(i: number) {
+    this.set({ above: false });
+    this.plainer = this.sharp;
+    this.scale(PACE);
+    this.goTo(i);
+    // if it's right underneath there's nothing to scroll, and nothing else would say it's there
+    this.rest(180);
+  }
+
+  /** Changes how far a scroll goes without moving anything. */
+  private scale(pace: number) {
+    const { road, length } = this.parts!;
+    this.pace = pace;
+    length.style.width = `${this.at[LAST] / pace + this.w}px`;
+    road.scrollLeft = this.cur / pace;
+    this.left = road.scrollLeft;
+  }
+
+  /** Flies to a barangay's part of the road, and stays up. */
+  flyTo = (id: string) => this.goTo(IDS.indexOf(id));
 
   /** Whether something the router put there is in the way of the road. */
   away = () => this.state.lost || this.state.page;
@@ -437,7 +485,9 @@ export class Drive implements Town {
   /** Drives there, whatever lies over the road. */
   show = (id: string, now = false) => {
     const i = IDS.indexOf(id);
-    if (i >= 0) this.goTo(i, now);
+    if (i < 0) return;
+    if (this.state.above) this.land(i);
+    else this.goTo(i, now);
   };
 
   /** Where the jeepney is, or is on its way to. */
@@ -450,7 +500,7 @@ export class Drive implements Town {
     i = clamp(i, 0, LAST);
     if (this.headed < 0) this.from = this.nearest();
     this.headed = i;
-    const left = this.at[i] / PACE;
+    const left = this.at[i] / this.pace;
     if (now || this.calm?.matches) {
       this.cur = this.at[i];
       p.road.scrollLeft = left;
@@ -499,8 +549,14 @@ export class Drive implements Town {
     const p = this.parts;
     if (this.held || !p) return;
     // where the road is, even if the picture is still catching up
-    const here = p.road.scrollLeft * PACE;
+    const here = p.road.scrollLeft * this.pace;
     const i = this.nearest(here);
+    if (this.state.above) {
+      // up here you can stop anywhere
+      this.headed = -1;
+      return;
+    }
+    if (this.up > 0.2) return this.rest(80);
     if (Math.abs(this.at[i] - here) < 4 && (this.headed < 0 || this.headed === i)) {
       this.headed = -1;
       if (this.state.lost || this.covers.size) return;
@@ -534,6 +590,11 @@ export class Drive implements Town {
     if (at !== this.parts?.slider && at.closest("input, textarea, select, [role=dialog]")) return;
     // a button or a link keeps the keys that press it
     if (e.key === " " && at.closest("a, button")) return;
+    if (e.key === "Escape" && this.state.above) {
+      // the clock's card shuts first, if that's open
+      if (!document.querySelector('.clock-button[aria-expanded="true"]')) this.setAbove(false);
+      return;
+    }
     const by = KEYS[e.key];
     if (by) {
       e.preventDefault();
@@ -601,8 +662,20 @@ export class Drive implements Town {
     return this.world!.pickAt((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
   }
 
+  /** The stop nearest to a point of the screen, seen from above. */
+  private below(e: MouseEvent) {
+    const x = this.world!.roadAt((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+    if (x === null) return null;
+    return PLACES.reduce((b, at, i) => (Math.abs(at - x) < Math.abs(PLACES[b] - x) ? i : b), 0);
+  }
+
   private readonly tapped = (e: MouseEvent) => {
     if (!this.world || !this.onGround(e)) return;
+    if (this.state.above) {
+      const i = this.below(e);
+      if (i !== null) this.land(i);
+      return;
+    }
     const hit = this.under(e);
     if (!hit) return;
     for (const fn of this.taps) if (fn(hit.id)) return;
@@ -622,6 +695,14 @@ export class Drive implements Town {
       (e) => {
         if (e.pointerType !== "mouse" || !this.world || e.timeStamp - last < 90) return;
         last = e.timeStamp;
+        if (this.state.above) {
+          // the sign of the place a tap would land at stands out
+          const i = this.onGround(e) ? this.below(e) : null;
+          const id = i === null ? null : (stopAt(IDS[i])?.brgy?.id ?? HERO);
+          for (const s of this.signs) s.toggleAttribute("data-under", s.dataset.over === id);
+          road.style.cursor = "";
+          return;
+        }
         road.style.cursor = this.onGround(e) && this.under(e) ? "pointer" : "";
       },
       { signal, passive: true },
@@ -713,13 +794,24 @@ export class Drive implements Town {
   };
 
   setLost = (lost: boolean) => {
+    if (lost) this.drop();
     this.set({ lost, parked: null });
     this.wake();
   };
 
+  /** Back on the road at once: something lies over the whole town. */
+  private drop() {
+    this.up = 0;
+    if (!this.state.above) return;
+    this.set({ above: false });
+    this.plainer = this.sharp;
+    if (this.parts) this.scale(PACE);
+  }
+
   setCovered = (who: string, covered: boolean) => {
     if (covered) this.covers.add(who);
     else this.covers.delete(who);
+    if (this.covers.has("post")) this.drop();
     this.set({ page: this.covers.has("post") });
     if (this.covers.size) this.set({ parked: null });
     else if (this.parts) this.rest(60);
@@ -732,7 +824,7 @@ export class Drive implements Town {
   private ride(dt: number) {
     const { car, scenery } = this;
     if (!scenery) return { k: 0, t: 0, back: false };
-    const on = Math.abs(this.at[ROADMAP] - this.cur) < this.w * 0.22 ? 1 : 0;
+    const on = !this.up && Math.abs(this.at[ROADMAP] - this.cur) < this.w * 0.22 ? 1 : 0;
     const to = scenery.stopsAt[this.mark];
     const x = scenery.marks[this.mark][1];
     if (this.calm?.matches) {
@@ -805,6 +897,36 @@ export class Drive implements Town {
     };
   }
 
+  /** How much of the road you see across the middle of the screen from above. */
+  private seen(tall = this.state.tall) {
+    return tall ? Math.max(140, (140 * this.w) / this.h / 0.46) : clamp(this.w / 5.4, 200, 320);
+  }
+
+  /** The same picture with the camera part of the way up to looking down on the town. */
+  private rise(shot: ReturnType<Drive["shot"]>) {
+    const k = ease(this.up);
+    if (!k) return shot;
+    const { w, h } = this;
+    const { tall } = this.state;
+    const tilt = TILT[tall ? "tall" : "wide"];
+    const seen = this.seen();
+    const need = seen * Math.cos(tilt);
+    const back = need / (2 * Math.tan((shot.fov * Math.PI) / 360) * (w / h));
+    // stops short of both ends of the ground
+    const x = clamp(shot.x, X0 + seen * 0.72, X1 - seen * 0.72);
+    return {
+      ...shot,
+      up: k,
+      need: mix(shot.need, need, k),
+      high: mix(shot.high, back * Math.tan(tilt), k),
+      look: mix(shot.look, 0, k),
+      side: mix(shot.side, 0, k),
+      ahead: mix(shot.ahead, 0, k),
+      pan: mix(shot.pan, x - shot.x, k),
+      shift: [mix(shot.shift[0], 0, k), mix(shot.shift[1], tall ? -0.07 : -0.09, k)] as [number, number],
+    };
+  }
+
   private readonly frame = (now: number) => {
     const p = this.parts;
     if (!p) {
@@ -819,7 +941,7 @@ export class Drive implements Town {
     if (this.before) this.keepUp(now - this.before);
     this.before = now;
 
-    const target = p.road.scrollLeft * PACE;
+    const target = p.road.scrollLeft * this.pace;
     const was = this.cur;
     this.cur = still ? target : mix(this.cur, target, 1 - Math.exp(-dt * 10));
     if (Math.abs(target - this.cur) < 0.6) this.cur = target;
@@ -837,7 +959,18 @@ export class Drive implements Town {
     // which two stops are we between?
     let i = 0;
     while (i < LAST - 1 && cur >= at[i + 1]) i++;
-    this.slide();
+    // Coming down somewhere far off, it flies there first.
+    const { above } = this.state;
+    const off = above || this.headed < 0 ? 0 : (Math.abs(at[this.headed] - cur) * this.need) / w;
+    const top = above ? 1 : clamp((off - 45) / 60);
+    this.up = still ? (above ? 1 : 0) : toward(this.up, top, dt / RISE);
+    const high = above || this.up > 0.3;
+    if (p.root.hasAttribute("data-above") !== high) {
+      p.root.toggleAttribute("data-above", high);
+      // Ag's card is put up again on the way in
+      this.said = "";
+    }
+    if (!high) this.slide();
     if (document.activeElement !== p.slider || Math.abs(Number(p.slider.value) - cur) > 2) p.slider.value = String(cur);
     // on the bar itself: on the town, every element in it would have to check its styles again
     if (tall) p.slider.closest<HTMLElement>(".road-bar")!.style.setProperty("--done", (cur / at[LAST]).toFixed(4));
@@ -847,7 +980,7 @@ export class Drive implements Town {
 
     let busy = false;
     if (this.world) {
-      const shot = this.shot(i, clamp((cur - at[i]) / (at[i + 1] - at[i])));
+      const shot = this.rise(this.shot(i, clamp((cur - at[i]) / (at[i + 1] - at[i]))));
       const ride = this.ride(dt);
       const jeepAt = lost ? -14 : shot.jeepAt;
       const popped = now - this.poppedAt;
@@ -868,7 +1001,7 @@ export class Drive implements Town {
         ...(lost && { x: CLOSED, need: this.need, ...LOST[tall ? "tall" : "wide"] }),
         time: this.hour,
         dpr: Math.min(devicePixelRatio || 1, [tall ? 2 : 1.75, 1.25, 1][this.plainer]),
-        moving: cur !== target || Boolean(speed),
+        moving: cur !== target || Boolean(speed) || this.up !== top,
         jeepAt,
         spin: (shot.x + jeepAt) / 0.754 + ride.t * 90,
         onMap: ride,
@@ -887,14 +1020,25 @@ export class Drive implements Town {
         bump: speed && !still ? Math.abs(Math.sin(cur / 60)) * 0.05 * clamp(Math.abs(speed)) : 0,
         lean: still ? 0 : clamp(speed * 0.012, -0.04, 0.04),
       });
-      this.follow();
-      this.speak(now, near, cur === target && !speed);
+      if (high) this.point(near);
+      else {
+        this.follow();
+        this.speak(now, near, cur === target && !speed && !this.up);
+      }
       this.set({ ready: true });
       busy = this.world.busy() || Boolean(ride.moving) || now - this.poppedAt < POP;
     }
 
     const changing = Math.abs(want - this.hour) > 0.004;
-    if (cur !== target || speed || changing || now < this.lineUntil || now < this.moodUntil || busy) {
+    if (
+      cur !== target ||
+      speed ||
+      changing ||
+      now < this.lineUntil ||
+      now < this.moodUntil ||
+      busy ||
+      this.up !== top
+    ) {
       requestAnimationFrame(this.frame);
     } else this.running = false;
   };
@@ -932,6 +1076,23 @@ export class Drive implements Town {
       s.style.opacity = String(o);
       s.toggleAttribute("data-there", o > 0.5);
     });
+  }
+
+  /** Holds each barangay's sign over its arch, seen from above. */
+  private point(near: number) {
+    if (!this.state.above) return;
+    // React puts them up a moment after the camera sets off
+    if (!this.signs[0]?.isConnected) this.signs = [...this.parts!.view.querySelectorAll<HTMLElement>("[data-over]")];
+    const { w, h } = this;
+    const here = stopAt(IDS[near])?.brgy?.id ?? HERO;
+    for (const s of this.signs) {
+      const [x, y] = this.world!.signAt(s.dataset.over!, w, h);
+      // one that's out of sight waits in the middle, so that focusing it doesn't scroll the page
+      const out = x < -60 || x > w + 60;
+      s.toggleAttribute("data-out", out);
+      s.toggleAttribute("data-here", s.dataset.over === here);
+      s.style.transform = `translate(${(out ? w / 2 : x).toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
+    }
   }
 
   /** Keeps the words that lie on things on those things, and the signs above theirs. */
