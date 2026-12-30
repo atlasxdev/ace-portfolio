@@ -1247,9 +1247,11 @@ export class Drive implements Town {
       up: [x - 18, y - high - 16],
       arch: [arch.x - wide / 2, arch.y - high * 0.5],
     };
+    // the sheet under the map is taller at the steps with more to say
+    const sheet = this.sections[near].querySelector(".legend")?.getBoundingClientRect().top || h;
     const at = (side: Side) => {
       const [left, top] = place[side];
-      return [clamp(left, 12, Math.max(12, w - wide - 22)), clamp(top, 82, h - 74 - high)];
+      return [clamp(left, 12, Math.max(12, w - wide - 22)), clamp(top, 82, Math.min(h - 74, sheet + 12) - high)];
     };
     // Its own spot at this stop, or wherever else round the jeepney is clear of the words on this screen.
     const spot = `${guide?.ask ?? line} ${w} ${h} ${wide} ${high}`;
@@ -1258,7 +1260,7 @@ export class Drive implements Town {
       this.side = guide?.side ?? "up";
       if (guide) {
         const taken = [...this.sections[near].querySelectorAll(WORDS)].map((el) => el.getBoundingClientRect());
-        taken.push(new DOMRect(jeep.back, y, jeep.front - jeep.back, jeep.y - y), arch.sign);
+        taken.push(arch.sign);
         // the name on the hill is as wide as this
         if (!near) taken.push(new DOMRect(w * 0.14, h * 0.32, w * 0.67, h * 0.26));
         // the whole of the map, not only the flags on it
@@ -1270,6 +1272,9 @@ export class Drive implements Town {
           const t = Math.min(...map.map((r) => r.top));
           const right = Math.max(...map.map((r) => r.right));
           taken.push(new DOMRect(l, t, right - l, Math.max(...map.map((r) => r.bottom)) - t));
+        } else {
+          // on the map the jeepney may still be on its way in through the arch, and won't stay there
+          taken.push(new DOMRect(jeep.back, y, jeep.front - jeep.back, jeep.y - y));
         }
         const covered = (side: Side) => {
           const [left, top] = at(side);

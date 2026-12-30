@@ -1487,6 +1487,64 @@
       clip-path: none;
     }
 
+    .store {
+      display: block;
+    }
+
+    .store,
+    .job,
+    .job > [data-scrolls] {
+      height: auto;
+      overflow: visible;
+    }
+
+    .slate {
+      display: none;
+    }
+
+    .shelf section {
+      position: static;
+      width: auto;
+      margin-top: 16px;
+    }
+
+    .shelf h3 {
+      height: auto;
+      padding: 6px 12px;
+      background: var(--shade);
+      text-align: left;
+    }
+
+    .shelf h3 span {
+      font-size: 16px;
+    }
+
+    .shelf ul {
+      grid-template-rows: none;
+      grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+      gap: 8px;
+      padding: 8px 0 0;
+    }
+
+    .shelf li {
+      padding: 0;
+    }
+
+    .shelf button {
+      gap: 6px;
+      min-height: 74px;
+      padding: 7px 4px;
+    }
+
+    .shelf button span:not(.mark) {
+      font-size: 14px;
+    }
+
+    .shelf :is(.mark svg, img.mark, svg.mark) {
+      max-width: 56px;
+      height: 23px;
+    }
+
     .legend article + article {
       margin-top: 24px;
     }
