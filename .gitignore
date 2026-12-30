@@ -43,3 +43,5 @@ next-env.d.ts
 # remotion (project films)
 /video/node_modules
 /video/out
+# filmed again with `npm run film:portfolio`
+/video/public/portfolio

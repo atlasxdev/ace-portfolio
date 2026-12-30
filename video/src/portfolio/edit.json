@@ -1,0 +1,75 @@
+[
+  {
+    "shot": "ride",
+    "beats": 8,
+    "says": [
+      { "at": 0, "to": 3.5, "lines": ["My portfolio is", "a jeepney ride."] },
+      { "at": 4.25, "to": 7.5, "lines": ["You scroll.", "It drives."] }
+    ]
+  },
+  {
+    "shot": "cinema",
+    "beats": 8,
+    "says": [
+      { "at": 1, "to": 6.6, "lines": ["My projects are", "at the cinema."] }
+    ]
+  },
+  {
+    "shot": "approach",
+    "beats": 8,
+    "says": [
+      { "at": 2.5, "to": 7.4, "top": 1276, "lines": ["My process", "builds a house."] }
+    ]
+  },
+  {
+    "shot": "store",
+    "beats": 8,
+    "says": [
+      { "at": 1.25, "to": 3.15, "top": 226, "size": 106, "lines": ["My stack is a"] },
+      { "at": 4.25, "to": 7.4, "low": true, "lines": ["Tap a tool, see", "where I used it."] }
+    ]
+  },
+  {
+    "shot": "workshop",
+    "beats": 8,
+    "says": [
+      { "at": 2, "to": 7.5, "lines": ["Tap what I do.", "It runs."] }
+    ]
+  },
+  {
+    "shot": "ag",
+    "beats": 8,
+    "says": [
+      { "at": 1, "to": 6.9, "lines": ["The guide is", "a clay pot."] }
+    ]
+  },
+  {
+    "shot": "aerial",
+    "beats": 8,
+    "says": [
+      { "at": 1.5, "to": 7, "lines": ["Every section", "is a barangay."] }
+    ]
+  },
+  {
+    "shot": "map",
+    "beats": 8,
+    "says": [
+      { "at": 1.5, "to": 7.2, "low": true, "lines": ["My story is", "a road map."] }
+    ]
+  },
+  {
+    "shot": "night",
+    "beats": 12,
+    "says": [
+      { "at": 0.5, "to": 5.25, "lines": ["The sun sets when", "Calamba’s does."] },
+      { "at": 6.25, "to": 10.75, "lines": ["Drop me", "a letter."] }
+    ]
+  },
+  {
+    "shot": "end",
+    "beats": 10,
+    "says": [
+      { "at": 0.25, "lines": ["Hop on.", "aceguevarra.xyz"], "hops": [6, 6.5, 7] }
+    ]
+  }
+]
