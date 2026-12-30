@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { memo, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import { Volume2, VolumeX } from "lucide-react";
 import { DeferredChat } from "@/components/deferred-chat";
 import { AgFace } from "@/components/ag-face";
 import { Mailbox } from "@/components/mailbox";
@@ -13,6 +14,7 @@ import { RoadBar } from "@/components/town/road-bar";
 import { StopAt } from "@/components/town/stops";
 import type { PostCard } from "@/components/town/stops/blog";
 import { DATA } from "@/data/resume";
+import { isMuted, onMuted, setMuted } from "@/lib/ag-sounds";
 import { openChat } from "@/lib/chat-events";
 import { Drive } from "@/town/drive";
 import { tourOf } from "@/town/guide";
@@ -80,6 +82,8 @@ export function Town({ posts, children }: { posts: PostCard[]; children: React.R
   const lost = useDrive(town, (s) => s.lost);
   const page = useDrive(town, (s) => s.page);
   const plain = useDrive(town, (s) => s.plain);
+  const tall = useDrive(town, (s) => s.tall);
+  const muted = useSyncExternalStore(onMuted, isMuted, () => false);
 
   // The homepage is sent whole. The other pages are sent with their own part of
   // the road, and the rest of it is added once the page is running.
@@ -100,7 +104,7 @@ export function Town({ posts, children }: { posts: PostCard[]; children: React.R
   const view = useRef<HTMLDivElement>(null);
   const slider = useRef<HTMLInputElement>(null);
   const ag = useRef<HTMLButtonElement>(null);
-  const bubble = useRef<HTMLButtonElement>(null);
+  const bubble = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!running) return;
@@ -184,22 +188,41 @@ export function Town({ posts, children }: { posts: PostCard[]; children: React.R
             ref={ag}
             type="button"
             className="ag"
-            aria-label="Ask Ag, the assistant on the jeepney"
+            aria-label={tall ? "Ask Ag, the assistant on the jeepney" : "Pet Ag, the clay pot on the jeepney"}
             onClick={() => {
+              // a phone has no room for Ag's card, so there it goes straight to the chat
+              if (!tall) return town.pet();
               town.say("Hi, I’m Ag.", { happy: true });
               openChat();
             }}
           />
-          {/* What Ag says. At a stop it's a card, with a question that Ag will answer. */}
-          <button
-            ref={bubble}
-            type="button"
-            className="ag-bubble"
-            onClick={() => openChat(tourOf(town.getState().near)?.ask)}>
-            <AgFace className="ag-bubble-face w-21 [@media(max-height:680px),(max-width:1180px)]:w-14" />
+          {/* What Ag says. At a stop it's a card, with a question that Ag will answer, and Ag to look after. */}
+          <div ref={bubble} className="ag-bubble">
+            <button type="button" className="ag-bubble-face" aria-label="Pet Ag" onClick={town.pet}>
+              <AgFace className="w-21 [@media(max-height:680px),(max-width:1180px)]:w-14" />
+            </button>
             <span className="ag-line" role="status" />
-            <span className="ag-ask" />
-          </button>
+            <span className="ag-does">
+              <button type="button" className="ag-ask" onClick={() => openChat(tourOf(town.getState().near)?.ask)} />
+              <button type="button" className="ag-care" aria-label="Feed Ag" title="Feed Ag" onClick={town.feed}>
+                <svg viewBox="0 0 24 24" aria-hidden>
+                  <path d="M3 12 6 5l4-3 5 1 4 4 2 5z" fill="#fff" />
+                  <path d="m10 2 5 1 4 4 2 5h-8z" fill="#d8dfe0" />
+                  <path d="M1 12h22l-4 7-3 3H8l-3-3z" fill="#ffc22e" />
+                  <path d="M13 12h10l-4 7-3 3h-4z" fill="#e39a12" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className="ag-care ag-sound"
+                aria-label="Ag’s sounds"
+                aria-pressed={!muted}
+                title={muted ? "Turn Ag’s sounds on" : "Turn Ag’s sounds off"}
+                onClick={() => setMuted(!muted)}>
+                {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
+              </button>
+            </span>
+          </div>
           <RoadBar slider={slider} />
         </div>
         {children}

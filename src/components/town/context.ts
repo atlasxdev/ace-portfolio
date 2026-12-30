@@ -22,6 +22,9 @@ export type Town = {
   run(n: number): void;
   /** Ag says something from the jeepney's roof, happily if you like. */
   say(line: string, opts?: { ms?: number; happy?: boolean }): void;
+  /** Pets Ag, or gives it a scoop of rice. It minds if you overdo either. */
+  pet(): void;
+  feed(): void;
   /** The hour to light the town by, or null for the time in Calamba now. */
   setHour(hour: number | null): void;
   /** The road ends here: for an address that doesn't exist. */

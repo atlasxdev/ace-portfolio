@@ -1,8 +1,10 @@
 import type { Town, TownState } from "@/components/town/context";
+import { type AgSound, play } from "@/lib/ag-sounds";
 
 import { eyeFor, LOST, type Eye } from "./camera";
 import { hourInCalamba, phaseOf } from "./clock";
 import { type Side, tourOf } from "./guide";
+import type { JeepMood } from "./jeep";
 import { BARANGAYS, CLOSED, HERO, hrefOf, STOPS } from "./road";
 import type { makeWorld, World } from "./world";
 
@@ -40,6 +42,13 @@ const PACE = 2.2;
 const WORDS = ".panel:not(.jobs), .map-print, .legend, h1, h2, p, li, button, a";
 /** How long Ag springs about after popping up to speak, in ms. */
 const POP = 1000;
+/** How long a scoop of rice takes to reach Ag, in ms. */
+const FALL = 440;
+/** How long Ag sits at a stop with nobody about before it nods off, by night and by day. */
+const NIGHT_NAP = 25_000;
+const DAY_NAP = 120_000;
+const PETTED = ["Purr.", "Again!", "Shiny and happy.", "Ag approves."];
+const ATE = ["Extra rice! My favorite.", "Nom nom. Sarap!", "Is there ulam too?", "One more cup, please."];
 const IDS = [HERO, ...STOPS.map((s) => s.id)];
 const PLACES = [0, ...STOPS.map((s) => s.x)];
 const LAST = IDS.length - 1;
@@ -149,7 +158,18 @@ export class Drive implements Town {
   private spot = "";
   /** What the bubble has in it. */
   private said = "";
-  private happyUntil = 0;
+  private mood: JeepMood = "happy";
+  private moodUntil = 0;
+  /** Whether the line is about Ag itself, so the rest of its card stays as it is. */
+  private aboutAg = false;
+  private asleep = false;
+  private wokeAt = -Infinity;
+  /** When anybody last did anything. */
+  private touched = 0;
+  private riceAt = -Infinity;
+  private pets: number[] = [];
+  private meals: number[] = [];
+  private crossUntil = 0;
 
   // things you can play with, kept here so they're right from the first frame
   private mark = 0;
@@ -247,7 +267,11 @@ export class Drive implements Town {
     listen("wheel", this.wheeled, false);
     listen("keydown", this.keyed, false);
     listen("resize", this.layout);
-    listen("pointerdown", () => void (this.held = true));
+    listen("pointerdown", () => {
+      this.held = true;
+      this.touched = performance.now();
+    });
+    this.touched = performance.now();
     for (const k of ["pointerup", "pointercancel", "touchend"] as const) {
       listen(k, () => {
         this.held = false;
@@ -314,6 +338,8 @@ export class Drive implements Town {
   // ── The screen ───────────────────────────────────────────────────────────
 
   private readonly layout = () => {
+    // the card is measured again for the new size
+    this.said = "";
     const p = this.parts;
     if (!p) return;
     const keep = this.at.length ? this.nearest() : 0;
@@ -495,11 +521,14 @@ export class Drive implements Town {
     const now = this.parts!.road.scrollLeft;
     if (Math.abs(now - this.left) > 1) this.dir = now > this.left ? 1 : -1;
     this.left = now;
+    this.touched = performance.now();
     this.wake();
     this.rest(180);
   };
 
   private readonly keyed = (e: KeyboardEvent) => {
+    this.touched = performance.now();
+    this.wake();
     if (this.covers.size || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
     const at = e.target as Element;
     if (at !== this.parts?.slider && at.closest("input, textarea, select, [role=dialog]")) return;
@@ -627,8 +656,55 @@ export class Drive implements Town {
     const now = performance.now();
     this.line = line;
     this.lineUntil = now + ms;
-    if (happy) this.happyUntil = now + 1000;
+    this.aboutAg = false;
+    this.touched = now;
+    if (happy) {
+      this.mood = "happy";
+      this.moodUntil = now + 1000;
+    }
     this.wake();
+  };
+
+  /** How Ag takes being played with. */
+  private react(line: string, sound: AgSound, mood: JeepMood, ms = 1800) {
+    // held at the size it is, so nothing Ag says about itself can move the card
+    const card = this.parts?.bubble;
+    if (card?.offsetWidth && card.hasAttribute("data-guide")) card.style.width = `${card.offsetWidth}px`;
+    this.say(line, { ms });
+    this.aboutAg = true;
+    this.mood = mood;
+    this.moodUntil = performance.now() + (mood === "happy" ? 1000 : ms);
+    play(sound);
+  }
+
+  pet = () => {
+    const now = performance.now();
+    if (now < this.crossUntil) return this.react("Hmph.", "huff", "annoyed");
+    if (this.asleep || now - this.wokeAt < 800) {
+      this.asleep = false;
+      this.wokeAt = -Infinity;
+      return this.react("Oh! I’m awake.", "startle", "up", 1300);
+    }
+    this.pets = [...this.pets.filter((t) => now - t < 6000), now];
+    if (this.pets.length > 6) {
+      this.pets = [];
+      this.crossUntil = now + 3000;
+      return this.react("Okay! Personal space.", "huff", "annoyed", 3000);
+    }
+    this.react(PETTED[(this.pets.length - 1) % PETTED.length], "pet", "happy");
+  };
+
+  feed = () => {
+    const now = performance.now();
+    this.meals = this.meals.filter((t) => now - t < 14_000);
+    if (this.meals.length > 3) return this.react("Busog! I’m full.", "refuse", "hello");
+    this.meals.push(now);
+    const forgiven = now < this.crossUntil;
+    this.crossUntil = 0;
+    this.react(forgiven ? "Fine. You’re forgiven." : ATE[this.meals.length - 1], "feed", "fed", 2600);
+    if (this.calm?.matches) return;
+    this.riceAt = now;
+    this.poppedAt = now + FALL;
   };
 
   setHour = (hour: number | null) => {
@@ -774,9 +850,19 @@ export class Drive implements Town {
       const shot = this.shot(i, clamp((cur - at[i]) / (at[i + 1] - at[i])));
       const ride = this.ride(dt);
       const jeepAt = lost ? -14 : shot.jeepAt;
-      const happy = now < this.happyUntil;
       const popped = now - this.poppedAt;
-      const popping = popped < POP;
+      const popping = popped >= 0 && popped < POP;
+      const nap = phase === "night" ? NIGHT_NAP : DAY_NAP;
+      const asleep = cur === target && !speed && !lost && !this.covers.size && now - this.touched > nap;
+      if (asleep !== this.asleep) {
+        this.asleep = asleep;
+        if (!asleep) this.wokeAt = now;
+        // it only snores for somebody it knows
+        else if (this.pets.length || this.meals.length) play("snore");
+      }
+      const rice = now - this.riceAt < FALL ? (now - this.riceAt) / FALL : null;
+      const mood = rice !== null ? "happy" : now < this.moodUntil ? this.mood : null;
+      const left = (this.moodUntil - now) / 60;
       this.world.render({
         ...shot,
         ...(lost && { x: CLOSED, need: this.need, ...LOST[tall ? "tall" : "wide"] }),
@@ -786,10 +872,17 @@ export class Drive implements Town {
         jeepAt,
         spin: (shot.x + jeepAt) / 0.754 + ride.t * 90,
         onMap: ride,
-        mood: happy ? "happy" : speed > 1.8 ? "down" : speed < -1.8 ? "up" : "hello",
+        mood: mood ?? (speed > 1.8 ? "down" : speed < -1.8 ? "up" : asleep ? "sleep" : "hello"),
+        rice,
         squash:
           clamp(1 + speed * 0.1, 0.72, 1.32) *
-          (happy ? 1 + Math.sin((this.happyUntil - now) / 60) * 0.07 : 1) *
+          (still
+            ? 1
+            : mood === "happy"
+              ? 1 + Math.sin(left) * 0.07
+              : mood === "fed"
+                ? 1 - Math.abs(Math.sin(left)) * 0.08
+                : 1) *
           (popping ? 1 + Math.sin(popped / 62) * 0.3 * Math.exp(-popped / 230) : 1),
         bump: speed && !still ? Math.abs(Math.sin(cur / 60)) * 0.05 * clamp(Math.abs(speed)) : 0,
         lean: still ? 0 : clamp(speed * 0.012, -0.04, 0.04),
@@ -801,7 +894,7 @@ export class Drive implements Town {
     }
 
     const changing = Math.abs(want - this.hour) > 0.004;
-    if (cur !== target || speed || changing || now < this.lineUntil || now < this.happyUntil || busy) {
+    if (cur !== target || speed || changing || now < this.lineUntil || now < this.moodUntil || busy) {
       requestAnimationFrame(this.frame);
     } else this.running = false;
   };
@@ -876,13 +969,20 @@ export class Drive implements Town {
     if (Math.abs(speed) > 2.4 && now > this.lineUntil) this.say(speed > 0 ? "Wheee!" : "Backing up!", { ms: 700 });
     // Between stops it only calls out. At one it's your guide, and stays up as long as you're there.
     const told = still && !lost && !tall ? tourOf(IDS[near]) : null;
-    const line = now < this.lineUntil ? this.line : lost ? "Wrong way!" : (told?.line ?? "");
-    const guide = line && line === told?.line ? told : null;
-    if (line && this.said !== line) {
+    const talking = now < this.lineUntil;
+    const line = talking ? this.line : lost ? "Wrong way!" : told && this.asleep ? "Zzz…" : (told?.line ?? "");
+    const guide = line && (!talking || this.aboutAg) ? told : null;
+    const words = bubble.querySelector(".ag-line")!;
+    const ask = bubble.querySelector(".ag-ask")!;
+    if (line && this.said && guide && ask.textContent === guide.ask) {
+      // the same card with other words on it, so it stays where it is under your finger
+      if (this.said !== line) words.textContent = this.said = line;
+    } else if (line && (this.said !== line || bubble.hasAttribute("data-guide") !== Boolean(guide))) {
       this.said = line;
-      bubble.querySelector(".ag-line")!.textContent = line;
-      bubble.querySelector(".ag-ask")!.textContent = guide?.ask ?? "";
+      words.textContent = line;
+      ask.textContent = guide?.ask ?? "";
       bubble.toggleAttribute("data-guide", Boolean(guide));
+      bubble.style.width = "";
       this.lineBox = [bubble.offsetWidth, bubble.offsetHeight];
       if (guide && !this.calm?.matches) this.poppedAt = now;
       // the last thing it said may be on its way out: this one starts again from nothing
@@ -912,7 +1012,7 @@ export class Drive implements Town {
       return [clamp(left, 12, Math.max(12, w - wide - 12)), clamp(top, 82, h - 74 - high)];
     };
     // Its own spot at this stop, or wherever else round the jeepney is clear of the words on this screen.
-    const spot = `${line} ${w} ${h} ${wide} ${high}`;
+    const spot = `${guide?.ask ?? line} ${w} ${h} ${wide} ${high}`;
     if (this.spot !== spot) {
       this.spot = spot;
       this.side = guide?.side ?? "up";

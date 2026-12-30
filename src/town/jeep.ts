@@ -9,15 +9,15 @@ import {
   MeshBasicMaterial,
   MeshLambertMaterial,
 } from "three";
-import { Build, clamp, mix } from "./kit";
+import { aside, Build, clamp, mix } from "./kit";
 import { roadZ } from "./land";
 import type { Light } from "./light";
 import { stopAt } from "./road";
 import { banga, jeepney, wheel, WHEELS } from "./things";
 import { route } from "./touchables";
 
-const MOODS = ["hello", "happy", "down", "up"] as const;
-/** How Ag is taking the drive. `down` and `up` are for going fast, ahead and back. */
+const MOODS = ["hello", "happy", "down", "up", "sleep", "annoyed", "fed"] as const;
+/** How Ag is taking it. `down` and `up` are for going fast, ahead and back. */
 export type JeepMood = (typeof MOODS)[number];
 
 /** Where the jeepney is and how it's going. */
@@ -29,6 +29,8 @@ export type Ride = {
   mood?: JeepMood;
   /** How tall Ag is: under 1 is squashed, over 1 is stretched. */
   squash?: number;
+  /** A scoop of rice on its way down to Ag, 0 to 1. */
+  rice?: number | null;
   /** How high the road has thrown it, and how far it leans. */
   bump?: number;
   lean?: number;
@@ -90,7 +92,7 @@ export function makeJeep(paint: Material, glass: Material) {
   const ag = new Group();
   const moods = MOODS.map((mood) => {
     const a = new Build();
-    banga(a, mood === "down" ? "happy" : mood);
+    aside(() => banga(a, mood === "down" ? "happy" : mood));
     const m = a.mesh(agPaint);
     ag.add(m);
     return m;
@@ -98,6 +100,14 @@ export function makeJeep(paint: Material, glass: Material) {
   ag.position.set(-0.2, 3.02, 0);
   ag.rotation.y = 0.12;
   jeep.add(ag);
+  const scoop = new Build();
+  aside(() => {
+    scoop.geo(new ConeGeometry(0.86, 0.7, 9), "#fffdf4", { p: [0, 0.35, 0] }, 0.05);
+    scoop.ball(0.16, "#fff", 0.3, 0.3, 0.4);
+    scoop.ball(0.16, "#fff", -0.3, 0.35, 0.3);
+  });
+  const rice = scoop.mesh(agPaint);
+  jeep.add(rice);
 
   const beam = makeBeam();
   jeep.add(beam);
@@ -113,7 +123,10 @@ export function makeJeep(paint: Material, glass: Material) {
       beam.material.opacity = p.beam;
     },
     /** Puts the jeepney on the road, or on its way to the map, for a camera at x. */
-    drive(x: number, { jeepAt, spin = 0, mood = "hello", squash = 1, bump = 0, lean = 0, onMap }: Ride) {
+    drive(
+      x: number,
+      { jeepAt, spin = 0, mood = "hello", squash = 1, rice: fall = null, bump = 0, lean = 0, onMap }: Ride,
+    ) {
       const at = x + jeepAt;
       const z = roadZ(at) + 0.6;
       const turn = -Math.atan2(roadZ(at + 1) - roadZ(at - 1), 2);
@@ -135,6 +148,8 @@ export function makeJeep(paint: Material, glass: Material) {
       moods.forEach((m, i) => {
         m.visible = MOODS[i] === mood;
       });
+      rice.visible = fall !== null;
+      if (fall !== null) rice.position.set(-0.2, mix(9.5, 5.3, fall * fall), 0);
       const thin = AG_SIZE / Math.sqrt(squash);
       ag.scale.set(thin, AG_SIZE * squash, thin);
     },

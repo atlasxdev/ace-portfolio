@@ -383,13 +383,13 @@
       scale 0.24s cubic-bezier(0.3, 1.6, 0.5, 1);
   }
 
-  .ag-bubble:not([data-guide]) :is(.ag-bubble-face, .ag-ask) {
+  .ag-bubble:not([data-guide]) :is(.ag-bubble-face, .ag-does) {
     display: none;
   }
 
-  /* At a stop it's a card with a question on it, and pressing it asks. Yellow, like nothing else over the town. */
+  /* At a stop it's a card with a question on it. Yellow, like nothing else over the town. */
   .ag-bubble[data-guide] {
-    grid-template-columns: auto auto;
+    grid-template-columns: auto 1fr;
     column-gap: 14px;
     align-items: center;
     padding: 10px 18px 13px 10px;
@@ -406,8 +406,21 @@
   }
 
   /* Ag hops as the card comes up, then again now and then. */
-  .ag-bubble[data-guide][data-up] .ag-bubble-face {
+  .ag-bubble[data-guide][data-up] .ag-bubble-face > * {
     animation: ag-hop 5s 0.2s infinite;
+  }
+
+  .ag-bubble-face {
+    transition: scale 0.18s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+
+  .ag-bubble-face:hover,
+  .ag:hover ~ .ag-bubble .ag-bubble-face {
+    scale: 1.1;
+  }
+
+  .ag-bubble-face:active {
+    scale: 1.08 0.86;
   }
 
   @keyframes ag-hop {
@@ -430,9 +443,51 @@
     }
   }
 
-  .ag-ask {
-    justify-self: start;
+  .ag-does {
+    display: flex;
+    gap: 5px;
     margin-top: 7px;
+  }
+
+  .ag-care {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 38px;
+    background: #0d2f3a;
+    color: #fff;
+    transition: background 0.16s;
+  }
+
+  .ag-care:hover {
+    background: #c62d1f;
+  }
+
+  .ag-care svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  /* On the corner, so the card is no wider for it. */
+  .ag-care.ag-sound {
+    position: absolute;
+    top: -12px;
+    right: -12px;
+    width: 31px;
+    height: 31px;
+  }
+
+  .ag-sound svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .ag-care:active svg {
+    scale: 0.84;
+  }
+
+  .ag-ask {
+    margin-right: auto;
     padding: 6px 13px 7px;
     background: #0d2f3a;
     color: #fff;
@@ -441,7 +496,7 @@
     transition: background 0.16s;
   }
 
-  .ag-bubble[data-guide]:hover .ag-ask {
+  .ag-ask:hover {
     background: #c62d1f;
   }
 
@@ -492,11 +547,6 @@
     width: 12px;
     height: 18px;
     clip-path: polygon(0 0, 0 100%, 100% 50%);
-  }
-
-  /* Pointing at Ag points at what it said. */
-  .ag:hover ~ .ag-bubble[data-guide] .ag-ask {
-    background: #c62d1f;
   }
 
   .town:not([data-ready]) :is(.ag, .ag-bubble) {
@@ -962,10 +1012,23 @@
       margin-top: -14px;
     }
 
-    .ag-ask {
+    .ag-does {
+      gap: 4px;
       margin-top: 4px;
+    }
+
+    .ag-ask {
       padding: 3px 9px 4px;
       font-size: 14.5px;
+    }
+
+    .ag-care:not(.ag-sound) {
+      width: 29px;
+    }
+
+    .ag-care svg {
+      width: 18px;
+      height: 18px;
     }
   }
 
