@@ -38,7 +38,7 @@ const nearLot = (x: number, more = 0) =>
 const onLake = (x: number, r = 15) => STOPS.some((s) => s.kind !== "panel" && Math.abs(s.x - x) < r);
 
 /** How high the ground is: a beach in front, flat by the road, then hills. */
-function height(x: number, z: number) {
+export function height(x: number, z: number): number {
   const d = z - roadZ(x);
   const n = noise(x * 0.07, z * 0.07);
   if (d > 7) return -smooth(7, 15, d) * 4.2 + (n - 0.5) * 0.5;
@@ -52,7 +52,7 @@ function height(x: number, z: number) {
 }
 
 // ── Ground ─────────────────────────────────────────────────────────────────
-function groundColor(x: number, y: number, z: number) {
+export function groundColor(x: number, y: number, z: number): string {
   const d = z - roadZ(x);
   if (d > 5.5) return y > -0.7 ? "#e6cf98" : "#b9a873";
   if (d > -6.5 && d < 6) return "#8fc04c";
@@ -63,20 +63,34 @@ function groundColor(x: number, y: number, z: number) {
   return n > 0.5 ? "#74b148" : "#88bd4d";
 }
 
-function ground(paint: Material) {
+type Plot = {
+  /** From where to where along the road, and how far back and out into the lake. */
+  from: number;
+  to: number;
+  back: number;
+  front: number;
+  /** How high it is, and what's on it. */
+  lie: typeof height;
+  tint: typeof groundColor;
+};
+
+const TOWN: Plot = { from: X0, to: X1, back: -170, front: 30, lie: height, tint: groundColor };
+
+/** A stretch of ground. The pieces of two that touch fit together. */
+export function ground(paint: Material, { from, to, back, front, lie, tint } = TOWN) {
   const b = new Build();
   const step = 5;
   const corner = (x: number, z: number): Vec3 => {
     const px = x + (noise(x * 3.1, z * 1.7) - 0.5) * 3;
     const pz = z + (noise(x * 1.3 + 9, z * 2.9) - 0.5) * 3;
-    return [px, height(px, pz), pz];
+    return [px, lie(px, pz), pz];
   };
   const face = (p: Vec3, q: Vec3, r: Vec3) => {
-    const color = groundColor((p[0] + q[0] + r[0]) / 3, (p[1] + q[1] + r[1]) / 3, (p[2] + q[2] + r[2]) / 3);
+    const color = tint((p[0] + q[0] + r[0]) / 3, (p[1] + q[1] + r[1]) / 3, (p[2] + q[2] + r[2]) / 3);
     b.tri(p, q, r, color, 0.07);
   };
-  for (let x = X0; x < X1; x += step) {
-    for (let z = -170; z < 30; z += step) {
+  for (let x = from; x < to; x += step) {
+    for (let z = back; z < front; z += step) {
       const p = corner(x, z);
       const q = corner(x + step, z);
       const r = corner(x + step, z + step);
@@ -94,8 +108,8 @@ function ground(paint: Material) {
 }
 
 // ── Road, poles and wires ──────────────────────────────────────────────────
-function mainRoad(b: Build) {
-  for (let x = X0; x < X1; x += 4) {
+export function mainRoad(b: Build, from = X0, to = X1) {
+  for (let x = from; x < to; x += 4) {
     const z0 = roadZ(x);
     const z1 = roadZ(x + 4);
     const strip = (from: number, to: number, y: number, color: string) =>
@@ -296,7 +310,7 @@ function mountains({ peaks, wide, deep, step, colors, offset }: Range, paint: Ma
 }
 
 // ── Lake ───────────────────────────────────────────────────────────────────
-function lake(waterPaint: Material): Group {
+export function lake(waterPaint: Material, from = X0, to = X1): Group {
   const b = new Build();
   const step = 6;
   const corner = (x: number, z: number): Vec3 => [
@@ -304,7 +318,7 @@ function lake(waterPaint: Material): Group {
     -1.05 + (noise(x * 0.6, z * 0.6) - 0.5) * 0.95,
     z + (noise(z, x) - 0.5) * 4,
   ];
-  for (let x = X0; x < X1; x += step) {
+  for (let x = from; x < to; x += step) {
     for (let z = 6; z < 210; z += step) {
       const p = corner(x, z);
       const q = corner(x + step, z);
@@ -346,7 +360,7 @@ function bangka(b: Build, x: number, z: number, turn: number, color: string) {
   b.at(x, -0.9, z, turn, () => b.alive(boat, afloat));
 }
 
-function fishPen(b: Build, cx: number, cz: number) {
+export function fishPen(b: Build, cx: number, cz: number) {
   const posts = 16;
   const post = (i: number, y: number): Vec3 => {
     const a = (i / posts) * Math.PI * 2;
@@ -359,24 +373,32 @@ function fishPen(b: Build, cx: number, cz: number) {
   }
 }
 
-const HYACINTH = ["#4d9f43", "#6fb945", "#3d8c4a"];
+export const HYACINTH = ["#4d9f43", "#6fb945", "#3d8c4a"];
+
+/** Every fish pen in the lake. */
+export const PENS: [x: number, z: number][] = [
+  [49, 28],
+  [313, 27],
+  [610, 29],
+  [905, 28],
+  [1190, 28],
+];
+
+/** The boats out on it: where, which way they point, and their colour. */
+export const BOATS: [x: number, z: number, turn: number, color: string][] = [
+  [-41, 21, 0.25, "#2352c9"],
+  [25, 19, -0.35, C.red],
+];
+for (let x = 325, i = 0; x < X1 - 90; x += 118, i++) {
+  if (onLake(x, 26)) continue;
+  BOATS.push([x, 21 + (i % 3) * 3, i % 2 ? 0.25 : -0.2, [C.yellow, "#2352c9", C.red, "#2f9c95"][i % 4]]);
+}
 
 /** The boats, the fish pens and the water hyacinth. */
 function onTheLake(paint: Material) {
   const b = new Build();
-  bangka(b, -41, 21, 0.25, "#2352c9");
-  bangka(b, 25, 19, -0.35, C.red);
-  for (let x = 325, i = 0; x < X1 - 90; x += 118, i++) {
-    if (onLake(x, 26)) continue;
-    bangka(b, x, 21 + (i % 3) * 3, i % 2 ? 0.25 : -0.2, [C.yellow, "#2352c9", C.red, "#2f9c95"][i % 4]);
-  }
-  for (const [x, z] of [
-    [49, 28],
-    [313, 27],
-    [610, 29],
-    [905, 28],
-    [1190, 28],
-  ]) {
+  for (const boat of BOATS) bangka(b, ...boat);
+  for (const [x, z] of PENS) {
     if (!onLake(x, 36)) fishPen(b, x, z);
   }
   for (let i = 0; i < 120 * LONG; i++) {
@@ -491,6 +513,8 @@ export function makeLand(paint: Material, glass: Material) {
     objects: [...earth, makiling, far, water, afloat, b.slices(paint), g.slices(glass)],
     water,
     waterPaint,
+    /** The mountain itself, for wherever else you can see it from. */
+    makiling,
     light(p: Light) {
       waterPaint.color.set(p.water);
       waterPaint.emissive.set(p.water).multiplyScalar(0.22);

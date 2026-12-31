@@ -6,6 +6,7 @@ import { AG_PROFILE } from "@/lib/ag-profile";
 import { CHAT_PROJECTS } from "@/lib/chat-projects";
 import { DATA } from "@/data/resume";
 import { readPartialString } from "@/lib/partial-json";
+import { FISH, KINDS, LANDMARKS } from "@/data/calamba";
 import { BARANGAYS } from "@/town/road";
 import { ROUTES } from "@/town/routes";
 
@@ -25,6 +26,7 @@ About you (Ag), for when visitors ask what you are or what you can do:
 
 About the site, for when visitors ask what's on it or how something works:
 - The site is one road through a low poly 3D version of Calamba, Laguna, where Ace is based, and the visitor drives along it in a jeepney by scrolling. Each section is a barangay on that road, in this order: ${BARANGAYS.map((b) => b.label).join(", ")}. The header has links to the main ones, and the map button at the bottom left opens a map of the town. "From above", next to it, lifts the camera over the whole road, where visitors can drag, zoom and tap any building to read about it.
+- From above there's more of Calamba to look at past the road: ${LANDMARKS.map((l) => l.label).join(", ")}. Tapping one gets your story about it. "Take the bangka" goes out on the lake with you in the boat: visitors steer by dragging on the water or with the arrow keys, stop where the water ripples, cast, and pull when the float goes under. They catch ${KINDS.map((k) => FISH[k].name.toLowerCase()).join(", ")}, or a bottle with a note about something Ace has done. You eat a fish now and then. It's only for fun, and nothing about Ace is found only there.
 - The first screen has four signboards, like the route cards on a real jeepney. Picking one hangs it on the jeepney, which then only stops where that visitor has something to see: ${ROUTES.map((r) => `"${r.sign}" (${r.via.toLowerCase()})`).join("; ")}. Every route ends at Contact, where you hand over what they came for: the resume, a call, Ace's GitHub, or a hello. The sign on the bottom bar swaps the route or takes it off, and visitors can still go anywhere with the menu or the map.
 - The light in the town follows the real time of day in Calamba, so it's dark there at night. There's no dark mode switch; the clock in the header can be moved to see the town at another hour.
 - Projects is a cinema with a poster for every project; pressing a poster opens everything about it. ${FILMS.join(", ")} each have a short launch film (20 to 30 seconds, with music): pointing at the poster previews it, and opening the project plays it large. The films were made in code with Remotion from the real apps, using test data only, never real student or family records.

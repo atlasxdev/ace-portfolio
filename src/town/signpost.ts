@@ -24,6 +24,18 @@ const BOARDS: [from: number, to: number, tall: number, points: -1 | 0 | 1, color
 ];
 const HIGH = BOARDS.reduce((sum, [[, , tall]]) => sum + tall + GAP, -GAP);
 
+/** Where each board is, from the top one down, for whoever writes on them. */
+export const boards = () => {
+  let y = FOOT + HIGH;
+  return BOARDS.flatMap((row) => {
+    const tall = row[0][2];
+    y -= tall;
+    const at = y;
+    y -= GAP;
+    return row.map(([from, to]) => ({ from, to, y: at, tall }));
+  });
+};
+
 export function signpost(b: Build) {
   b.geo(new THREE.CylinderGeometry(9, 9.6, 0.4, 9), "#8cc653", { p: [0, 0.1, -0.6], s: [1.3, 1, 0.5] }, 0.05);
   b.box(1.5, HIGH + 3.4, 1.3, WOOD, 0, 0.2, -1.2);

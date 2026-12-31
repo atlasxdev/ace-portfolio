@@ -1,5 +1,6 @@
 import type { Town, TownState } from "@/components/town/context";
 import { CITY } from "@/data/career";
+import type { Landmark } from "@/data/calamba";
 import { infoAt } from "@/data/places";
 import { type AgSound, play } from "@/lib/ag-sounds";
 
@@ -7,7 +8,8 @@ import { eyeFor, LOST, type Eye } from "./camera";
 import { hourInCalamba, phaseOf } from "./clock";
 import { type Side, tourOf } from "./guide";
 import type { JeepMood } from "./jeep";
-import { BARANGAYS, CLOSED, HERO, hrefOf, STOPS, stopAt, X0, X1 } from "./road";
+import type { Fishing } from "./fishing";
+import { BARANGAYS, CLOSED, HERO, HOME, hrefOf, STOPS, stopAt, WEST, X0, X1 } from "./road";
 import { callsAt, endsAt, nextStop, type RouteId, routeOf } from "./routes";
 import type { Ground, makeWorld, Shot, World } from "./world";
 
@@ -55,12 +57,28 @@ const REST = 30000;
 const POP = 1000;
 /** How long the camera takes to rise over the town or come back down, in seconds. */
 const RISE = 0.6;
+/**
+ * The camera behind the bangka: how far back it stands, how high it is and the height it looks at, and how far
+ * past the bangka that is.
+ */
+const AFLOAT = {
+  wide: { back: 60, high: 21, look: 7.6, before: 16, fov: 42, sy: 0.05 },
+  tall: { back: 80, high: 30, look: 10, before: 17, fov: 47, sy: 0.08 },
+  // a phone on its side, where the card takes up a third of the height
+  low: { back: 64, high: 25, look: 6, before: 16, fov: 42, sy: 0.17 },
+};
+/** Less of a screen than this is a phone on its side, as in the styles. */
+const LOW = 480;
 /** How steeply it looks down from up there, in radians, from furthest out to closest in. */
 const TILT = { wide: [0.9, 0.7], tall: [1.02, 0.86] };
 /** How much of the road is across the screen at the closest. */
 const CLOSEST = { wide: 46, tall: 27 };
 /** How far from the road you can look up there: back over the fields, and out over the lake. */
 const DEEP = [-52, 16];
+/** Out past the start of the road there's a mountain behind it, and a bay in front. */
+const DEEP_WEST = [-96, 46];
+/** How long it takes the camera to come down to the bangka, or back up from it, in seconds. */
+const BOARD = 0.75;
 /** Near enough to tell the buildings apart, so they have names: how many px across a metre is. */
 const NEAR = { wide: 6.2, tall: 4.5 };
 /** The room the panel up there takes at the side of a wide screen, in px. */
@@ -85,6 +103,13 @@ const legOf = (stops: number[], at: number) =>
     LAST - 1,
   );
 const ROADMAP = IDS.indexOf("roadmap");
+/** Which way each arrow key takes the bangka. */
+const ROW: Record<string, Point> = {
+  ArrowRight: [1, 0],
+  ArrowLeft: [-1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
 const KEYS: Record<string, 1 | -1> = {
   ArrowRight: 1,
   ArrowDown: 1,
@@ -171,10 +196,19 @@ export class Drive implements Town {
   /** How far up the camera is, 0 to 1, and the signs over the barangays while it's up. */
   private up = 0;
   private signs: HTMLElement[] = [];
+  private shelf: HTMLElement | null = null;
   /** From there you can look around: how close in, how far from the road, and aside for what you're reading. */
   private closer = 1;
   private deep = 0;
   private aside = 0;
+  /** How far past the start of the road you're looking, which is always 0 or less: there's no road there to scroll. */
+  private past = 0;
+  /** The lake, once it's there, how far into the bangka the camera has got, and what's steering it. */
+  private water: Fishing | null = null;
+  private exploring = false;
+  private aboard = 0;
+  private helm: Point | null = null;
+  private readonly oars = new Set<string>();
   /** Where along the road that is, finer than a scroll position can say. */
   private goal: number | null = null;
   /** What's moving it: on its way to a building, zooming about a point of the screen, or let go of while dragging. */
@@ -263,6 +297,8 @@ export class Drive implements Town {
       lost: false,
       above: false,
       picked: null,
+      wide: false,
+      boat: false,
       page,
       arches: [],
     };
@@ -312,8 +348,10 @@ export class Drive implements Town {
     slider.addEventListener(
       "input",
       () => {
+        this.ashore();
         this.headed = -1;
         this.letGo();
+        this.past = 0;
         road.scrollLeft = Number(slider.value) / this.pace;
       },
       { signal },
@@ -332,6 +370,8 @@ export class Drive implements Town {
     this.watchHands(road, signal);
     listen("wheel", this.wheeled, false);
     listen("keydown", this.keyed, false);
+    listen("keyup", (e) => void this.oars.delete(e.key));
+    listen("blur", () => this.oars.clear());
     listen("resize", this.layout);
     listen("pointerdown", () => {
       this.held = true;
@@ -395,12 +435,15 @@ export class Drive implements Town {
     clearTimeout(this.next);
     this.world?.dispose();
     this.world = null;
+    this.water = null;
+    this.exploring = false;
+    this.aboard = 0;
     this.parts = null;
     this.running = false;
     for (const s of this.sections) {
       s.style.transform = s.style.opacity = "";
     }
-    this.set({ ready: false });
+    this.set({ ready: false, wide: false, boat: false });
   }
 
   // ── The screen ───────────────────────────────────────────────────────────
@@ -536,10 +579,51 @@ export class Drive implements Town {
     this.set({ above: true, parked: null });
     this.scale((PACE * this.span()) / this.need);
     this.wake();
+    void this.explore();
+  };
+
+  /** Fetches the rest of Calamba, the first time anybody looks at the town from up there. */
+  private async explore() {
+    const { world } = this;
+    if (!world || this.exploring) return;
+    this.exploring = true;
+    try {
+      const { Fishing, makeBeyond } = await import("./beyond");
+      await world.extend(makeBeyond);
+      if (this.world !== world) return;
+      this.water = new Fishing();
+      this.set({ wide: true });
+      this.wake();
+    } catch (e) {
+      // the town itself is still all there
+      this.exploring = false;
+      console.error("The rest of Calamba couldn't be drawn:", e);
+    }
+  }
+
+  sea = () => this.water;
+
+  board = () => {
+    const { water } = this;
+    if (!this.state.above || this.state.boat || !water) return;
+    this.set({ boat: true, picked: null });
+    water.start(matchMedia("(hover: hover)").matches);
+    const { x, z } = water.boat;
+    this.fly({ x, z: z - 18, closer: clamp(1.8, 1, this.closest()) });
+  };
+
+  ashore = () => {
+    if (!this.state.boat) return;
+    this.water?.stop();
+    this.helm = null;
+    this.oars.clear();
+    this.set({ boat: false, picked: null });
+    this.wake();
   };
 
   /** Comes down at a stop, wherever along the road that is. */
   private land(i: number) {
+    this.ashore();
     this.letGo();
     this.set({ above: false, picked: null });
     this.plainer = this.sharp;
@@ -560,7 +644,9 @@ export class Drive implements Town {
   }
 
   /** Flies to a barangay's part of the road, and stays up. */
-  flyTo = (id: string) => this.goTo(IDS.indexOf(id));
+  flyTo = (id: string) => {
+    if (!this.state.boat) this.goTo(IDS.indexOf(id));
+  };
 
   /** Whether something the router put there is in the way of the road. */
   away = () => this.state.lost || this.state.page;
@@ -581,6 +667,7 @@ export class Drive implements Town {
     if (this.state.plain) document.querySelector(`[data-stop="${IDS[i]}"]`)?.scrollIntoView();
     if (!p) return;
     i = clamp(i, 0, LAST);
+    this.ashore();
     this.letGo();
     if (this.state.above) this.set({ picked: null });
     if (this.headed < 0) this.from = this.nearest();
@@ -691,6 +778,7 @@ export class Drive implements Town {
     if (at !== this.parts?.slider && at.closest("input, textarea, select, [role=dialog]")) return;
     // a button or a link keeps the keys that press it
     if (e.key === " " && at.closest("a, button")) return;
+    if (this.state.boat) return this.keyedAfloat(e, at);
     if (e.key === "Escape" && this.state.above) {
       // the clock's card shuts first, if that's open, and then what you're reading
       if (document.querySelector('.clock-button[aria-expanded="true"]')) return;
@@ -709,6 +797,23 @@ export class Drive implements Town {
     } else if (e.key === "Home") this.goTo(0);
     else if (e.key === "End") this.goTo(LAST);
   };
+
+  /** In the bangka the arrow keys row, and the space bar casts and pulls. */
+  private keyedAfloat(e: KeyboardEvent, at: Element) {
+    const water = this.water!;
+    if (e.key === "Escape") {
+      if (document.querySelector('.clock-button[aria-expanded="true"]')) return;
+      if (water.getState().note !== null) water.read(null);
+      else if (this.state.picked) this.pick(null);
+      else this.ashore();
+    } else if (ROW[e.key] && !at.closest(".info")) {
+      e.preventDefault();
+      this.oars.add(e.key);
+    } else if (e.key === " " || (e.key === "Enter" && !at.closest("a, button"))) {
+      e.preventDefault();
+      if (!e.repeat) water.act();
+    }
+  }
 
   /** An up-and-down wheel drives too, unless it's over a panel with more to read. */
   private readonly wheeled = (e: WheelEvent) => {
@@ -774,8 +879,16 @@ export class Drive implements Town {
 
   /** The building under a point of the screen from above, or whose ground it is. */
   private below(e: MouseEvent) {
-    const hit = this.under(e, this.seen() * 1.1);
-    if (hit && infoAt(hit.id)) return hit.id;
+    const { wide, boat } = this.state;
+    const hit = this.under(e, boat ? 400 : this.seen() * 1.1);
+    if (wide && hit?.id === "home") {
+      // the plaza has two places of its own on it
+      const x = hit.x - HOME;
+      return x < -3 && x > -14 ? "claypot" : x > 6 ? "shrine" : HERO;
+    }
+    if (hit && (hit.id === "bangka" || infoAt(hit.id))) return hit.id;
+    // out on the lake there's water in front of everything, so you have to mean it
+    if (boat) return null;
     const at = this.groundAt(e.clientX, e.clientY);
     if (!at) return null;
     const near = STOPS.find((s) => Math.abs(s.x - at.x) < s.r + 2 && Math.abs(s.z - at.z) < 17);
@@ -784,7 +897,11 @@ export class Drive implements Town {
 
   private readonly tapped = (e: MouseEvent) => {
     if (!this.world || !this.onGround(e)) return;
-    if (this.state.above) return this.pick(this.below(e));
+    if (this.state.boat) return this.tappedAfloat(e);
+    if (this.state.above) {
+      const id = this.below(e);
+      return id === "bangka" ? this.board() : this.pick(id);
+    }
     const hit = this.under(e);
     if (!hit) return;
     for (const fn of this.taps) if (fn(hit.id)) return;
@@ -795,6 +912,31 @@ export class Drive implements Town {
     if (!this.calm?.matches) this.world.poke(hit);
     this.wake();
   };
+
+  /** From the bangka: a place opens, a line that's out comes in, and anywhere else is somewhere to go. */
+  private tappedAfloat(e: MouseEvent) {
+    const water = this.water!;
+    const { stage } = water.getState();
+    const id = this.below(e);
+    if (id && id !== "bangka") this.pick(id);
+    else if (stage === "wait" || stage === "bite") water.act();
+    else {
+      this.pick(null);
+      const to = this.waterAt(e.clientX, e.clientY);
+      if (to && id !== "bangka") water.head(to);
+    }
+    this.wake();
+  }
+
+  /** The place on the lake under a point of the screen, or as far that way as you can see. */
+  private waterAt(px: number, py: number): Ground {
+    const { x, z } = this.water!.boat;
+    const at = this.groundAt(px, py);
+    const [dx, dz] = at ? [at.x - x, at.z - z] : [((px / this.w) * 2 - 1) * 60, -60];
+    const far = Math.hypot(dx, dz);
+    const k = Math.min(1, 70 / Math.max(1, far));
+    return { x: x + dx * k, z: z + dz * k };
+  }
 
   /** The pointer turns into a hand over what can be tapped; checked a few times a second. */
   private watchPointer(road: HTMLElement, signal: AbortSignal) {
@@ -808,7 +950,7 @@ export class Drive implements Town {
           if (this.held) return;
           // the sign of what a tap would open stands out
           const id = this.onGround(e) ? this.below(e) : null;
-          const place = id && infoAt(id)!.place.id;
+          const place = id && infoAt(id)?.place.id;
           for (const s of this.signs)
             s.toggleAttribute("data-under", id !== null && (s.dataset.over === id || s.dataset.over === place));
           road.style.cursor = id ? "pointer" : "";
@@ -1037,13 +1179,13 @@ export class Drive implements Town {
     const tilt = mix(...(TILT[tall ? "tall" : "wide"] as Point), Math.log(this.closer) / Math.log(this.closest()));
     const need = seen * Math.cos(tilt);
     const back = need / (2 * Math.tan((shot.fov * Math.PI) / 360) * (w / h));
-    const x = clamp(shot.x, ...this.ends());
+    const x = clamp(shot.x + this.past, ...this.ends());
     // the panel is at the side, or on a phone at the foot
     const [right, down] = tall ? [0, 0.23] : [PANEL / w / 2, 0];
     const by = ease(this.aside);
     // the road bends, and at its ends the view stays behind
     const bend = this.world!.depthAt(x) - this.world!.depthAt(shot.x);
-    return {
+    return this.afloat({
       ...shot,
       up: k,
       need: mix(shot.need, need, k),
@@ -1052,7 +1194,33 @@ export class Drive implements Town {
       side: mix(shot.side, 0, k),
       ahead: mix(shot.ahead, this.deep + bend, k),
       pan: mix(shot.pan, x - shot.x, k),
-      shift: [mix(shot.shift[0], right * by, k), mix(shot.shift[1], (tall ? -0.07 : -0.09) + down * by, k)] as Point,
+      shift: [
+        mix(shot.shift[0], right * by, k),
+        mix(shot.shift[1], (tall ? -0.07 : h <= LOW ? -0.02 : -0.09) + down * by, k),
+      ] as Point,
+    });
+  }
+
+  /** The same picture with the camera part of the way down to the bangka: low behind it, looking back at the town. */
+  private afloat<T extends ReturnType<Drive["shot"]>>(shot: T): T {
+    const k = ease(this.aboard);
+    if (!k || !this.water) return shot;
+    const { x, z } = this.water.boat;
+    const { w, h } = this;
+    const { tall } = this.state;
+    const eye = AFLOAT[tall ? "tall" : h <= LOW ? "low" : "wide"];
+    const need = 2 * eye.back * Math.tan((eye.fov * Math.PI) / 360) * (w / h);
+    const [right, down] = tall ? [0, 0.2] : [PANEL / w / 2, 0];
+    const by = ease(this.aside);
+    return {
+      ...shot,
+      need: mix(shot.need, need, k),
+      high: mix(shot.high, eye.high, k),
+      look: mix(shot.look, eye.look, k),
+      ahead: mix(shot.ahead, z - eye.before - this.world!.depthAt(shot.x), k),
+      pan: mix(shot.pan, x - shot.x, k),
+      fov: mix(shot.fov, eye.fov, k),
+      shift: [mix(shot.shift[0], right * by, k), mix(shot.shift[1], eye.sy + down * by, k)],
     };
   }
 
@@ -1065,14 +1233,14 @@ export class Drive implements Town {
   /** How far along it can look without showing either end of the ground. */
   private ends(): Point {
     const margin = this.seen() * (this.state.tall ? 0.72 : 0.72 + this.aside * 0.16);
-    return [X0 + margin, X1 - margin];
+    return [(this.state.wide ? WEST : X0) + margin, X1 - margin];
   }
 
   /** The middle of what you're looking at. */
   private middle(): Look {
     const { at, cur } = this;
     const i = legOf(at, cur);
-    const x = clamp(mix(PLACES[i], PLACES[i + 1], (cur - at[i]) / (at[i + 1] - at[i])), ...this.ends());
+    const x = clamp(mix(PLACES[i], PLACES[i + 1], (cur - at[i]) / (at[i + 1] - at[i])) + this.past, ...this.ends());
     return { x, z: this.world!.depthAt(x) + this.deep, closer: this.closer };
   }
 
@@ -1080,9 +1248,13 @@ export class Drive implements Town {
   private lookAt(x: number, z: number) {
     const { at } = this;
     x = clamp(x, ...this.ends());
+    this.past = Math.min(0, x);
+    x = Math.max(0, x);
     const i = legOf(PLACES, x);
-    const room = 1 - 1 / this.closer;
-    this.deep = clamp(z - this.world!.depthAt(x), DEEP[0] * room, DEEP[1] * room);
+    const west = ease(clamp(-this.past / 150));
+    const room = mix(1 - 1 / this.closer, 1, west);
+    const [back, front] = DEEP.map((d, n) => mix(d, DEEP_WEST[n], west) * room);
+    this.deep = clamp(z - this.world!.depthAt(x), back, front);
     this.cur = this.goal = clamp(mix(at[i], at[i + 1], (x - PLACES[i]) / (PLACES[i + 1] - PLACES[i])), 0, at[LAST]);
     const { road } = this.parts!;
     road.scrollLeft = this.goal / this.pace;
@@ -1112,7 +1284,7 @@ export class Drive implements Town {
   zoom = (by: number) => this.zoomAt(by, this.w * (this.state.picked && !this.state.tall ? 0.36 : 0.5), this.h * 0.45);
 
   private zoomAt(by: number, x: number, y: number) {
-    if (!this.state.above || !this.world) return;
+    if (!this.state.above || this.state.boat || !this.world) return;
     const to = clamp((this.zooming?.to ?? this.closer) * by, 1, this.closest());
     this.letGo();
     this.zooming = { to, on: this.groundAt(x, y), x, y };
@@ -1125,8 +1297,15 @@ export class Drive implements Town {
     const info = id === null ? null : infoAt(id);
     this.set({ picked: info && id });
     this.wake();
-    if (!info || stay) return;
+    if (info && this.state.boat) this.water!.read(null);
+    // from the bangka you read about it where you are
+    if (!info || stay || this.state.boat) return;
     const { tall } = this.state;
+    if (info.place.told) {
+      const { at, across } = info.place as Landmark;
+      const free = tall ? 1 : 1 - PANEL / this.w;
+      return this.fly({ x: at[0], z: at[1], closer: clamp((this.span() * free) / across, 1, this.closest()) });
+    }
     const thing = this.world.things[id!];
     const part = /^(work|did|mark|good|mailbox)/.test(id!) && thing ? thing : null;
     // a list you opened a line of is about where you already are
@@ -1178,8 +1357,16 @@ export class Drive implements Town {
 
   /** Moves the view on by one frame, and says whether there's more to come. */
   private lookOn(now: number, dt: number, still: boolean) {
-    const beside = this.state.above && this.state.picked ? 1 : 0;
+    // on a phone a note is up at the top, clear of the bangka
+    const reading = this.state.picked || (this.state.boat && !this.state.tall && this.water!.getState().note !== null);
+    const beside = this.state.above && reading ? 1 : 0;
     this.aside = still ? beside : toward(this.aside, beside, dt / 0.3);
+    // on its way to a stop, it comes back to the road
+    if (this.headed >= 0) this.past = still || this.past > -0.2 ? 0 : this.past * Math.exp(-dt * 9);
+    const { boat } = this.state;
+    const aboard = boat && !this.flight ? 1 : 0;
+    this.aboard = still ? aboard : toward(this.aboard, aboard, dt / BOARD);
+    if (boat && !this.flight) return this.sail(dt, still) || this.aboard !== aboard || this.aside !== beside;
     if (!this.state.above) {
       // on the way to somewhere far off, it goes back out to see where it's going
       if (!this.up) this.closer = 1;
@@ -1210,13 +1397,27 @@ export class Drive implements Town {
       this.glide =
         Math.hypot(glide.x, glide.z) < this.seen() * 0.02 ? null : { x: glide.x * slower, z: glide.z * slower };
     }
-    return Boolean(this.flight ?? this.zooming ?? this.glide) || this.aside !== beside;
+    return Boolean(this.flight ?? this.zooming ?? this.glide) || this.aside !== beside || this.aboard !== aboard;
+  }
+
+  /** Moves the bangka on by one frame, and the view with it. Says whether anything's going on out there. */
+  private sail(dt: number, still: boolean) {
+    const water = this.water!;
+    if (this.helm) water.head(this.waterAt(...this.helm));
+    const row: Point = [0, 0];
+    for (const key of this.oars) for (const n of [0, 1]) row[n] += ROW[key][n];
+    // it waits for you while something's open over the town
+    const busy = !this.covers.size && water.step(dt, row, still);
+    this.closer = clamp(1.8, 1, this.closest());
+    this.lookAt(water.boat.x, water.boat.z - 18);
+    return busy;
   }
 
   /** The wheel goes in and out up there, about the pointer. Sideways, or with Shift, it goes along. */
   private wheeledAbove(e: WheelEvent) {
     if (this.covers.size || (e.target as Element).closest?.("[data-scrolls]")) return;
     e.preventDefault();
+    if (this.state.boat) return;
     const line = e.deltaMode === 1 ? 32 : 1;
     if (!e.ctrlKey && (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY))) {
       const { x, z } = this.middle();
@@ -1239,6 +1440,8 @@ export class Drive implements Town {
     let closer = 1;
     let moved = false;
     let trail: { t: number; x: number; z: number }[] = [];
+    /** The finger that's steering the bangka, and where it went down. */
+    let steer: { id: number; from: Point } | null = null;
     const middle = (): Point => {
       const all = [...hands.values()];
       return [all.reduce((n, p) => n + p[0], 0) / all.length, all.reduce((n, p) => n + p[1], 0) / all.length];
@@ -1256,6 +1459,13 @@ export class Drive implements Town {
       trail = [];
     };
     const done = (e: PointerEvent) => {
+      if (steer?.id === e.pointerId || this.state.boat) {
+        steer = null;
+        this.helm = null;
+        road.removeAttribute("data-dragged");
+        setTimeout(() => !steer && (moved = false), 40);
+        return;
+      }
       if (!hands.delete(e.pointerId)) return;
       if (hands.size) return grip();
       road.removeAttribute("data-dragged");
@@ -1275,6 +1485,15 @@ export class Drive implements Town {
         if (e.isPrimary) hands.clear();
         if (!this.state.above || !this.world || this.covers.size || e.button) return;
         if (e.isPrimary) moved = false;
+        if (this.state.boat) {
+          if (!e.isPrimary || this.flight || !this.onGround(e)) return;
+          // a fish won't wait for you to let go
+          if (this.water!.getState().stage === "bite") {
+            this.water!.act();
+            moved = true;
+          } else steer = { id: e.pointerId, from: [e.clientX, e.clientY] };
+          return this.wake();
+        }
         hands.set(e.pointerId, [e.clientX, e.clientY]);
         this.glide = null;
         grip();
@@ -1284,6 +1503,19 @@ export class Drive implements Town {
     road.addEventListener(
       "pointermove",
       (e) => {
+        if (steer?.id === e.pointerId) {
+          const [x, y] = steer.from;
+          if (!this.helm && Math.hypot(e.clientX - x, e.clientY - y) < SLIP) return;
+          if (!this.helm) {
+            moved = true;
+            this.pick(null);
+            road.setPointerCapture(e.pointerId);
+            road.setAttribute("data-dragged", "");
+          }
+          this.helm = [e.clientX, e.clientY];
+          this.touched = performance.now();
+          return this.wake();
+        }
         if (!hands.has(e.pointerId) || !this.state.above) return;
         hands.set(e.pointerId, [e.clientX, e.clientY]);
         const at = middle();
@@ -1363,6 +1595,7 @@ export class Drive implements Town {
     const top = above ? 1 : clamp((off - 45) / 60);
     this.up = still ? (above ? 1 : 0) : toward(this.up, top, dt / RISE);
     const high = above || this.up > 0.3;
+    p.root.toggleAttribute("data-boat", this.state.boat);
     if (p.root.hasAttribute("data-above") !== high) {
       p.root.toggleAttribute("data-above", high);
       // Ag's card is put up again on the way in
@@ -1419,6 +1652,8 @@ export class Drive implements Town {
         lean: still ? 0 : clamp(speed * 0.012, -0.04, 0.04),
         still,
         paused: this.quiet(),
+        sea: this.water,
+        aboard: ease(this.aboard),
       };
       this.world.render(view);
       this.view = view;
@@ -1461,7 +1696,8 @@ export class Drive implements Town {
 
   /** How long to wait between frames that only the town itself is moving in. */
   private every() {
-    const few = this.state.tall || this.up || this.plainer || performance.now() - this.touched > WHILE;
+    const few =
+      this.state.tall || (this.up && !this.state.boat) || this.plainer || performance.now() - this.touched > WHILE;
     return IDLE[few ? 1 : 0];
   }
 
@@ -1535,7 +1771,7 @@ export class Drive implements Town {
   }
 
   private readonly sizes = new WeakMap<HTMLElement, Point>();
-  /** How big a sign is, measured once: it only changes when it's the one you're reading about. */
+  /** How big a sign is, measured once: it only changes when you go in closer, or it's the one you're reading about. */
   private sizeOf(s: HTMLElement) {
     let size = this.sizes.get(s);
     if (!size?.[0]) this.sizes.set(s, (size = [s.offsetWidth, s.offsetHeight]));
@@ -1545,36 +1781,47 @@ export class Drive implements Town {
   /** Holds each barangay's sign over its arch, seen from above, and close in, each building's name over it. */
   private point(near: number) {
     if (!this.state.above) return;
-    // React puts them up a moment after the camera sets off
-    if (!this.signs[0]?.isConnected) this.signs = [...this.parts!.view.querySelectorAll<HTMLElement>("[data-over]")];
+    // React puts them up a moment after the camera sets off, and more once the rest of Calamba is there
+    this.signs = [
+      ...(this.shelf?.isConnected ? this.shelf : this.parts!.view).querySelectorAll<HTMLElement>("[data-over]"),
+    ];
+    this.shelf = this.signs[0]?.parentElement ?? null;
     const { w, h } = this;
     const here = stopAt(IDS[near])?.brgy?.id ?? HERO;
-    const close = w / this.seen() > NEAR[this.state.tall ? "tall" : "wide"];
+    const { boat } = this.state;
+    const close = boat || w / this.seen() > NEAR[this.state.tall ? "tall" : "wide"];
     const taken: DOMRect[] = [];
+    if (this.shelf && this.shelf.hasAttribute("data-near") !== close) {
+      // from far off, a place worth seeing only has its name up
+      this.shelf.toggleAttribute("data-near", close);
+      for (const s of this.signs) if (s.dataset.sight) this.sizes.delete(s);
+    }
     // the one you're reading about first, so its name is never the one that has no room
     const { picked } = this.state;
     for (const s of [...this.signs].sort(
       (a, b) => Number(b.dataset.over === picked) - Number(a.dataset.over === picked),
     )) {
-      const { over: id, up } = s.dataset;
+      const { over: id, up, sight } = s.dataset;
       if (s.hasAttribute("data-picked") !== (id === picked)) {
         s.toggleAttribute("data-picked", id === picked);
         this.sizes.delete(s);
       }
       // the ones with an `up` are the names of single buildings
       const [x, y] = up ? this.world!.spotAt(id!, Number(up), 0, w, h) : this.world!.signAt(id!, w, h);
-      let out = x < -60 || x > w + 60;
-      if (up) {
+      let out = x < -60 || x > w + 60 || (boat && id === "bangka");
+      if (up || sight) {
         const [wide, high] = this.sizeOf(s);
         const box = new DOMRect(x - wide / 2, y - high, wide, high);
         const covered = taken.some(
           (b) => box.left < b.right && box.right > b.left && box.top < b.bottom && box.bottom > b.top,
         );
-        out ||= !close || y - high < 74 || y > h || covered;
+        out ||= (Boolean(up) && !close) || y - high < 74 || y > h || covered;
         if (!out) taken.push(box);
       } else if (!out) {
         const [wide, high] = this.sizeOf(s);
-        taken.push(new DOMRect(x - wide / 2, y - high, wide, high));
+        // from the water they stand high enough to end up behind the menu
+        out = boat && y - high < 74;
+        if (!out) taken.push(new DOMRect(x - wide / 2, y - high, wide, high));
       }
       s.toggleAttribute("data-out", out);
       s.toggleAttribute("data-here", id === here);

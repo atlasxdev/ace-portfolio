@@ -1,4 +1,5 @@
 import { APPROACH } from "@/data/approach";
+import { LANDMARKS } from "@/data/calamba";
 import { didIn, FLOORS, SIGHTS } from "@/data/career";
 import { DATA } from "@/data/resume";
 import { SERVICES } from "@/data/services";
@@ -45,6 +46,8 @@ export type PlaceInfo = {
   href: string;
   title: string;
   lead?: string;
+  /** It's a real place and not a part of the site, so Ag tells you about it and `href` is where it is. */
+  told?: boolean;
   parts: Part[];
 };
 /** The posts live in files, so the page hands them over. */
@@ -236,7 +239,7 @@ export const PLACES: PlaceInfo[] = [
   {
     id: HERO,
     label: "Home",
-    color: "var(--ink)",
+    color: "#0d2f3a",
     holds: "About me",
     stop: "home",
     href: hrefOf("home"),
@@ -284,7 +287,7 @@ const PART_OF: Record<string, string> = { tindera: "store", shed: "talyer", tarp
 /** What tapping a thing in the town opens: its place, and the part or the entry that's about it. */
 export function infoAt(id: string): { place: PlaceInfo; part?: string; entry?: string } | null {
   const thing = PART_OF[id] ?? id;
-  const own = PLACES.find((p) => p.id === thing.replace(/^gate-/, ""));
+  const own = [...PLACES, ...LANDMARKS].find((p) => p.id === thing.replace(/^gate-/, ""));
   if (own) return { place: own };
   const job = /^(work\d+)-\d+$/.exec(thing)?.[1];
   for (const place of PLACES) {

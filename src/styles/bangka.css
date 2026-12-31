@@ -1,0 +1,433 @@
+@layer components {
+  /* ── Calamba past the road, from above ─────────────────────────────────── */
+  /* The brown boards that point the way to places worth seeing. */
+  .above-signs [data-sight] b {
+    padding: 6px 12px 7px;
+    font-size: 18px;
+  }
+
+  .above-signs [data-sight] span {
+    padding: 4px 10px 6px;
+    font-size: 14.5px;
+  }
+
+  .above-signs:not([data-near]) [data-sight]:not([data-picked]) span {
+    display: none;
+  }
+
+  /* The one that takes you somewhere. */
+  .above-signs [data-sight] .board b {
+    background: var(--sun);
+    color: #0d2f3a;
+  }
+
+  .above-signs li[data-sight] {
+    z-index: 1;
+  }
+
+  .info-ag {
+    float: left;
+    margin: 14px 14px 4px 0;
+  }
+
+  /* ── In the bangka ─────────────────────────────────────────────────────── */
+  .town[data-boat] .road {
+    cursor: crosshair;
+  }
+
+  .bangka-card {
+    gap: 14px;
+    animation-delay: 0.35s;
+  }
+
+  .bangka-card p {
+    width: 300px;
+    white-space: normal;
+    text-wrap: balance;
+  }
+
+  /* With a note open beside it, it keeps to the middle of what's left, like the other one. */
+  .bangka-card[data-note] {
+    left: calc((100% - 400px) / 2);
+  }
+
+  .bangka-card:is([data-beside], [data-note]) p {
+    display: none;
+  }
+
+  .bangka-card .bangka-does,
+  .bangka-card .bangka-back {
+    min-height: 48px;
+    padding-inline: 18px;
+    font-size: 16.5px;
+  }
+
+  .bangka-does {
+    min-width: 152px;
+  }
+
+  .bangka-does[aria-disabled="true"] {
+    opacity: 0.6;
+  }
+
+  .bangka-back svg {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .bangka-does[data-stage="bite"] {
+      animation: tug 0.14s linear infinite alternate;
+    }
+
+    .kept [data-new] .kept-art {
+      animation: landed 0.36s cubic-bezier(0.2, 1.6, 0.4, 1);
+    }
+  }
+
+  @keyframes tug {
+    from {
+      rotate: -1.6deg;
+      scale: 1.05;
+    }
+
+    to {
+      rotate: 1.6deg;
+      scale: 1.09;
+    }
+  }
+
+  @keyframes landed {
+    from {
+      translate: 0 -22px;
+      rotate: -24deg;
+      scale: 1.5;
+    }
+  }
+
+  .kept {
+    display: flex;
+    gap: 2px;
+    background: #0d2f3a;
+    color: #fff;
+  }
+
+  .kept li {
+    display: grid;
+    justify-items: center;
+    min-width: 50px;
+    padding: 6px 7px 3px;
+    font-size: 15px;
+    line-height: 1.25;
+  }
+
+  .kept li:has(button) {
+    padding: 0;
+  }
+
+  .kept button {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    width: 100%;
+    min-height: 44px;
+    padding: 6px 9px 3px;
+    color: inherit;
+  }
+
+  .kept button:enabled:hover {
+    background: #ffffff24;
+  }
+
+  .kept b {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kept-art {
+    width: 37px;
+    height: 20px;
+  }
+
+  /* ── A note in a bottle ────────────────────────────────────────────────── */
+  .note {
+    position: absolute;
+    z-index: 3;
+    top: 118px;
+    right: 44px;
+    width: 340px;
+    padding: 30px 28px 24px;
+    background: linear-gradient(171deg, #fffaf0 0 62%, #f6ecd4 62% 100%);
+    color: #0d2f3a;
+    clip-path: polygon(0 1.5%, 24% 0, 52% 1.2%, 100% 0.4%, 99% 97%, 70% 100%, 38% 98.4%, 1% 99.6%);
+    rotate: 1.4deg;
+    animation: note-in 0.36s 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+  }
+
+  @keyframes note-in {
+    from {
+      opacity: 0;
+      transform: translate(-60px, 90px) rotate(-14deg) scale(0.5);
+    }
+  }
+
+  .note > .kept-art {
+    width: 66px;
+    height: 36px;
+    rotate: -12deg;
+  }
+
+  .note h2 {
+    margin-top: 12px;
+    color: #41616b;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .note p {
+    margin-top: 6px;
+    font: 600 25px/1.18 var(--font-display);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .note > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    margin-top: 20px;
+    color: #41616b;
+    font-size: 15.5px;
+  }
+
+  .note-shut {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    color: #0d2f3a;
+  }
+
+  .note-shut:hover {
+    background: #0d2f3a1a;
+  }
+
+  @media (max-width: 1100px) {
+    .bangka-card p {
+      width: 220px;
+      font-size: 16.5px;
+    }
+
+    .bangka-card[data-note] {
+      left: max(334px, calc((100% - 400px) / 2));
+    }
+  }
+
+  /* ── A phone ───────────────────────────────────────────────────────────── */
+  @media (max-aspect-ratio: 1/1) {
+    /* Two ways on from up there, side by side under what to do. */
+    .above-card.looking {
+      flex-wrap: wrap;
+      gap: 8px 10px;
+      padding: 8px 10px 10px;
+    }
+
+    .looking > p {
+      flex: 1 1 calc(100% - 60px);
+    }
+
+    .looking > button {
+      flex: 1;
+      min-width: 0;
+      padding-inline: 10px;
+    }
+
+    .kept-art {
+      width: 30px;
+      height: 17px;
+    }
+
+    .bangka-card {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto 44px;
+      gap: 8px 10px;
+      padding: 8px 10px 10px;
+    }
+
+    .bangka-card[data-note] {
+      left: 12px;
+    }
+
+    .bangka-card[data-note] p {
+      display: block;
+    }
+
+    .bangka-card p {
+      grid-column: 2 / 4;
+      width: auto;
+      min-height: 2.4em;
+      align-content: center;
+      font-size: 16.5px;
+    }
+
+    .bangka-card .bangka-back {
+      order: 1;
+      width: 44px;
+      min-height: 44px;
+      padding: 0;
+    }
+
+    .bangka-back span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .bangka-back svg {
+      display: block;
+    }
+
+    .kept {
+      order: 2;
+      grid-column: 1 / 3;
+      justify-content: space-between;
+    }
+
+    .kept li {
+      flex: 1;
+      min-width: 0;
+      padding-inline: 3px;
+    }
+
+    .bangka-card .bangka-does {
+      order: 3;
+      grid-column: 3 / 5;
+      min-width: 0;
+      padding-inline: 14px;
+    }
+
+    .note {
+      top: 84px;
+      right: 14px;
+      left: 14px;
+      width: auto;
+      max-width: 420px;
+      margin-inline: auto;
+      padding: 20px 20px 18px;
+    }
+
+    .note > .kept-art {
+      width: 52px;
+      height: 28px;
+    }
+
+    .note p {
+      font-size: 21px;
+    }
+  }
+
+  /* ── A phone on its side ───────────────────────────────────────────────── */
+  @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+    /* only the names, and the button is right there */
+    .above-signs li:not([data-up]) b {
+      padding: 5px 11px 6px;
+      font-size: 17px;
+    }
+
+    .above-signs li:not([data-up]) span,
+    .above-signs li:has(.board) {
+      display: none;
+    }
+
+    .above-card.looking,
+    .bangka-card {
+      bottom: 70px;
+      gap: 8px;
+      padding: 5px 8px 6px 6px;
+      font-size: 15.5px;
+    }
+
+    .above-card .ag-face {
+      width: 40px;
+      margin-top: -10px;
+    }
+
+    .bangka-card p {
+      width: 168px;
+      font-size: 15px;
+      line-height: 1.15;
+    }
+
+    .bangka-card .bangka-does,
+    .bangka-card .bangka-back {
+      min-height: 44px;
+      padding-inline: 12px;
+      font-size: 15.5px;
+    }
+
+    .bangka-does {
+      min-width: 124px;
+    }
+
+    .bangka-back span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .bangka-back svg {
+      display: block;
+    }
+
+    .kept li {
+      min-width: 42px;
+      padding: 5px 5px 2px;
+      font-size: 14px;
+    }
+
+    .kept button {
+      padding: 5px 5px 2px;
+    }
+
+    .kept-art {
+      width: 30px;
+      height: 17px;
+    }
+
+    .bangka-card[data-note] {
+      left: calc((100% - 316px) / 2);
+    }
+
+    .note {
+      top: 82px;
+      right: 14px;
+      width: 304px;
+      max-height: calc(100% - 156px);
+      padding: 16px 20px 16px;
+      overflow-y: auto;
+    }
+
+    .note > .kept-art {
+      display: none;
+    }
+
+    .note h2 {
+      margin-top: 0;
+    }
+
+    .note p {
+      font-size: 19px;
+    }
+
+    .note > div {
+      margin-top: 12px;
+    }
+
+    .note-shut {
+      top: 4px;
+      right: 6px;
+    }
+  }
+}

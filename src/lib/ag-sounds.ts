@@ -69,6 +69,21 @@ const SOUNDS = {
     [150, 120, 0.6, 0.6, "sawtooth", 0.008],
   ],
   chirp: [[900, 1100, 0, 0.06, "sine", 0.04]],
+  /** The line going out, and the plop where it lands. */
+  cast: [
+    [500, 900, 0, 0.16, "sine", 0.02],
+    [420, 130, 0.4, 0.12, "sine", 0.07],
+  ],
+  /** Something pulling the float under. */
+  bite: [
+    [360, 150, 0, 0.1, "triangle", 0.08],
+    [420, 160, 0.14, 0.12, "triangle", 0.08],
+  ],
+  /** Up it comes. */
+  catch: [
+    [300, 760, 0, 0.12, "triangle", 0.05],
+    [760, 1180, 0.13, 0.16, "sine", 0.05],
+  ],
 } satisfies Record<string, Sweep[]>;
 
 export type AgSound = keyof typeof SOUNDS;

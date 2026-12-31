@@ -165,6 +165,8 @@ export const BARANGAYS = road.barangays;
 
 /** Where the ground begins and ends. */
 export const X0 = -170;
+/** And how far it goes once Calamba past the road is there too (see beyond.ts). */
+export const WEST = -500;
 export const X1 = STOPS[STOPS.length - 1].x + 130;
 /** Where the road runs out, for an address that doesn't exist. */
 export const CLOSED = X1 - 45;

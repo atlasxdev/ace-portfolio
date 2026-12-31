@@ -4,6 +4,7 @@ import { ArrowUpRight, ChevronDown, Download, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
 
+import { AgFace } from "@/components/ag-face";
 import { useTown, useTownState } from "@/components/town/context";
 import { Rich } from "@/components/town/rich";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -81,6 +82,7 @@ function Info({ place, part, entry, posts }: { place: PlaceInfo; part?: string; 
         </Button>
       </header>
       <div ref={box} className="info-in">
+        {place.told && <AgFace className="info-ag w-16" />}
         {place.lead?.split("\n\n").map((p) => (
           <p key={p}>
             <Rich text={p} />
@@ -112,11 +114,35 @@ function Info({ place, part, entry, posts }: { place: PlaceInfo; part?: string; 
         ))}
       </div>
       <footer>
-        <Button asChild size="sm" className="w-full">
-          <Link href={place.href}>Go to {place.label === "Home" ? "About me" : place.label}</Link>
-        </Button>
+        {place.told ? (
+          <Where place={place} />
+        ) : (
+          <Button asChild size="sm" className="w-full">
+            <Link href={place.href}>Go to {place.label === "Home" ? "About me" : place.label}</Link>
+          </Button>
+        )}
       </footer>
     </aside>
+  );
+}
+
+/** A real place is on a real map, and the lake is one you can go out on. */
+function Where({ place }: { place: PlaceInfo }) {
+  const town = useTown();
+  const boat = useTownState((s) => s.boat);
+  if (place.id === "lake" && !boat)
+    return (
+      <Button size="sm" className="w-full" onClick={town.board}>
+        Take the bangka
+      </Button>
+    );
+  return (
+    <Button asChild size="sm" className="w-full">
+      <a href={place.href} target="_blank" rel="noopener noreferrer">
+        See it on Google Maps
+        <ArrowUpRight className="size-5" aria-hidden />
+      </a>
+    </Button>
   );
 }
 

@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useEffectEvent, useSyncExternalStore } from "react";
 
+import type { Fishing } from "@/town/fishing";
 import type { RouteId } from "@/town/routes";
 
 /**
@@ -20,6 +21,11 @@ export type Town = {
   pick(id: string | null, stay?: boolean): void;
   /** From above, goes in closer or further out. */
   zoom(by: number): void;
+  /** From above, gets in the bangka on the lake, or out of it. */
+  board(): void;
+  ashore(): void;
+  /** The bangka and what's in it, once there's a lake to go out on (see src/town/fishing.ts). */
+  sea(): Fishing | null;
   /** Drives one stop on or back: on a route, to the next one it calls at. */
   step(by: 1 | -1): void;
   /** Hangs a route's signboard on the jeepney, so it only pulls up at that route's stops, or takes it off. */
@@ -73,6 +79,10 @@ export type TownState = {
   above: boolean;
   /** From above, the building or the barangay you're reading about. */
   picked: string | null;
+  /** The rest of Calamba is there too, past the start of the road. */
+  wide: boolean;
+  /** You're in the bangka. */
+  boat: boolean;
   /** A whole page, a blog post, lies over the town. */
   page: boolean;
   /** Where each barangay is along the road, 0 to 1, for the road bar. */

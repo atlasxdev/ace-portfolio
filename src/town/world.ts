@@ -15,6 +15,8 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
+import type { Beyond, makeBeyond } from "./beyond";
+import type { Fishing } from "./fishing";
 import { makeJeep, type Ride } from "./jeep";
 import { Build, clamp, mix, reseed } from "./kit";
 import { makeLand, roadZ } from "./land";
@@ -65,6 +67,9 @@ export type Shot = View &
     paused?: boolean;
     /** How far either side of the camera things go about, if not as far as it sees. */
     reach?: number;
+    /** The bangka and the fish, once there's a lake to go out on, and how far into the boat the camera has got. */
+    sea?: Fishing | null;
+    aboard?: number;
   };
 
 /** What's under a point of the screen: which thing, and where on the ground. */
@@ -165,6 +170,28 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
   });
   const touchable: Object3D[] = [...Object.values(things).map((t) => t.o), jeep.o, land.water];
 
+  /** Calamba past the start of the road, once somebody has looked for it: see beyond.ts. */
+  let beyond: Beyond | null = null;
+  /** Builds the rest of Calamba on to the town. */
+  async function extend(make: typeof makeBeyond) {
+    const more = await make({
+      paint,
+      glass,
+      waterPaint: land.waterPaint,
+      makiling: land.makiling,
+      home: things.home.home,
+      tarp: things.tarp.o,
+      signpost: things.lot.o,
+    });
+    if (gone) {
+      free(more.all);
+      return more.dispose();
+    }
+    beyond = more;
+    scene.add(more.all);
+    if (light) more.light(light);
+  }
+
   // ── Camera ───────────────────────────────────────────────────────────────
   /** Points the camera. Returns how far back it stands. */
   function aim({ x, w, h, need, high, look, side, pan = 0, ahead = 0, fov, shift }: View) {
@@ -203,6 +230,8 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
 
   /** Over a barangay's arch, or over the name on the hill: where its sign goes when you look down on the town. */
   const signAt = (id: string, w: number, h: number) => {
+    const far = beyond?.signAt(id);
+    if (far) return toScreen(point.set(...far), w, h);
     const gate = things[`gate-${id}`];
     if (!gate) return toScreen(point.set(0, 17, -14), w, h);
     const { x, y, z } = gate.o.position;
@@ -244,7 +273,7 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
     const near = touchable.filter(
       (o) => o.visible && (o === land.water || Math.abs(o.position.x - cam.position.x) < far),
     );
-    const [hit] = ray.intersectObjects(near, true);
+    const [hit] = ray.intersectObjects(beyond?.all.visible ? [...near, ...beyond.touch] : near, true);
     let o: Object3D | null = hit?.object ?? null;
     while (o && !o.userData.id) o = o.parent;
     return o && { id: String(o.userData.id), x: hit.point.x, z: hit.point.z };
@@ -273,7 +302,7 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
     light = lightAt(hour);
     glass.color.set(light.glass);
     glass.emissive.set(light.glass).multiplyScalar(light.glow);
-    for (const part of [land, lots, name, jeep, sky, life]) part.light(light);
+    for (const part of [land, lots, name, jeep, sky, life, beyond]) part?.light(light);
     return light;
   };
 
@@ -295,7 +324,7 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
 
   /** Draws one frame of the town. `idle` is for when only what moves by itself has, since the last one. */
   function render(shot: Shot, idle = false) {
-    const { x, w, h, time, dpr = 1, ahead = 0, pan = 0, up = 0, still, paused } = shot;
+    const { x, w, h, time, dpr = 1, ahead = 0, pan = 0, up = 0, still, paused, sea = null, aboard = 0 } = shot;
     const now = performance.now();
     motion.tick(now);
     if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
@@ -304,6 +333,13 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
     }
     const back = aim(shot);
     land.follow(x);
+    if (beyond) {
+      beyond.show(up > 0.3);
+      // there's only one Makiling, and from up there you can see where it really stands
+      land.makiling.visible = up < 1;
+      beyond.follow(x + pan, aboard);
+      if (beyond.all.visible) beyond.tick(now, sea, { still, paused });
+    }
     // from above, the ground is as far off as the camera is high
     const far = mix(back, Math.hypot(back, shot.high), up);
     sky.follow(cam, x, depth(x) + ahead, far, lightFor(time), up && { k: up, x: x + pan, need: shot.need });
@@ -316,15 +352,19 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
     renderer.render(scene, cam);
   }
 
-  /** Frees everything the town holds on the graphics card. The canvas can be built on again after it. */
-  function dispose() {
-    gone = true;
-    scene.traverse((o) => {
+  const free = (from: Object3D) =>
+    from.traverse((o) => {
       if (!(o instanceof Mesh)) return;
       const { geometry, material } = o as Mesh;
       geometry.dispose();
       for (const m of Array.isArray(material) ? material : [material]) m.dispose();
     });
+
+  /** Frees everything the town holds on the graphics card. The canvas can be built on again after it. */
+  function dispose() {
+    gone = true;
+    free(scene);
+    beyond?.dispose();
     lots.dispose();
     jeep.dispose();
     life.dispose();
@@ -337,6 +377,7 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
     /** The things that stand on their own, by id: each lot, mark, good, stage, building, isle and gate, and the tarpaulin. */
     things,
     render,
+    extend,
     aim,
     agAt,
     jeepAt,
