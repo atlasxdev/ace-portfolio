@@ -1,3 +1,5 @@
+import { PHONE } from "./phone";
+
 /** The light over the town follows the time in Calamba, wherever you're reading from. */
 
 export type Phase = "night" | "dawn" | "day" | "dusk";
@@ -26,6 +28,7 @@ export const dateInCalamba = (parts: Intl.DateTimeFormatOptions) =>
 /**
  * Runs before the first paint, so the page never flashes the wrong light.
  * `data-js` tells the styles that the town is on its way; without it the page
- * reads as an ordinary one.
+ * reads as an ordinary one. `data-phone` is that ordinary page made for a phone,
+ * which starts on a picture, so that's sent for straight away.
  */
-export const LIGHT_SCRIPT = `(function(){var d=new Date(Date.now()+288e5),h=d.getUTCHours()+d.getUTCMinutes()/60,e=document.documentElement;e.dataset.js="";e.dataset.t=h<5.43||h>=18.06?"night":h<7.2?"dawn":h<16.9?"day":"dusk"})()`;
+export const LIGHT_SCRIPT = `(function(){var d=new Date(Date.now()+288e5),h=d.getUTCHours()+d.getUTCMinutes()/60,e=document.documentElement,t=h<5.43||h>=18.06?"night":h<7.2?"dawn":h<16.9?"day":"dusk",l;e.dataset.t=t;if(!matchMedia("${PHONE}").matches)return e.dataset.js="";e.dataset.phone="";if(location.pathname==="/"&&!location.hash){l=document.createElement("link");l.rel="preload";l.as="image";l.href="/town/scenes/hero-"+t+".webp";document.head.appendChild(l)}})()`;

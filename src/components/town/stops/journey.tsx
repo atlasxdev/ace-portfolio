@@ -90,7 +90,7 @@ export function Roadmap() {
         {/* All of them stay on the page, hidden or not, so search engines read every one. */}
         <div aria-live="polite" data-scrolls>
           {MILESTONES.map((m, i) => (
-            <article key={m.title} hidden={scripts && !plain && i !== mark}>
+            <article key={m.title} id={`milestone-${i + 1}`} hidden={scripts && !plain && i !== mark}>
               {i < PICTURES && (
                 <Image
                   src={`/town/art/j${i}.jpg`}

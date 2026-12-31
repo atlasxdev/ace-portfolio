@@ -8,6 +8,7 @@ import { eyeFor, LOST, type Eye } from "./camera";
 import { hourInCalamba, phaseOf } from "./clock";
 import { type Side, tourOf } from "./guide";
 import type { JeepMood } from "./jeep";
+import { isPhone } from "./phone";
 import type { Fishing } from "./fishing";
 import { BARANGAYS, CLOSED, HERO, HOME, hrefOf, STOPS, stopAt, WEST, X0, X1 } from "./road";
 import { callsAt, endsAt, nextStop, type RouteId, routeOf } from "./routes";
@@ -295,6 +296,7 @@ export class Drive implements Town {
       route: null,
       ready: false,
       plain: false,
+      phone: false,
       lost: false,
       above: false,
       picked: null,
@@ -303,7 +305,8 @@ export class Drive implements Town {
       page,
       arches: [],
     };
-    this.state = this.initial;
+    const phone = typeof window !== "undefined" && isPhone();
+    this.state = phone ? { ...this.initial, phone, plain: phone, tall: phone } : this.initial;
   }
 
   // ── What the rest of the page sees ───────────────────────────────────────
@@ -436,6 +439,83 @@ export class Drive implements Town {
     this.set({ plain: true });
   }
 
+  /**
+   * On a phone there's nothing to drive: the page is an ordinary one to scroll,
+   * with pictures of the town in it (styles/phone.css). This keeps those in the
+   * light of the hour, and knows which section you're at. Gives back what ends it.
+   */
+  stroll(root: HTMLElement, start: string) {
+    const off = new AbortController();
+    const { signal } = off;
+    const head = root.querySelector<HTMLElement>(".town-head")!;
+    const sections = [...root.querySelectorAll<HTMLElement>("[data-stop]")];
+    let asked = 0;
+    let idle: ReturnType<typeof setTimeout> | undefined;
+    this.set({ phone: true, plain: true, tall: true });
+
+    const look = () => {
+      asked = 0;
+      if (this.away()) return;
+      const at = sections.findLast((s) => s.getBoundingClientRect().top <= innerHeight * 0.4) ?? sections[0];
+      this.set({ near: at.dataset.stop! });
+      const { scrollHeight } = document.documentElement;
+      head.style.setProperty("--done", clamp(scrollY / (scrollHeight - innerHeight)).toFixed(4));
+    };
+    const scrolled = () => {
+      asked ||= requestAnimationFrame(look);
+      clearTimeout(idle);
+      idle = setTimeout(() => !this.away() && !this.covers.size && this.onPark(this.state.near), 250);
+    };
+    addEventListener("scroll", scrolled, { signal, passive: true });
+    addEventListener("resize", scrolled, { signal, passive: true });
+    document.addEventListener("visibilitychange", this.light, { signal });
+    const clock = setInterval(this.light, 30_000);
+    signal.addEventListener("abort", () => {
+      clearInterval(clock);
+      clearTimeout(idle);
+      cancelAnimationFrame(asked);
+      this.set({ phone: false, plain: false });
+    });
+
+    this.light();
+    look();
+    // coming back to the page, the browser has already put you where you were
+    if (start !== this.state.near) {
+      this.walkTo(start, true);
+      // the words above it can still change size when their fonts arrive
+      const stay = new AbortController();
+      const till = { signal: stay.signal, passive: true };
+      signal.addEventListener("abort", () => stay.abort(), till);
+      for (const k of ["pointerdown", "wheel", "keydown"] as const) addEventListener(k, () => stay.abort(), till);
+      const again = () => stay.signal.aborted || this.walkTo(start, true);
+      document.fonts?.addEventListener("loadingdone", again, till);
+      void document.fonts?.ready.then(again);
+    }
+    return () => off.abort();
+  }
+
+  /** Dresses the page for the hour, where there's no town to light. */
+  private readonly light = () => {
+    const page = document.documentElement.dataset;
+    const phase = phaseOf(this.preview ?? hourInCalamba());
+    if (page.t !== phase) page.t = phase;
+  };
+
+  /** Scrolls to a section on a phone, or to the part of it that the address names. */
+  private walkTo(id: string, now = false, tries = 10) {
+    const section = document.querySelector<HTMLElement>(`[data-stop="${id}"]`);
+    if (!section) return;
+    // under a post that's only now being closed there's nowhere to go yet
+    if (!section.getClientRects().length) {
+      if (tries) requestAnimationFrame(() => this.walkTo(id, now, tries - 1));
+      return;
+    }
+    const named = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+    const to = named && section.contains(named) ? named : section;
+    const far = Math.abs(to.getBoundingClientRect().top) > innerHeight * 1.5;
+    to.scrollIntoView({ behavior: now || far || this.calm?.matches ? "instant" : "smooth" });
+  }
+
   unmount() {
     this.off.abort();
     clearTimeout(this.idle);
@@ -566,7 +646,7 @@ export class Drive implements Town {
   };
 
   take = (route: RouteId | null) => {
-    if (route === this.state.route) return;
+    if (route === this.state.route || this.state.phone) return;
     this.set({ route });
     this.called = "";
     this.world?.wear(routeOf(route));
@@ -694,12 +774,13 @@ export class Drive implements Town {
   show = (id: string, now = false) => {
     const i = IDS.indexOf(id);
     if (i < 0) return;
-    if (this.state.above) this.land(i);
+    if (this.state.phone) this.walkTo(id, now);
+    else if (this.state.above) this.land(i);
     else this.goTo(i, now);
   };
 
   /** Where the jeepney is, or is on its way to. */
-  heading = () => IDS[this.headed >= 0 ? this.headed : this.nearest()];
+  heading = () => (this.state.phone ? this.state.near : IDS[this.headed >= 0 ? this.headed : this.nearest()]);
 
   private goTo(i: number, now = false) {
     const p = this.parts;
@@ -1092,6 +1173,7 @@ export class Drive implements Town {
 
   setHour = (hour: number | null) => {
     this.preview = hour;
+    if (this.state.phone) this.light();
     this.wake();
   };
 

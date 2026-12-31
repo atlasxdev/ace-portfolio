@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState, useSyncExternal
 
 import { useTown, useTownState } from "@/components/town/context";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { hourInCalamba, sayHour } from "@/town/clock";
 import { HERO } from "@/town/road";
 
@@ -40,15 +41,15 @@ function useClock() {
   return { ...clock, time: clock.preview === null ? now : sayHour(clock.preview) };
 }
 
-/** The time in the header, once you've driven off the hill where the card is. */
-export function ClockButton() {
+/** The time in the header, once you've driven off the hill where the card is. On a phone it's in the first picture's sky. */
+export function ClockButton({ className }: { className?: string }) {
   const { open, setOpen, time } = useClock();
   const away = useTownState((s) => s.near !== HERO || s.lost || s.above);
   return (
     <button
       type="button"
       data-clock=""
-      className="clock-button"
+      className={cn("clock-button", className)}
       data-home={!away || undefined}
       aria-expanded={open}
       aria-controls="clock"

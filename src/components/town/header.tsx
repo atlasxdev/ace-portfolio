@@ -5,7 +5,8 @@ import Link from "next/link";
 
 import { AgFace } from "@/components/ag-face";
 import { ClockButton } from "@/components/town/clock-card";
-import { useTown, useTownState } from "@/components/town/context";
+import { useTownState } from "@/components/town/context";
+import { PhoneMenu, PhoneRoad } from "@/components/town/phone";
 import { Button } from "@/components/ui/button";
 import { DATA } from "@/data/resume";
 import { openChat } from "@/lib/chat-events";
@@ -22,7 +23,6 @@ const NAV = [
 ];
 
 export function Header() {
-  const town = useTown();
   const here = useTownState((s) => (s.lost ? null : stopAt(s.near)?.brgy?.id));
 
   return (
@@ -42,7 +42,7 @@ export function Header() {
         <AgFace className="size-8" />
         <span>Ask Ag</span>
       </button>
-      <Button asChild variant="red" className="min-h-12 px-5.5 text-[16px] tall:hidden">
+      <Button asChild variant="red" className="town-message min-h-12 px-5.5 text-[16px] tall:hidden">
         <Link
           href="/#contact"
           onClick={(e) => {
@@ -52,6 +52,8 @@ export function Header() {
           Message me
         </Link>
       </Button>
+      <PhoneMenu />
+      <PhoneRoad />
     </header>
   );
 }

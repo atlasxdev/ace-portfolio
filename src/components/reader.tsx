@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 
-import { useCover } from "@/components/town/context";
+import { useCover, useTown } from "@/components/town/context";
 
 /** The newspaper, back on the road. */
 const FRONT_PAGE = "/blog#posts";
@@ -16,6 +16,7 @@ const FRONT_PAGE = "/blog#posts";
  */
 export function Reader({ slug, children }: { slug: string; children: React.ReactNode }) {
   const router = useRouter();
+  const town = useTown();
   const page = useRef<HTMLDivElement>(null);
   const pressed = useRef(false);
   useCover("post", true);
@@ -23,6 +24,8 @@ export function Reader({ slug, children }: { slug: string; children: React.React
   useEffect(() => {
     // The part that scrolls, so the arrow keys and space work straight away.
     page.current?.focus({ preventScroll: true });
+    // On a phone it's the page itself, which was still where the front page had been scrolled to.
+    if (town.getState().phone) scrollTo(0, 0);
     return () => {
       // Closed: back to its headline on the front page, once the town is listening again.
       setTimeout(() => {
@@ -32,7 +35,7 @@ export function Reader({ slug, children }: { slug: string; children: React.React
           ?.focus({ preventScroll: true });
       });
     };
-  }, [slug]);
+  }, [slug, town]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

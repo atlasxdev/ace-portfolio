@@ -1,5 +1,7 @@
 "use client";
 
+import { ClockButton } from "@/components/town/clock-card";
+import { Scene } from "@/components/town/scene";
 import { Signs } from "@/components/town/signs";
 import { Title } from "@/components/town/stop";
 import { Tools } from "@/components/town/tools";
@@ -14,6 +16,8 @@ export function Hero() {
       <Title of="hero" className="sr-only">
         {DATA.name}
       </Title>
+      <Scene of="hero" />
+      <ClockButton className="phone-clock" />
       {/* Holds the letters' place until the town is up, and keeps it if there's never any 3D. */}
       <p className="hero-name" aria-hidden>
         {DATA.name.split(" ").map((word) => (

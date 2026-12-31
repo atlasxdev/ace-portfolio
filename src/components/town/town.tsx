@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { memo, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { Volume2, VolumeX } from "lucide-react";
 import { DeferredChat } from "@/components/deferred-chat";
@@ -12,6 +12,7 @@ import { InfoPanel } from "@/components/town/info";
 import { ClockCard, ClockProvider } from "@/components/town/clock-card";
 import { TownContext, type TownState } from "@/components/town/context";
 import { Header } from "@/components/town/header";
+import { PhoneFoot } from "@/components/town/phone";
 import { RoadBar } from "@/components/town/road-bar";
 import { HandOver } from "@/components/town/signs";
 import { StopAt } from "@/components/town/stops";
@@ -21,7 +22,8 @@ import { isMuted, onMuted, setMuted } from "@/lib/ag-sounds";
 import { openChat } from "@/lib/chat-events";
 import { Drive } from "@/town/drive";
 import { tourOf } from "@/town/guide";
-import { HERO, hrefOf, STOPS, stopAt, stopFor } from "@/town/road";
+import { isPhone, onPhone } from "@/town/phone";
+import { HERO, hrefOf, projectHref, PROJECTS, STOPS, stopAt, stopFor } from "@/town/road";
 
 /** What the browser tab says at each address, as each page's own metadata has it. */
 const TITLES: Record<string, string> = {
@@ -44,6 +46,9 @@ function label(id: string) {
 }
 
 const isPost = (pathname: string) => pathname.startsWith("/blog/");
+const OVER = new Set(["/schedule", ...PROJECTS.map((p) => projectHref(p.title))]);
+/** Whether an address opens something over the page. On a phone the page under it stays where it is. */
+const opensOver = (pathname: string, hash: string) => isPost(pathname) || OVER.has(pathname + hash);
 const never = () => () => {};
 
 /** Reads one thing about the drive, so passing a stop doesn't draw the whole page again. */
@@ -95,6 +100,7 @@ export function Town({ posts, children }: { posts: PostCard[]; children: React.R
     () => true,
     () => false,
   );
+  const phone = useSyncExternalStore(onPhone, isPhone, () => false);
   const home = town.initial.opened === HERO;
   const brgy = stopAt(town.initial.opened)?.brgy;
   const drawn = running || home ? STOPS : STOPS.filter((s) => s.brgy && s.brgy === brgy && !town.initial.page);
@@ -109,8 +115,32 @@ export function Town({ posts, children }: { posts: PostCard[]; children: React.R
   const ag = useRef<HTMLButtonElement>(null);
   const bubble = useRef<HTMLDivElement>(null);
 
+  // Before it's painted, because the page has just had the rest of its sections put in above this one.
+  useLayoutEffect(() => {
+    if (!running) return;
+    const page = document.documentElement.dataset;
+    if (!phone) {
+      delete page.phone;
+      page.js = "";
+      return;
+    }
+    delete page.js;
+    page.phone = "";
+    return town.stroll(root.current!, stopFor(location.pathname, location.hash) ?? HERO);
+  }, [town, running, phone]);
+
   useEffect(() => {
     if (!running) return;
+    const back = () => {
+      const id = stopFor(location.pathname, location.hash);
+      if (id && !(phone && opensOver(location.pathname, location.hash))) town.show(id);
+    };
+    addEventListener("popstate", back);
+    return () => removeEventListener("popstate", back);
+  }, [town, running, phone]);
+
+  useEffect(() => {
+    if (!running || phone) return;
     let here = true;
     town.mount(
       {
@@ -130,24 +160,19 @@ export function Town({ posts, children }: { posts: PostCard[]; children: React.R
       (scenery) => here && town.attach(scenery),
       () => here && town.fail(),
     );
-    const back = () => {
-      const id = stopFor(location.pathname, location.hash);
-      if (id) town.show(id);
-    };
-    addEventListener("popstate", back);
     return () => {
       here = false;
-      removeEventListener("popstate", back);
       town.unmount();
     };
-  }, [town, running]);
+  }, [town, running, phone]);
 
   useEffect(() => {
     if (ours.current === pathname) return;
     ours.current = pathname;
     const id = stopFor(pathname, location.hash);
-    if (id && town.heading() !== id) town.show(id);
-  }, [town, pathname]);
+    if (!id || (phone && opensOver(pathname, location.hash))) return;
+    if (town.heading() !== id || phone) town.show(id);
+  }, [town, pathname, phone]);
 
   // Without 3D the page is an ordinary one, and the styles go by this.
   useEffect(() => {
@@ -168,6 +193,7 @@ export function Town({ posts, children }: { posts: PostCard[]; children: React.R
       // the browser only says so by itself when it follows the link
       dispatchEvent(new HashChangeEvent("hashchange"));
     }
+    if (phone && opensOver(a.pathname, a.hash)) return;
     town.show(id);
   }
 
@@ -179,15 +205,19 @@ export function Town({ posts, children }: { posts: PostCard[]; children: React.R
           <ClockProvider>
             <Header />
             <ClockCard />
-          </ClockProvider>
-          <main ref={road} className="road" aria-label="The road through town. Scroll sideways to drive.">
-            <div ref={length} className="road-length">
-              <div ref={view} className="road-view">
-                {ids && <Stops ids={ids} posts={posts} />}
-                <AboveSigns posts={posts.length} />
+            <main
+              ref={road}
+              className="road"
+              aria-label={phone ? undefined : "The road through town. Scroll sideways to drive."}>
+              <div ref={length} className="road-length">
+                <div ref={view} className="road-view">
+                  {ids && <Stops ids={ids} posts={posts} />}
+                  <AboveSigns posts={posts.length} />
+                </div>
               </div>
-            </div>
-          </main>
+            </main>
+          </ClockProvider>
+          <PhoneFoot />
           <button
             ref={ag}
             type="button"

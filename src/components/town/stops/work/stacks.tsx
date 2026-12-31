@@ -160,6 +160,10 @@ export function Workshop() {
   const plain = useTownState((s) => s.plain);
   const parked = useParked("talyer");
   const [on, setOn] = useState(0);
+  /** On a phone the jobs are a list, and any number of them can be open. */
+  const phone = useTownState((s) => s.phone);
+  const [read, setRead] = useState<number[]>([]);
+  const toggle = (n: number) => setRead((was) => (was.includes(n) ? was.filter((one) => one !== n) : [...was, n]));
   // Without scripts or 3D there are no machines to tap, so every sheet is laid out to read.
   const scripts = useSyncExternalStore(
     never,
@@ -200,9 +204,24 @@ export function Workshop() {
         {/* All of them stay on the page, hidden or not, so search engines read every one. */}
         <div aria-live="polite" data-scrolls>
           {SERVICES.map(({ name, line, projects, tools }, i) => (
-            <article key={name} hidden={scripts && !plain && i !== on}>
+            <article
+              key={name}
+              hidden={scripts && !plain && i !== on}
+              data-open={(phone && read.includes(i)) || undefined}>
               <div>
-                <h3>{name}</h3>
+                <h3>
+                  {phone ? (
+                    <button
+                      type="button"
+                      aria-expanded={read.includes(i)}
+                      aria-controls={`job-${i}`}
+                      onClick={() => toggle(i)}>
+                      {name}
+                    </button>
+                  ) : (
+                    name
+                  )}
+                </h3>
                 <p>{line}</p>
                 <Button
                   className={cn(COMPACT, "mt-3")}
@@ -212,7 +231,7 @@ export function Workshop() {
                   Ask me about this
                 </Button>
               </div>
-              <div>
+              <div id={`job-${i}`}>
                 <h4>Where I&rsquo;ve done it</h4>
                 <ul className="job-done">
                   {projects.map((title) => (

@@ -704,7 +704,7 @@
     border-top: 2px solid #cfdcae;
   }
 
-  .pad li button {
+  .pad .pad-line {
     position: relative;
     display: grid;
     grid-template-columns: auto 1fr;
@@ -715,7 +715,7 @@
     text-align: left;
   }
 
-  .pad li button svg {
+  .pad .pad-line svg {
     position: absolute;
     top: 0;
     left: -54px;
@@ -741,7 +741,7 @@
     transition: stroke-dashoffset 0.22s;
   }
 
-  .pad [aria-pressed="true"] .tick {
+  .pad [data-done] .tick {
     stroke-dashoffset: 0;
   }
 
@@ -763,7 +763,7 @@
     color: #c62d1f;
   }
 
-  .pad li button:hover strong {
+  .pad .pad-line:hover strong {
     text-decoration: underline;
     text-underline-offset: 4px;
   }
@@ -1846,7 +1846,7 @@
       font-size: 30px;
     }
 
-    .pad li button {
+    .pad .pad-line {
       display: block;
       font-size: 24px;
     }
@@ -1855,7 +1855,7 @@
       margin-right: 2px;
     }
 
-    .pad li button svg {
+    .pad .pad-line svg {
       left: -45px;
       width: 26px;
       height: 26px;
@@ -2071,8 +2071,9 @@
       margin-top: 24px;
     }
 
-    .job {
-      background: none;
+    .legend [data-scrolls] {
+      max-height: none;
+      overflow: visible;
     }
 
     .job::before {

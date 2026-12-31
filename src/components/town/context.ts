@@ -76,6 +76,8 @@ export type TownState = {
   ready: boolean;
   /** There's no 3D and never will be: the page reads as an ordinary one. */
   plain: boolean;
+  /** And it's the one made for a phone (see src/town/phone.ts). */
+  phone: boolean;
   lost: boolean;
   /** You're looking down on the town from high up. */
   above: boolean;

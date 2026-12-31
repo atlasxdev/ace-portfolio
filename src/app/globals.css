@@ -10,12 +10,16 @@
 @import "../styles/signs.css";
 @import "../styles/bangka.css";
 @import "../styles/chat.css";
+@import "../styles/phone.css";
 
 /* Night in Calamba is the dark theme. */
 @custom-variant dark (&:where([data-t="night"], [data-t="night"] *));
 
 /* A tall screen puts words under the town; any other puts them beside it. */
 @custom-variant tall (@media (max-aspect-ratio: 1/1));
+
+/* A phone gets an ordinary page (src/town/phone.ts). */
+@custom-variant phone (&:where([data-phone] *));
 
 @theme {
   --default-transition-duration: 0.18s;

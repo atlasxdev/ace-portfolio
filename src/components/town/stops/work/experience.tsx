@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useTap, useTown, useTownState } from "@/components/town/context";
 import { Rich } from "@/components/town/rich";
+import { Scene } from "@/components/town/scene";
 import { Panel, Stop, Title } from "@/components/town/stop";
 import { Spot } from "@/components/town/stops/work/spot";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,8 @@ import { projectHref } from "@/town/road";
 
 type Pick = { job: number; did: number | null };
 const NOW = YEARS[YEARS.length - 1];
+/** The city in each of those years. */
+const GROWN = YEARS.map((_, i) => `office-${i}`);
 const until = (year: number) => BUILT.filter((b) => b.year <= year).map((b) => b.id);
 const when = ({ start, end }: { start: string; end: string }) => `${start} to ${end.replace("Present", "now")}`;
 /** With its months cut short, for a sign. */
@@ -32,12 +35,15 @@ const topOf = (job: number, year: number) => FLOORS.filter((f) => f.job === job 
 export function Jobs() {
   const town = useTown();
   const tall = useTownState((s) => s.tall);
+  const phone = useTownState((s) => s.phone);
   const ready = useTownState((s) => s.ready);
   const above = useTownState((s) => s.above);
   const close = useTownState((s) => s.above || s.near === "office");
   const [begun, setBegun] = useState(false);
   const [year, setYear] = useState(NOW);
   const [picked, setPicked] = useState<Pick>({ job: 0, did: null });
+  /** On a phone any number of them can be open, so that shutting one never moves the one you tapped. */
+  const [read, setRead] = useState<string[]>([]);
   /** The words of the one just opened, on a tall screen. */
   const words = useRef<string>(null);
 
@@ -49,6 +55,11 @@ export function Jobs() {
   }, [town, begun, year, above]);
 
   const pick = (job: number, did: number | null) => {
+    if (phone) {
+      const it = `${job}-${did}`;
+      setRead((was) => (was.includes(it) ? was.filter((one) => one !== it) : [...was, it]));
+      return;
+    }
     // on a tall screen, tapping the open one shuts it
     const same = tall && picked.job === job && picked.did === did;
     words.current = tall && did !== null && !same ? `did-${job}-${did}` : null;
@@ -84,7 +95,7 @@ export function Jobs() {
   const delay = (id: string) => ({ "--n": CITY.indexOf(id) }) as React.CSSProperties;
 
   return (
-    <Stop id="office" still>
+    <Stop id="office" still scene={<Scene of={GROWN} on={YEARS.indexOf(year)} />}>
       <ul className="city-signs" data-begun={(begun && ready) || undefined}>
         {FLOORS.map((f) => {
           const job = DATA.work[f.job];
@@ -186,7 +197,7 @@ export function Jobs() {
               </div>
               <ul className="dids">
                 {dids.map((did, i) => {
-                  const on = i === one;
+                  const on = phone ? read.includes(`${j}-${i}`) : i === one;
                   return (
                     <li key={did.what} data-on={on || undefined}>
                       <h4>

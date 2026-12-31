@@ -1,6 +1,7 @@
 "use client";
 
 import { useTownState } from "@/components/town/context";
+import { Scene } from "@/components/town/scene";
 import { cn } from "@/lib/utils";
 import { stopAt } from "@/town/road";
 
@@ -10,16 +11,19 @@ import { stopAt } from "@/town/road";
  * the town (`data-pin`, `data-spot`) and move with those instead.
  *
  * The town finds these by `data-stop`, moves them, and sets `data-there` while
- * you're close enough to read and `data-off` when you're not.
+ * you're close enough to read and `data-off` when you're not. A phone gets a
+ * picture of it over the words instead.
  */
 export function Stop({
   id,
   still = false,
+  scene = <Scene of={id} />,
   className,
   children,
 }: {
   id: string;
   still?: boolean;
+  scene?: React.ReactNode;
   className?: string;
   children: React.ReactNode;
 }) {
@@ -32,6 +36,7 @@ export function Stop({
       data-there={here ? "" : undefined}
       aria-label={stop.name}
       className={cn("stop", still ? "still" : `at-${stop.kind}`, className)}>
+      {scene}
       {children}
     </section>
   );

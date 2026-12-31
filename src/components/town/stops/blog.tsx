@@ -54,7 +54,7 @@ export function Newspaper({ posts }: { posts: PostCard[] }) {
   const below = rest.slice(4);
 
   return (
-    <Stop id="news">
+    <Stop id="news" scene={null}>
       <Panel className="paper">
         {reading ? <h2>Notes from the build</h2> : <Title of="news">Notes from the build</Title>}
         <div className="dateline">
