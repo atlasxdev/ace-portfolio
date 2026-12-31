@@ -206,6 +206,7 @@ export class Drive implements Town {
   /** The lake, once it's there, how far into the bangka the camera has got, and what's steering it. */
   private water: Fishing | null = null;
   private exploring = false;
+  private unfolding = false;
   private aboard = 0;
   private helm: Point | null = null;
   private readonly oars = new Set<string>();
@@ -436,7 +437,7 @@ export class Drive implements Town {
     this.world?.dispose();
     this.world = null;
     this.water = null;
-    this.exploring = false;
+    this.exploring = this.unfolding = false;
     this.aboard = 0;
     this.parts = null;
     this.running = false;
@@ -610,6 +611,37 @@ export class Drive implements Town {
     water.start(matchMedia("(hover: hover)").matches);
     const { x, z } = water.boat;
     this.fly({ x, z: z - 18, closer: clamp(1.8, 1, this.closest()) });
+    void this.unfold();
+  };
+
+  /** Fetches the rest of the lake, the first time anybody sets out on it. */
+  private async unfold() {
+    const { world, water } = this;
+    if (!world || !water || this.unfolding) return;
+    this.unfolding = true;
+    try {
+      const { makeLagoon } = await import("./lagoon");
+      await world.unfold(makeLagoon);
+      if (this.world !== world) return;
+      water.onPort = (id, first) => first && this.pick(id);
+      water.onLeave = (id) => this.state.picked === id && this.pick(null);
+      water.unfold();
+      this.wake();
+    } catch (e) {
+      // there's still the water in front of Calamba
+      this.unfolding = false;
+      console.error("The rest of the lake couldn't be drawn:", e);
+    }
+  }
+
+  sailTo = (id: string) => {
+    if (!this.state.boat) return;
+    // you're there already, so it's what Ag has to say about it that you want
+    const there = this.water?.getState().port === id;
+    this.pick(there ? id : null);
+    if (!there) this.water?.sailTo(id);
+    this.touched = performance.now();
+    this.wake();
   };
 
   ashore = () => {
@@ -932,9 +964,11 @@ export class Drive implements Town {
   private waterAt(px: number, py: number): Ground {
     const { x, z } = this.water!.boat;
     const at = this.groundAt(px, py);
-    const [dx, dz] = at ? [at.x - x, at.z - z] : [((px / this.w) * 2 - 1) * 60, -60];
+    const [s, c] = [Math.sin(this.water!.turn), Math.cos(this.water!.turn)];
+    const side = ((px / this.w) * 2 - 1) * 60;
+    const [dx, dz] = at ? [at.x - x, at.z - z] : [side * c - 60 * s, -side * s - 60 * c];
     const far = Math.hypot(dx, dz);
-    const k = Math.min(1, 70 / Math.max(1, far));
+    const k = Math.min(1, (this.water!.outside() ? 170 : 70) / Math.max(1, far));
     return { x: x + dx * k, z: z + dz * k };
   }
 
@@ -1212,13 +1246,18 @@ export class Drive implements Town {
     const need = 2 * eye.back * Math.tan((eye.fov * Math.PI) / 360) * (w / h);
     const [right, down] = tall ? [0, 0.2] : [PANEL / w / 2, 0];
     const by = ease(this.aside);
+    const { turn, stoop } = this.water;
+    const [s, c] = [Math.sin(turn), Math.cos(turn)];
+    // over a hill, it stands on it
+    const ground = this.water.floor(x + s * (eye.back - eye.before), z + c * (eye.back - eye.before));
     return {
       ...shot,
       need: mix(shot.need, need, k),
-      high: mix(shot.high, eye.high, k),
+      high: mix(shot.high, Math.max(eye.high * (1 - stoop * 0.38), ground + 12), k),
       look: mix(shot.look, eye.look, k),
-      ahead: mix(shot.ahead, z - eye.before - this.world!.depthAt(shot.x), k),
-      pan: mix(shot.pan, x - shot.x, k),
+      turn: turn * k,
+      ahead: mix(shot.ahead, z - c * eye.before - this.world!.depthAt(shot.x), k),
+      pan: mix(shot.pan, x - s * eye.before - shot.x, k),
       fov: mix(shot.fov, eye.fov, k),
       shift: [mix(shot.shift[0], right * by, k), mix(shot.shift[1], eye.sy + down * by, k)],
     };
@@ -1365,7 +1404,11 @@ export class Drive implements Town {
     if (this.headed >= 0) this.past = still || this.past > -0.2 ? 0 : this.past * Math.exp(-dt * 9);
     const { boat } = this.state;
     const aboard = boat && !this.flight ? 1 : 0;
-    this.aboard = still ? aboard : toward(this.aboard, aboard, dt / BOARD);
+    // from the far side of the lake it's a longer way back up
+    const long =
+      this.water && !boat ? BOARD + Math.min(0.9, Math.hypot(this.water.boat.x, this.water.boat.z) / 900) : BOARD;
+    this.aboard = still ? aboard : toward(this.aboard, aboard, dt / long);
+    if (!this.aboard && !boat) this.water?.moor();
     if (boat && !this.flight) return this.sail(dt, still) || this.aboard !== aboard || this.aside !== beside;
     if (!this.state.above) {
       // on the way to somewhere far off, it goes back out to see where it's going
@@ -1403,13 +1446,21 @@ export class Drive implements Town {
   /** Moves the bangka on by one frame, and the view with it. Says whether anything's going on out there. */
   private sail(dt: number, still: boolean) {
     const water = this.water!;
-    if (this.helm) water.head(this.waterAt(...this.helm));
+    if (this.helm && water.outside()) {
+      // out there it's a wheel: to one side of the bangka turns it, and further from it goes faster
+      const [x, y] = this.helm;
+      const side = (x - this.w / 2) / Math.min(this.w * 0.36, 420);
+      const off = Math.hypot(x - this.w / 2, y - this.h * 0.6) / (this.h * 0.2);
+      water.steer(clamp(side, -1, 1) * Math.min(1, Math.abs(side) * 1.6), clamp(off, 0.3, 1));
+    } else if (this.helm) water.head(this.waterAt(...this.helm));
     const row: Point = [0, 0];
     for (const key of this.oars) for (const n of [0, 1]) row[n] += ROW[key][n];
     // it waits for you while something's open over the town
     const busy = !this.covers.size && water.step(dt, row, still);
     this.closer = clamp(1.8, 1, this.closest());
-    this.lookAt(water.boat.x, water.boat.z - 18);
+    // out in the open there's no road beside you, and the way back is to the landing
+    const by = water.outside() ? water.landing : water.boat;
+    this.lookAt(by.x, by.z - 18);
     return busy;
   }
 
@@ -1462,6 +1513,7 @@ export class Drive implements Town {
       if (steer?.id === e.pointerId || this.state.boat) {
         steer = null;
         this.helm = null;
+        this.water?.letGo();
         road.removeAttribute("data-dragged");
         setTimeout(() => !steer && (moved = false), 40);
         return;
@@ -1807,9 +1859,9 @@ export class Drive implements Town {
         this.sizes.delete(s);
       }
       // the ones with an `up` are the names of single buildings
-      const [x, y] = up ? this.world!.spotAt(id!, Number(up), 0, w, h) : this.world!.signAt(id!, w, h);
-      let out = x < -60 || x > w + 60 || (boat && id === "bangka");
-      if (up || sight) {
+      const [x, y, far] = up ? this.world!.spotAt(id!, Number(up), 0, w, h) : this.world!.signAt(id!, w, h);
+      let out = x < -60 || x > w + 60 || (boat && (id === "bangka" || far > (up ? 175 : sight ? 780 : 380)));
+      if (up || sight || boat) {
         const [wide, high] = this.sizeOf(s);
         const box = new DOMRect(x - wide / 2, y - high, wide, high);
         const covered = taken.some(
@@ -1819,9 +1871,7 @@ export class Drive implements Town {
         if (!out) taken.push(box);
       } else if (!out) {
         const [wide, high] = this.sizeOf(s);
-        // from the water they stand high enough to end up behind the menu
-        out = boat && y - high < 74;
-        if (!out) taken.push(new DOMRect(x - wide / 2, y - high, wide, high));
+        taken.push(new DOMRect(x - wide / 2, y - high, wide, high));
       }
       s.toggleAttribute("data-out", out);
       s.toggleAttribute("data-here", id === here);

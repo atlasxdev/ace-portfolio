@@ -74,6 +74,12 @@ const SOUNDS = {
     [500, 900, 0, 0.16, "sine", 0.02],
     [420, 130, 0.4, 0.12, "sine", 0.07],
   ],
+  /** Pulling up at a town. */
+  arrive: [
+    [520, 520, 0, 0.12, "triangle", 0.05],
+    [660, 660, 0.12, 0.12, "triangle", 0.05],
+    [880, 880, 0.24, 0.2, "triangle", 0.05],
+  ],
   /** Something pulling the float under. */
   bite: [
     [360, 150, 0, 0.1, "triangle", 0.08],

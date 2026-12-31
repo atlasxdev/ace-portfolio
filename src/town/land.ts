@@ -342,7 +342,7 @@ export function lake(waterPaint: Material, from = X0, to = X1): Group {
 }
 
 /** An outrigger boat. */
-function bangka(b: Build, x: number, z: number, turn: number, color: string) {
+export function outrigger(b: Build, x: number, z: number, turn: number, color: string) {
   const long = 4.2;
   const wide = 0.75;
   const side = (s: number) => {
@@ -397,7 +397,7 @@ for (let x = 325, i = 0; x < X1 - 90; x += 118, i++) {
 /** The boats, the fish pens and the water hyacinth. */
 function onTheLake(paint: Material) {
   const b = new Build();
-  for (const boat of BOATS) bangka(b, ...boat);
+  for (const boat of BOATS) outrigger(b, ...boat);
   for (const [x, z] of PENS) {
     if (!onLake(x, 36)) fishPen(b, x, z);
   }

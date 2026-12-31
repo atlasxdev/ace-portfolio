@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 
 import { AgFace } from "@/components/ag-face";
@@ -10,6 +11,9 @@ import { Button } from "@/components/ui/button";
 import { type Catch, FISH, KINDS, NOTES } from "@/data/calamba";
 import { cn } from "@/lib/utils";
 import type { Angling, Fishing, Stage } from "@/town/fishing";
+
+// it knows the shape of the lake, which nobody needs until they're on it
+const Chart = dynamic(() => import("@/components/town/chart").then((m) => m.Chart), { ssr: false });
 
 /** What the one button does, at each point of it. The space bar does the same. */
 const DOES: Record<Stage, string> = {
@@ -59,6 +63,7 @@ function Aboard({ sea }: { sea: Fishing }) {
           <X className="size-5" aria-hidden />
         </Button>
       </div>
+      <Chart sea={sea} />
       {note !== null && <Bottle key={note} note={note} found={notes.length} sea={sea} />}
     </>
   );

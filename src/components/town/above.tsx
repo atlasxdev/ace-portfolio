@@ -2,12 +2,12 @@
 
 import { Minus, Plus } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 import { AgFace } from "@/components/ag-face";
 import { useTown, useTownState } from "@/components/town/context";
 import { Button } from "@/components/ui/button";
-import { LANDMARKS } from "@/data/calamba";
+import { LANDMARKS, TOWNS } from "@/data/calamba";
 import { NAMES, PLACES } from "@/data/places";
 
 const BangkaCard = dynamic(() => import("@/components/town/bangka"));
@@ -52,6 +52,7 @@ export function AboveSigns({ posts }: { posts: number }) {
               </button>
             </li>
           ))}
+        {boat && <TownSigns />}
         {NAMES.map(({ id, what, sub, up }) => (
           <li key={id} data-over={id} data-up={up}>
             {/* everything here is in the panel's lists too, so the Tab key needn't stop at each */}
@@ -63,6 +64,25 @@ export function AboveSigns({ posts }: { posts: number }) {
         ))}
       </ul>
     </nav>
+  );
+}
+
+/** The towns round the lake, once you're out on it. They're out of sight till they've been put in their places. */
+function TownSigns() {
+  const town = useTown();
+  const picked = useTownState((s) => s.picked);
+  const sea = town.sea()!;
+  const { open } = useSyncExternalStore(sea.subscribe, sea.getState, sea.getState);
+  return (
+    open &&
+    TOWNS.map(({ id, label, color, holds }) => (
+      <li key={id} data-over={id} data-sight data-out="" style={{ "--c": color } as React.CSSProperties}>
+        <button type="button" aria-expanded={picked === id} onClick={() => town.pick(id)}>
+          <b>{label}</b>
+          <span>{holds}</span>
+        </button>
+      </li>
+    ))
   );
 }
 

@@ -19,6 +19,7 @@ import type { Beyond, makeBeyond } from "./beyond";
 import type { Fishing } from "./fishing";
 import { makeJeep, type Ride } from "./jeep";
 import { Build, clamp, mix, reseed } from "./kit";
+import type { Lagoon, makeLagoon } from "./lagoon";
 import { makeLand, roadZ } from "./land";
 import { GLYPHS, trace, WORDS } from "./letters";
 import { makeLife } from "./life";
@@ -43,6 +44,8 @@ export type View = {
   look: number;
   /** How far along the road it stands from x, still looking at x. */
   side: number;
+  /** How far round what it looks at it stands, as an angle: 0 is in front of the town, and it goes round to the right. */
+  turn?: number;
   /** Moves the camera and what it looks at together: along the road, or away from it. */
   pan?: number;
   ahead?: number;
@@ -192,14 +195,32 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
     if (light) more.light(light);
   }
 
+  /** The rest of the lake, once somebody has set out on it: see lagoon.ts. */
+  let lagoon: Lagoon | null = null;
+  async function unfold(make: typeof makeLagoon) {
+    if (!beyond) return;
+    const more = await make(beyond.all, {
+      paint,
+      glass,
+      waterPaint: land.waterPaint,
+      warm: (o) => renderer.compileAsync(o, cam, scene),
+    });
+    if (gone) {
+      free(beyond.all);
+      return more.dispose();
+    }
+    lagoon = more;
+    if (light) more.light(light);
+  }
+
   // ── Camera ───────────────────────────────────────────────────────────────
   /** Points the camera. Returns how far back it stands. */
-  function aim({ x, w, h, need, high, look, side, pan = 0, ahead = 0, fov, shift }: View) {
+  function aim({ x, w, h, need, high, look, side, turn = 0, pan = 0, ahead = 0, fov, shift }: View) {
     const z = depth(x) + ahead;
     const back = need / (2 * Math.tan((fov * Math.PI) / 360) * (w / h));
     cam.aspect = w / h;
     cam.fov = fov;
-    cam.position.set(x + pan + side, high, z + back);
+    cam.position.set(x + pan + side + Math.sin(turn) * back, high, z + Math.cos(turn) * back);
     cam.lookAt(x + pan, look, z);
     cam.setViewOffset(w, h, shift[0] * w, shift[1] * h, w, h);
     cam.updateProjectionMatrix();
@@ -214,6 +235,13 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
     return [((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h];
   };
 
+  const eye = new Vector3();
+  /** The same, and how far off it is. It may be behind the camera: then it's nowhere on the screen. */
+  const inView = (v: Vector3, w: number, h: number): [x: number, y: number, far: number] => {
+    const far = -eye.copy(v).applyMatrix4(cam.matrixWorldInverse).z;
+    return far < 2 ? [-9999, -9999, far] : [...toScreen(v, w, h), far];
+  };
+
   /** The corners of a surface that page text lies on, clockwise from top left. */
   const pinAt = (pin: string, w: number, h: number) => {
     const { id, at } = pins[pin];
@@ -225,17 +253,17 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
   /** The spot `up` from a thing and `out` towards you. */
   const spotAt = (id: string, up: number, out: number, w: number, h: number) => {
     const [x, y, z] = things[id].home;
-    return toScreen(point.set(x, y + up, z + out), w, h);
+    return inView(point.set(x, y + up, z + out), w, h);
   };
 
   /** Over a barangay's arch, or over the name on the hill: where its sign goes when you look down on the town. */
   const signAt = (id: string, w: number, h: number) => {
-    const far = beyond?.signAt(id);
-    if (far) return toScreen(point.set(...far), w, h);
+    const far = beyond?.signAt(id) ?? lagoon?.signAt(id);
+    if (far) return inView(point.set(...far), w, h);
     const gate = things[`gate-${id}`];
-    if (!gate) return toScreen(point.set(0, 17, -14), w, h);
+    if (!gate) return inView(point.set(0, 17, -14), w, h);
     const { x, y, z } = gate.o.position;
-    return toScreen(point.set(x, y + 13.5, z), w, h);
+    return inView(point.set(x, y + 13.5, z), w, h);
   };
 
   /** Where Ag's lid is. */
@@ -273,7 +301,10 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
     const near = touchable.filter(
       (o) => o.visible && (o === land.water || Math.abs(o.position.x - cam.position.x) < far),
     );
-    const [hit] = ray.intersectObjects(beyond?.all.visible ? [...near, ...beyond.touch] : near, true);
+    const [hit] = ray.intersectObjects(
+      beyond?.all.visible ? [...near, ...beyond.touch, ...(lagoon?.touch ?? [])] : near,
+      true,
+    );
     let o: Object3D | null = hit?.object ?? null;
     while (o && !o.userData.id) o = o.parent;
     return o && { id: String(o.userData.id), x: hit.point.x, z: hit.point.z };
@@ -302,7 +333,7 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
     light = lightAt(hour);
     glass.color.set(light.glass);
     glass.emissive.set(light.glass).multiplyScalar(light.glow);
-    for (const part of [land, lots, name, jeep, sky, life, beyond]) part?.light(light);
+    for (const part of [land, lots, name, jeep, sky, life, beyond, lagoon]) part?.light(light);
     return light;
   };
 
@@ -337,12 +368,22 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
       beyond.show(up > 0.3);
       // there's only one Makiling, and from up there you can see where it really stands
       land.makiling.visible = up < 1;
-      beyond.follow(x + pan, aboard);
-      if (beyond.all.visible) beyond.tick(now, sea, { still, paused });
+      beyond.follow(x + pan, depth(x) + ahead, aboard);
+      if (beyond.all.visible) {
+        beyond.tick(now, sea, { still, paused });
+        if (!still) lagoon?.tick(beyond.clock());
+      }
     }
     // from above, the ground is as far off as the camera is high
     const far = mix(back, Math.hypot(back, shot.high), up);
-    sky.follow(cam, x, depth(x) + ahead, far, lightFor(time), up && { k: up, x: x + pan, need: shot.need });
+    sky.follow(
+      cam,
+      x,
+      depth(x) + ahead,
+      far,
+      lightFor(time),
+      up && { k: up, x: x + pan, need: shot.need, out: aboard },
+    );
     const reach = shot.reach ?? 24 + shot.need * mix(0.75, 1.1, up);
     life.tick(now, { x: x + pan, reach, up, high: canvas.height, still, paused });
     jeep.drive(x, shot.mood === "hello" && !shot.moving && !still ? { ...shot, ...life.waiting() } : shot);
@@ -365,6 +406,7 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
     gone = true;
     free(scene);
     beyond?.dispose();
+    lagoon?.dispose();
     lots.dispose();
     jeep.dispose();
     life.dispose();
@@ -378,6 +420,7 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
     things,
     render,
     extend,
+    unfold,
     aim,
     agAt,
     jeepAt,

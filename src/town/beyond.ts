@@ -23,11 +23,12 @@ import {
   Vector3,
 } from "three";
 import { type Catch, LANDMARKS } from "@/data/calamba";
-import { coast, DOCK, type Fishing, FLY, headland, SHOW } from "./fishing";
-import { Build, clamp, mix, noise, pick, reseed, rnd, rr, smooth, type Vec3 } from "./kit";
+import { type Fishing, FLY, SHOW } from "./fishing";
+import { Build, clamp, mix, pick, reseed, rnd, rr, smooth, type Vec3 } from "./kit";
 import { fishPen, ground, groundColor, height, HYACINTH, lake, mainRoad, roadZ } from "./land";
 import type { Light } from "./light";
 import { WEST, X0 } from "./road";
+import { coast, DOCK } from "./shores";
 import { boards } from "./signpost";
 import { banga, bush, C, house, type Mood, palm, person, rock, tree } from "./things";
 import { afloat, bend } from "./wind";
@@ -46,21 +47,6 @@ const PEAK: Vec3 = [-268, -7, -152];
 const PANSOL = LANDMARKS.find((l) => l.id === "pansol")!.at;
 
 // ── The land ───────────────────────────────────────────────────────────────
-/** How high the ground is. It meets the town's at `X0`, and its west end comes out round the lake. */
-function lie(x: number, z: number) {
-  const d = z - roadZ(x);
-  const out = d - headland(x);
-  if (out > 7) return -smooth(7, 15, out) * 4.2 + (noise(x * 0.07, z * 0.07) - 0.5) * 0.5;
-  if (d < 7) return height(x, z);
-  return -0.02 + smooth(9, 26, d) * smooth(0, 24, 7 - out) * (3 + 6 * noise(x * 0.05, z * 0.05));
-}
-
-function tint(x: number, y: number, z: number) {
-  const d = z - roadZ(x);
-  if (d < 5.5 || d - headland(x) > 5.5) return groundColor(x, y, z);
-  return noise(x * 0.05 + 3, z * 0.05) > 0.5 ? "#7fb648" : "#94c452";
-}
-
 /** A pool of hot water with stones round it. */
 function pool(b: Build, x: number, z: number, r: number, y = 0.3) {
   b.geo(new CylinderGeometry(r, r + 0.35, 0.8, 9), "#d8cdb6", { p: [x, y + 0.4, z] }, 0.08);
@@ -173,7 +159,8 @@ function landing(b: Build) {
 }
 
 function growth(b: Build) {
-  const put = (x: number, z: number, plant: () => void) => b.at(x, lie(x, z) - 0.05, z, 0, () => b.alive(plant, bend));
+  const put = (x: number, z: number, plant: () => void) =>
+    b.at(x, height(x, z) - 0.05, z, 0, () => b.alive(plant, bend));
   const inPansol = (x: number, z: number) => Math.abs(x - PANSOL[0]) < 31 && z > PANSOL[1] - 26;
   // up the foot of the mountain, thick enough to look like a forest
   for (let i = 0; i < 230; i++) {
@@ -182,15 +169,8 @@ function growth(b: Build) {
     if (inPansol(x, z) || (z > -30 && rnd() > 0.35)) continue;
     put(x, z, () => (z > -34 && rnd() > 0.5 ? palm(b, rr(7, 11), rr(-2, 2)) : tree(b, rr(0.9, 1.7))));
   }
-  // out along the west end, coconuts to the water's edge
-  for (let i = 0; i < 95; i++) {
-    const x = rr(WEST + 4, -372);
-    const z = roadZ(x) + rr(9, 6 + headland(x));
-    if (z > roadZ(x) + 4 + headland(x)) continue;
-    put(x, z, () => (rnd() > 0.45 ? palm(b, rr(7, 11.5), rr(-2, 2)) : tree(b, rr(0.8, 1.4))));
-  }
-  for (let i = 0; i < 70; i++) {
-    const x = rr(-340, X0);
+  for (let i = 0; i < 100; i++) {
+    const x = rr(WEST + 4, X0);
     const z = roadZ(x) + (rnd() > 0.5 ? rr(5, 7.4) : rr(-8, -5.6));
     put(x, z, () => (rnd() > 0.35 ? bush(b, rr(0.6, 1.2)) : rock(b, rr(0.4, 0.9))));
   }
@@ -207,8 +187,8 @@ function growth(b: Build) {
 function floats(b: Build) {
   fishPen(b, -128, 58);
   fishPen(b, -262, 62);
-  for (let i = 0; i < 26; i++) {
-    const x = rr(-340, X0);
+  for (let i = 0; i < 34; i++) {
+    const x = rr(WEST + 10, X0);
     const z = coast(x) + rr(-5, 1);
     const clump = () => {
       for (let k = 0; k < 4; k++)
@@ -328,6 +308,9 @@ const FISHES: Record<Catch, (b: Build) => void> = {
 };
 
 const WHITE = new Color("#ffffff");
+/** As far off as Makiling gets from the bangka. */
+const SEEN_FROM = 430;
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** On the signpost at the end of the road, from the top. */
 const BOARD_WORDS: [lines: string[], color: string][] = [
   [["Have a system", "that needs building?"], "#ffffff"],
@@ -340,7 +323,7 @@ const BOARD_WORDS: [lines: string[], color: string][] = [
 const MOODS = ["hello", "blink", "happy", "down", "fed", "annoyed"] satisfies Mood[];
 /** The line and the wake: how many pieces each is made of. */
 const LINE = 9;
-const FOAM = 20;
+const FOAM = 52;
 const DROPS = 10;
 const STEAM = 15;
 /** How high the water is, more or less, and the same long waves the shader has. */
@@ -395,7 +378,7 @@ export async function makeBeyond({ paint, glass, waterPaint, makiling, home, tar
   };
   const wait = () => new Promise((done) => requestAnimationFrame(done));
 
-  all.add(ground(paint, { from: WEST, to: X0, back: -260, front: 130, lie, tint }));
+  all.add(ground(paint, { from: WEST, to: X0, back: -260, front: 30, lie: height, tint: groundColor }));
   await wait();
   const water = own("water", lake(waterPaint, WEST, X0));
   const road = new Build();
@@ -421,11 +404,12 @@ export async function makeBeyond({ paint, glass, waterPaint, makiling, home, tar
     [-300, -13, 0.1],
     [-311, -14, -0.2],
     [-322, -12, 0.15],
-    [-372, 22, 0.6],
-    [-384, 44, 0.8],
+    [-398, -13, 0.12],
+    [-409, -14, -0.1],
+    [-452, -12, 0.2],
     [-160, -12, -0.1],
   ]) {
-    const y = lie(x, z) - 0.1;
+    const y = height(x, z) - 0.1;
     huts.at(x, y, z, turn, () => lights.at(x, y, z, turn, () => house(huts, lights)));
   }
   const mountain = own("makiling", new Mesh(makiling.geometry, paint));
@@ -611,10 +595,11 @@ export async function makeBeyond({ paint, glass, waterPaint, makiling, home, tar
       clamp(speed / 27) * 0.05 + wave * Math.sin(ticks * 1.15 + 1) * 0.02,
     );
 
-    // Ag looks at you, and at the float when there's one out
-    const { float: out, mood, up } = sea;
-    const by = out ? clamp(Math.atan2(out.x - x, out.z - z), -0.75, 0.75) : 0;
-    ag.rotation.y = -face + by * 0.8 + clamp(speed / 27) * 0.25 * Math.cos(face);
+    // Ag looks at you, and at the float when there's one out. At speed, out on the lake, it looks where it's going
+    const { float: out, mood, up, turn } = sea;
+    const by = out ? clamp(wrap(Math.atan2(out.x - x, out.z - z) - turn), -0.75, 0.75) : 0;
+    const ahead = sea.outside() ? smooth(24, 48, speed) * wrap(face + Math.PI / 2 - turn) * 0.62 : 0;
+    ag.rotation.y = turn - face + by * 0.8 + ahead + clamp(speed / 27) * 0.25 * Math.cos(face - turn);
     const biting = Boolean(out?.under);
     const blink = !still && ticks % 3.9 < 0.13;
     const is = up || mood?.is === "happy" ? "happy" : biting ? "down" : (mood?.is ?? (blink ? "blink" : "hello"));
@@ -624,7 +609,7 @@ export async function makeBeyond({ paint, glass, waterPaint, makiling, home, tar
     ag.position.y = 0.62 + (up && !still ? Math.abs(Math.sin(ticks * 9)) * 0.5 : 0);
 
     // the water it leaves behind
-    if (speed > 5 && !still && ticks - foamed > 0.09) {
+    if (speed > 5 && !still && ticks - foamed > Math.min(0.09, 2.6 / speed)) {
       foamed = ticks;
       const s = trail.length % 2 ? 1 : -1;
       const back = -5.4;
@@ -750,12 +735,16 @@ export async function makeBeyond({ paint, glass, waterPaint, makiling, home, tar
     signAt: (id: string): Vec3 | null =>
       id === "bangka" ? [boat.position.x, boat.position.y + 6.6, boat.position.z] : (signs[id] ?? null),
     /** How much further left Makiling is than the middle of the view, once you've sailed a long way past it. */
-    follow(x: number, aboard: number) {
-      const far = Math.max(0, x - PEAK[0] - 150) * 0.96 * aboard;
+    follow(x: number, z: number, aboard: number) {
+      const far = Math.max(0, x - PEAK[0] - 150) * 0.96 * aboard * smooth(420, 110, z);
       // from down on the water it stands further back, so that you can see the top of it
-      mountain.position.set(PEAK[0] + far, PEAK[1], mix(PEAK[2], -330, aboard));
-      mountain.scale.setScalar(mix(1, 0.84, aboard));
-      signs.makiling = [mountain.position.x + 4, mix(34, 40, aboard), mountain.position.z + 46];
+      const at = [PEAK[0] + far - x, mix(PEAK[2], -330, aboard) - z];
+      // and from right across the lake it's still there, as small as it would be, before the haze gets it
+      const near = Math.min(1, mix(1, SEEN_FROM / Math.hypot(...at), aboard));
+      const size = mix(1, 0.84, aboard) * near;
+      mountain.position.set(x + at[0] * near, PEAK[1] * near, z + at[1] * near);
+      mountain.scale.setScalar(size);
+      signs.makiling = [mountain.position.x + 4, mix(34, 40 * near, aboard), mountain.position.z + 46 * near];
     },
     light(p: Light) {
       agPaint.emissive.set(p.ag);
@@ -778,6 +767,8 @@ export async function makeBeyond({ paint, glass, waterPaint, makiling, home, tar
       drawLine(sea, still);
       drawSpots(sea, still);
     },
+    /** Seconds that things have been moving for. */
+    clock: () => ticks,
     dispose() {
       for (const o of [steam, foam, drops]) o.dispose();
       for (const { map } of says) map.dispose();

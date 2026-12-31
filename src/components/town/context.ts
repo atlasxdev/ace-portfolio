@@ -24,6 +24,8 @@ export type Town = {
   /** From above, gets in the bangka on the lake, or out of it. */
   board(): void;
   ashore(): void;
+  /** In the bangka, sails to a town on the lake, or back to Calamba. */
+  sailTo(id: string): void;
   /** The bangka and what's in it, once there's a lake to go out on (see src/town/fishing.ts). */
   sea(): Fishing | null;
   /** Drives one stop on or back: on a route, to the next one it calls at. */

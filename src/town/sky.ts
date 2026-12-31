@@ -5,6 +5,7 @@ import {
   DirectionalLight,
   Float32BufferAttribute,
   Fog,
+  Group,
   HemisphereLight,
   IcosahedronGeometry,
   Mesh,
@@ -103,6 +104,18 @@ export function makeSky(scene: Scene, shadow: number) {
   const cloudPaint = new MeshLambertMaterial({ vertexColors: true, fog: false });
   const clouds = makeClouds().mesh(cloudPaint, false);
   const stars = makeStars();
+  // out on the lake you can look any way, so there's sky all the way round
+  const round = [Math.PI / 2, Math.PI, -Math.PI / 2].map((turn) => {
+    const o = new Group();
+    const more = new Mesh(clouds.geometry, cloudPaint);
+    more.position.z = -370;
+    o.add(more);
+    o.rotation.y = turn;
+    o.visible = false;
+    return o;
+  });
+  const behind = new Mesh(stars.geometry, stars.material);
+  behind.rotation.y = Math.PI;
 
   const sun = new DirectionalLight("#fff", 3);
   const hemi = new HemisphereLight("#fff", "#888", 1);
@@ -122,7 +135,7 @@ export function makeSky(scene: Scene, shadow: number) {
   sun.shadow.normalBias = 0.06;
   const lamp = new PointLight("#ffc27a", 0, 46, 1.9);
   const lamp2 = lamp.clone();
-  scene.add(dome.mesh, disc, clouds, stars, sun, sun.target, hemi, lamp, lamp2);
+  scene.add(dome.mesh, disc, clouds, ...round, stars, behind, sun, sun.target, hemi, lamp, lamp2);
   const dir = new Vector3();
 
   return {
@@ -153,13 +166,21 @@ export function makeSky(scene: Scene, shadow: number) {
       z: number,
       back: number,
       p: Light,
-      above?: { k: number; x: number; need: number } | 0,
+      above?: { k: number; x: number; need: number; out: number } | 0,
     ) {
       fog.near = back + 90;
       fog.far = back + 760;
       dome.mesh.position.copy(cam.position);
       stars.position.copy(cam.position);
-      clouds.position.set(x * 0.95 + (p.hour - 10) * 2.2, mix(0, -8, clamp(x / HOME)), -330);
+      const out = above ? above.out : 0;
+      const low = mix(0, -8, clamp(x / HOME));
+      clouds.position.set(mix(x, above ? above.x : x, out) * 0.95 + (p.hour - 10) * 2.2, low, mix(-330, z - 370, out));
+      for (const o of round) {
+        o.visible = out > 0.5;
+        if (above) o.position.set(above.x, low, z);
+      }
+      behind.position.copy(cam.position);
+      behind.visible = stars.visible && out > 0.5;
 
       dir.set(...p.dir).normalize();
       const high = above && above.k > 0.35;

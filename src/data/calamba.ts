@@ -18,7 +18,8 @@ export type Landmark = PlaceInfo & {
 
 const map = (q: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 
-const SEEN: (Pick<Landmark, "id" | "label" | "holds" | "at" | "across" | "spotted"> & { told: string; q: string })[] = [
+type Seen = Pick<Landmark, "id" | "label" | "holds" | "at" | "across" | "spotted"> & { told: string; q: string };
+const SEEN: Seen[] = [
   {
     id: "claypot",
     label: "The giant banga",
@@ -71,7 +72,7 @@ const SEEN: (Pick<Landmark, "id" | "label" | "holds" | "at" | "across" | "spotte
   },
 ];
 
-export const LANDMARKS: Landmark[] = SEEN.map(({ told, q, ...seen }) => ({
+const landmark = ({ told, q, ...seen }: Seen): Landmark => ({
   ...seen,
   color: "#7a4826",
   // the two on the plaza are at a stop of their own, and the rest are nearest the start of the road
@@ -81,7 +82,58 @@ export const LANDMARKS: Landmark[] = SEEN.map(({ told, q, ...seen }) => ({
   lead: told,
   told: true,
   parts: [],
-}));
+});
+export const LANDMARKS = SEEN.map(landmark);
+
+// ── Round the lake ─────────────────────────────────────────────────────────
+/** The towns you can sail to, nearest first. Where each one is on the shore is in src/town/shores.ts. */
+const ROUND: Omit<Seen, "at" | "across">[] = [
+  {
+    id: "talim",
+    label: "Talim Island",
+    holds: "In the middle of the lake",
+    spotted: "Talim Island. “Talim” means the edge of a blade.",
+    told: "The biggest island in the lake, between its west bay and its middle one. “Talim” is Tagalog for the sharp edge of a blade.\n\nAbout 40,000 people live here, in 24 barangays along the shore. The top is Mount Tagapo, 438 metres up.",
+    q: "Talim Island, Laguna de Bay",
+  },
+  {
+    id: "losbanos",
+    label: "Los Baños",
+    holds: "Hot springs and rice",
+    spotted: "Los Baños! It means “the baths”.",
+    told: "Los Baños is Spanish for “the baths”, after the hot springs at the foot of Makiling.\n\nIt’s also where rice gets studied. The International Rice Research Institute is here, and its seed bank keeps more than 130,000 samples of rice.",
+    q: "International Rice Research Institute, Los Baños, Laguna",
+  },
+  {
+    id: "muntinlupa",
+    label: "Muntinlupa",
+    holds: "Where Metro Manila starts",
+    spotted: "Muntinlupa. Metro Manila starts here.",
+    told: "The southernmost city of Metro Manila, right on the lake.\n\nNorth of here is the lake’s only way out: down the Napindan Channel, into the Pasig River, and on to Manila Bay.",
+    q: "Muntinlupa, Metro Manila",
+  },
+  {
+    id: "pililla",
+    label: "Pililla",
+    holds: "The windmills",
+    spotted: "The Pililla windmills! Hold on to your lid.",
+    told: "There are 27 windmills on the hills here, and they can make 54 megawatts of electricity. You can see them from right across the lake.",
+    q: "Pililla Wind Farm, Rizal",
+  },
+  {
+    id: "paete",
+    label: "Paete",
+    holds: "The town of woodcarvers",
+    spotted: "Paete, where they carve anything out of wood.",
+    told: "The Carving Capital of the Philippines, by presidential proclamation since 2005.\n\nThey say a Spanish priest once asked a carver here for the name of the town, and the carver thought it was about the tool in their hand. “Paet” is Tagalog for chisel. Calamba’s story is a lot like that.",
+    q: "Paete, Laguna",
+  },
+];
+export const TOWNS = ROUND.map((t) => landmark({ ...t, at: [0, 0], across: 0 }));
+
+/** Every part of the lake has notes of its own to find, in turn, so there's a reason to go far. */
+export const WATERS = ["calamba", ...TOWNS.map((t) => t.id)];
+export const watersOf = (note: number) => WATERS[note % WATERS.length];
 
 // ── In the lake ────────────────────────────────────────────────────────────
 export type Fish = "tilapia" | "bangus" | "kanduli";

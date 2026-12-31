@@ -9,6 +9,7 @@ import { useTown, useTownState } from "@/components/town/context";
 import { Rich } from "@/components/town/rich";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
+import { TOWNS } from "@/data/calamba";
 import { type Entry, type Go, infoAt, type PlaceInfo, type Post } from "@/data/places";
 import { writeToAce } from "@/lib/mail";
 
@@ -42,12 +43,13 @@ function Info({ place, part, entry, posts }: { place: PlaceInfo; part?: string; 
   // Whoever got here with a keyboard reads on from here, and goes back to the sign after.
   useEffect(() => {
     const from = document.activeElement as HTMLElement | null;
-    title.current?.focus({ preventScroll: true });
+    // pulling up at a town opens it by itself, and then the keys go on steering
+    if (town.sea()?.getState().port !== place.id) title.current?.focus({ preventScroll: true });
     return () => {
       const lost = !document.activeElement || document.activeElement === document.body;
       if (lost && from?.isConnected) from.focus({ preventScroll: true });
     };
-  }, []);
+  }, [town, place.id]);
 
   // Brings what the tapped building is about into the panel, once whatever was open has shut.
   useEffect(() => {
@@ -134,6 +136,12 @@ function Where({ place }: { place: PlaceInfo }) {
     return (
       <Button size="sm" className="w-full" onClick={town.board}>
         Take the bangka
+      </Button>
+    );
+  if (boat && TOWNS.some((t) => t.id === place.id) && town.sea()?.getState().port !== place.id)
+    return (
+      <Button size="sm" className="w-full" onClick={() => town.sailTo(place.id)}>
+        Sail to {place.label}
       </Button>
     );
   return (

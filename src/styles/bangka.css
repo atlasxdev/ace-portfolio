@@ -147,6 +147,152 @@
     height: 20px;
   }
 
+  /* ── The map of the lake ───────────────────────────────────────────────── */
+  .chart {
+    position: absolute;
+    z-index: 3;
+    top: 100px;
+    left: 44px;
+    width: 340px;
+    border: 5px solid #fffaf0;
+    background: #a9c961;
+    color: #0d2f3a;
+    filter: drop-shadow(0 5px 0 #0d2f3a59);
+    rotate: -1deg;
+    animation: chart-in 0.3s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+  }
+
+  @keyframes chart-in {
+    from {
+      opacity: 0;
+      transform: translate(-30px, -20px) rotate(-7deg) scale(0.8);
+    }
+  }
+
+  .chart-land {
+    display: block;
+    width: 100%;
+  }
+
+  .chart-boat {
+    position: absolute;
+    z-index: 2;
+    width: 27px;
+    margin: -9px 0 0 -13.5px;
+    pointer-events: none;
+    transition:
+      left 0.1s linear,
+      top 0.1s linear,
+      rotate 0.1s linear;
+  }
+
+  .chart li {
+    position: absolute;
+    width: 0;
+    height: 0;
+  }
+
+  .chart li button {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 30px;
+    padding: 0 6px;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    translate: -13px -50%;
+  }
+
+  .chart li button > span {
+    padding: 4px 6px;
+    background: #0d2f3a;
+    color: #fff;
+  }
+
+  @media (hover: hover) {
+    .chart li button:hover > span {
+      background: #ffc22e;
+      color: #0d2f3a;
+    }
+  }
+
+  .chart li button[data-bound] > span,
+  .chart li button[aria-current] > span {
+    background: #ffc22e;
+    color: #0d2f3a;
+  }
+
+  .chart i {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 14px;
+    height: 14px;
+    background: #fffaf0;
+    border: 3px solid #c62d1f;
+    rotate: 45deg;
+  }
+
+  .chart [data-been] i {
+    background: #c62d1f;
+    color: #fff;
+  }
+
+  .chart i svg {
+    width: 9px;
+    height: 9px;
+    rotate: -45deg;
+  }
+
+  .chart li[data-side="left"] button {
+    flex-direction: row-reverse;
+    translate: calc(-100% + 13px) -50%;
+  }
+
+  .chart li[data-side="above"] button,
+  .chart li[data-side="below"] button {
+    flex-direction: column-reverse;
+    gap: 3px;
+    padding: 6px 4px;
+    translate: -50% calc(-100% + 13px);
+  }
+
+  .chart li[data-side="below"] button {
+    flex-direction: column;
+    translate: -50% -13px;
+  }
+
+  .chart-bottle {
+    width: 8px;
+    height: 15px;
+    rotate: 14deg;
+  }
+
+  .chart li:is([data-side="above"], [data-side="below"]) .chart-bottle {
+    position: absolute;
+    right: -5px;
+    top: 7px;
+  }
+
+  .chart li[data-side="below"] .chart-bottle {
+    top: 24px;
+  }
+
+  .chart > p {
+    position: absolute;
+    bottom: 5px;
+    left: 8px;
+    font-size: 13.5px;
+    font-weight: 700;
+  }
+
+  .chart-size {
+    display: none;
+  }
+
   /* ── A note in a bottle ────────────────────────────────────────────────── */
   .note {
     position: absolute;
@@ -218,6 +364,74 @@
 
     .bangka-card[data-note] {
       left: max(334px, calc((100% - 400px) / 2));
+    }
+
+    .bangka-card[data-beside] {
+      left: 12px;
+      translate: 0 0;
+    }
+
+    .bangka-card[data-beside] .ag-face {
+      display: none;
+    }
+  }
+
+  /* Where there's less room it's a small one in the corner, and as big as it fits once you tap it. */
+  @media (max-width: 1180px), (max-aspect-ratio: 1/1), (max-height: 480px) {
+    .chart {
+      top: 86px;
+      left: 14px;
+      width: 132px;
+      border-width: 4px;
+    }
+
+    .chart[data-aside]:not([data-large]) {
+      display: none;
+    }
+
+    .chart:not([data-large]) :is(ul, p) {
+      display: none;
+    }
+
+    .chart:not([data-large]) .chart-boat {
+      width: 22px;
+      margin: -7px 0 0 -11px;
+    }
+
+    .chart-size {
+      position: absolute;
+      z-index: 3;
+      display: block;
+      top: -4px;
+      right: -4px;
+      width: 44px;
+      height: 44px;
+    }
+
+    .chart-size[data-open] {
+      inset: -4px;
+      width: auto;
+      height: auto;
+      color: #0d2f3a;
+    }
+
+    .chart[data-large] {
+      /* all of it, down to Calamba, above the card's own bar */
+      width: min(calc(100% - 28px), 440px, calc((100dvh - 166px) * 1.5));
+      rotate: none;
+      animation-name: chart-grow;
+      transform-origin: 0 0;
+    }
+
+    @keyframes chart-grow {
+      from {
+        opacity: 0;
+        transform: scale(0.4);
+      }
+    }
+
+    .chart li button {
+      min-height: 44px;
     }
   }
 
@@ -350,6 +564,29 @@
     .above-card .ag-face {
       width: 40px;
       margin-top: -10px;
+    }
+
+    .bangka-card[data-beside] {
+      left: 6px;
+      gap: 5px;
+    }
+
+    .bangka-card[data-beside] .bangka-does {
+      min-width: 0;
+      padding-inline: 8px;
+    }
+
+    .bangka-card[data-beside] .kept {
+      gap: 0;
+    }
+
+    .bangka-card[data-beside] .kept li {
+      min-width: 0;
+      padding-inline: 4px;
+    }
+
+    .bangka-card[data-beside] .kept li:has(button) {
+      padding: 0;
     }
 
     .bangka-card p {

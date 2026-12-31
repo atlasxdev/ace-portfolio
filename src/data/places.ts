@@ -1,5 +1,5 @@
 import { APPROACH } from "@/data/approach";
-import { LANDMARKS } from "@/data/calamba";
+import { LANDMARKS, TOWNS } from "@/data/calamba";
 import { didIn, FLOORS, SIGHTS } from "@/data/career";
 import { DATA } from "@/data/resume";
 import { SERVICES } from "@/data/services";
@@ -287,7 +287,7 @@ const PART_OF: Record<string, string> = { tindera: "store", shed: "talyer", tarp
 /** What tapping a thing in the town opens: its place, and the part or the entry that's about it. */
 export function infoAt(id: string): { place: PlaceInfo; part?: string; entry?: string } | null {
   const thing = PART_OF[id] ?? id;
-  const own = [...PLACES, ...LANDMARKS].find((p) => p.id === thing.replace(/^gate-/, ""));
+  const own = [...PLACES, ...LANDMARKS, ...TOWNS].find((p) => p.id === thing.replace(/^gate-/, ""));
   if (own) return { place: own };
   const job = /^(work\d+)-\d+$/.exec(thing)?.[1];
   for (const place of PLACES) {
