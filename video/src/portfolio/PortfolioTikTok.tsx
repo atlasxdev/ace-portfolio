@@ -19,7 +19,7 @@ const INK = "#0d2f3a";
 const CREAM = "#fffaf0";
 const LEAF = "#1f7a68";
 
-type Say = { at: number; to?: number; low?: boolean; top?: number; size?: number; hops?: number[]; lines: string[] };
+type Say = { at: number; to?: number; low?: boolean; loud?: boolean; top?: number; size?: number; hops?: number[]; lines: string[] };
 type Shot = { shot: string; beats: number; says: Say[] };
 type Press = { f: number; kind: string; path: number[][] };
 
@@ -135,7 +135,7 @@ function Board({ say }: { say: Say }) {
     <AbsoluteFill style={{ fontFamily: CLASH, fontWeight: 600, fontSize: size }}>
       {layer(() => ({ color: INK, WebkitTextStroke: `${size * 0.13}px ${INK}`, strokeLinejoin: "round", textShadow: deep(depth + 5, INK) }))}
       {layer((k) => {
-        const loud = k === say.lines.length - 1 && k > 0;
+        const loud = say.loud || (k === say.lines.length - 1 && k > 0);
         return { color: loud ? YELLOW : CREAM, textShadow: deep(depth, loud ? RED : "#c9b48a") };
       })}
     </AbsoluteFill>

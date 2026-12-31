@@ -49,8 +49,8 @@ const ROAD = track([
   [4.3, ["home", 0]],
   [9.2, ["cinema", 0], "drive"],
   [14.6, ["cinema", 0]],
-  [18.4, ["w0", 0], "drive"],
-  [23.5, ["w0", 0]],
+  [18.4, ["office", 0], "drive"],
+  [23.5, ["office", 0]],
   [25.9, ["store", 0], "drive"],
   [31.3, ["store", 0]],
   [33.7, ["talyer", 0], "drive"],
@@ -66,9 +66,9 @@ const HOUR = track([
   [9, 8.6, "linear"],
   [16, 9.6, "linear"],
   [24, 11.4, "linear"],
-  [32, 14, "linear"],
-  [40, 15.6, "linear"],
-  [48, 16.9, "linear"],
+  [32, 13, "linear"],
+  [40, 14, "linear"],
+  [48, 14.9, "linear"],
   [56, 17.45, "linear"],
   [61.5, 19.3, "linear"],
 ]);
@@ -83,8 +83,8 @@ const VIEW = track([
   [11.9, [352, 98, 500]],
   [14.6, [520, 98, 500]],
   [17, [430, 110, 610]],
-  [18.6, [584, 0, 706]],
-  [23.6, [584, 0, 706]],
+  [18.6, [292, 128, 560]],
+  [23.6, [292, 128, 560]],
   [26, [494, 0, 695]],
   [27.3, [494, 0, 695]],
   [28.3, [672, 218, 588]],
@@ -119,7 +119,10 @@ export const ACTS = [
   [11.25, poster("Online Admission System")],
   [12.5, poster("Student Information System")],
   [13.5, poster("Marginalia")],
-  ...[19, 19.75, 20.5, 21.25, 22].map((b) => [b, { press: ".lot-sign button", beside: [0, 1, 0, 70] }]),
+  // the years, which are in the panel the film leaves out: the city goes back to 2024, and grows
+  [15.5, { click: ".years button:nth-child(1)" }],
+  [19.25, { click: ".years button:nth-child(2)" }],
+  [21, { click: ".years button:nth-child(3)" }],
   [28, tool("Supabase")],
   [29, tool("HitPay")],
   [30, tool("Zod")],
@@ -137,21 +140,69 @@ const wide = { ...WIDE, start: -9, road: ROAD, hour: HOUR, view: VIEW, acts: ACT
 
 /** A tall screen, which is how the site is on a phone. */
 const TALL = { w: 540, h: 960, dpr: 2, view: track([[0, [0, 0, 540]]]) };
-/** Up from the workshop, over the town, and down onto the map. */
+/** Up from the workshop, over the town, and off to the landing. */
 const over = {
   ...TALL,
   start: 34,
-  view: track([[40, [50, 0, 440]], [41.4, [95, 92, 350]], [46.3, [95, 92, 350]], [47.9, [0, 0, 540]]]),
-  road: track([[38.2, ["talyer", 0]], [45.9, ["roadmap", 0]], [55, ["roadmap", 0]], [57.6, ["news", 0], "drive"]]),
-  hour: track([[40, 16.8], [48, 17, "linear"], [56, 17.45, "linear"]]),
+  view: track([[40, [50, 0, 440]], [41.4, [95, 92, 350]], [44.6, [95, 92, 350]], [46, [0, 0, 540]]]),
+  road: track([[38.2, ["talyer", 0]], [46.2, ["hero", 0.12]]]),
+  hour: track([[40, 14.9], [48, 15.2, "linear"]]),
   acts: [
-    // the map in the bar at the bottom, and the button in it
-    [38, { click: ".road-here" }],
-    [39.7, { click: ".places > button" }],
-    [46.3, { press: ".above-signs a >> Journey", beside: [0, 1, 0, 40] }],
-    // one flag after another, three to every four beats
-    ...[1, 2, 3, 4, 5, 6].map((n, i) => [50.5 + i * 0.75, { press: `.flags button >> ${n}`, beside: [0.7, 1, 0, 8] }]),
+    [38, { click: ".road-above" }],
+    // the boat's own sign, out by the landing
+    [47, { press: '[data-over="bangka"] button', beside: [0, 1, 0, 26] }],
   ],
+  leaves: 46.4,
+};
+
+// ── The lake ────────────────────────────────────────────────────────────────────────────────────
+// Each of these is a take of its own, already out on the water when it starts.
+const onLake = { ...TALL, start: 0, view: track([[0, [0, 0, 540]]]) };
+const AFLOAT = [
+  { wait: 2000 },
+  { click: ".road-above", until: 'document.querySelector(".above-signs [data-sight]")', loads: true },
+  { wait: 1200 },
+  { click: "button >> Take the bangka", until: 'document.querySelector(".chart")', loads: true },
+];
+const still = (hour) => track([[0, hour], [8, hour + 0.25, "linear"]]);
+/** Pulling up at a town, filmed from `ms` after setting out. */
+const pullUp = (name, hour, ms) => ({
+  ...onLake,
+  hour: still(hour),
+  loads: AFLOAT,
+  before: [{ click: `.chart li button >> ${name}`, wait: ms }],
+  // been there before, or what there is to read about it would open
+  kept: { "ag-catch": { visited: ["talim", "losbanos", "muntinlupa", "pililla", "paete"] } },
+  acts: [],
+});
+const sail = {
+  ...onLake,
+  hour: still(15.3),
+  loads: AFLOAT,
+  acts: [
+    [0.5, { press: '[aria-label="Open the map"]' }],
+    [2, { press: ".chart li button >> Pililla", beside: [0, -1, 0, 0] }],
+    // and it's nearly out of the bay
+    [4, { skip: 2500 }],
+  ],
+};
+/** The second thing up is always a bottle, so the first is caught before the film gets there. */
+const fish = {
+  ...onLake,
+  hour: still(17.1),
+  loads: AFLOAT,
+  before: [
+    // along to where the mountain is
+    { key: "ArrowLeft", wait: 7400 },
+    { wait: 900 },
+    { click: "button >> Go to the fish", until: 'document.querySelector(".bangka-does").textContent === "Cast"' },
+    { click: ".bangka-does", until: 'document.querySelector(".bangka-does").textContent === "Pull!"' },
+    { click: ".bangka-does", wait: 4200 },
+    { luck: 0.04 },
+    { click: ".bangka-does", wait: 1000 },
+    { luck: null, wait: 25 },
+  ],
+  acts: [[3.4, { press: ".bangka-does" }]],
 };
 const dawn = {
   ...TALL,
@@ -161,21 +212,33 @@ const dawn = {
   hour: track([[72.5, 4.2], [78, 6.05, "linear"]]),
   acts: [],
 };
-export const TAKES = { wide, over, dawn };
+export const TAKES = {
+  wide,
+  over,
+  sail,
+  windmills: pullUp("Pililla", 15.9, 11_000),
+  carvers: pullUp("Paete", 16.4, 13_600),
+  manila: pullUp("Muntinlupa", 16.8, 8800),
+  fish,
+  dawn,
+};
 
 /** Which take each is from, and where in it. `css` leaves out what's in the way, and `dpr` is for close-ups. */
 export const SHOTS = {
   ride: { take: wide, from: 0, css: hide() },
   cinema: { take: wide, from: 8, css: hide(".ag-bubble") },
-  // the list beside the lot stands in front of the arch
-  approach: { take: wide, from: 16, css: hide('[data-stop="w0"] .panel', ".ag-bubble") },
-  store: { take: wide, from: 24, css: hide('[data-stop="w0"] .panel', ".ag-bubble") },
+  city: { take: wide, from: 16, css: hide('[data-stop="office"] .panel', '[data-stop="w0"] .panel', ".ag-bubble") },
+  store: { take: wide, from: 24, css: hide('[data-stop="office"] .panel', '[data-stop="w0"] .panel', ".ag-bubble") },
   workshop: { take: wide, from: 32, css: hide(".ag-bubble", ".job"), dpr: 2.5 },
   ag: { take: wide, from: 40, css: hide(".job"), dpr: 2.5 },
-  aerial: { take: over, from: 40, dpr: 3, css: hide(".places", ".above-card", ".legend"), high: 5.5 },
-  map: { take: over, from: 48, css: hide(".legend") },
-  night: { take: wide, from: 56, css: hide('[data-stop="news"] .panel', ".ag-bubble") },
-  // the button and the line under it would be behind TikTok's own words, so the rest moves up over the water
-  end: { take: dawn, from: 68, css: `${hide(".intro-go")} .intro{translate:0 -42px}` },
+  aerial: { take: over, from: 40, dpr: 3, css: hide(".above-card"), high: 5.5 },
+  sail: { take: TAKES.sail, from: 0, css: hide(".bangka-card") },
+  windmills: { take: TAKES.windmills, from: 0, css: hide(".bangka-card", ".chart", ".info", ".above-signs") },
+  carvers: { take: TAKES.carvers, from: 0, css: hide(".bangka-card", ".chart", ".info", ".above-signs") },
+  manila: { take: TAKES.manila, from: 0, css: hide(".bangka-card", ".chart", ".info", ".above-signs") },
+  fish: { take: TAKES.fish, from: 0, css: `${hide(".chart", ".above-signs")} /* out from behind TikTok's own words */ .bangka-card{translate:0 -80px} .note{translate:0 16px}` },
+  night: { take: wide, from: 56, css: hide('[data-stop="news"] .panel', ".ag-bubble", ".sign-email") },
+  // the signs would be behind TikTok's own words, so they move up to where the tools were
+  end: { take: dawn, from: 68, css: `${hide(".tarp")} .intro ul:not(.intro-go ul){display:none} .intro{translate:0 -84px}` },
 };
 for (const { shot, beats } of EDIT) SHOTS[shot].beats = beats;

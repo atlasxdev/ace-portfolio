@@ -15,10 +15,10 @@
     ]
   },
   {
-    "shot": "approach",
+    "shot": "city",
     "beats": 8,
     "says": [
-      { "at": 2.5, "to": 7.4, "top": 1276, "lines": ["My process", "builds a house."] }
+      { "at": 2.25, "to": 7.4, "low": true, "lines": ["Every job adds", "to my city."] }
     ]
   },
   {
@@ -47,14 +47,43 @@
     "shot": "aerial",
     "beats": 8,
     "says": [
-      { "at": 1.5, "to": 7, "lines": ["Every section", "is a barangay."] }
+      { "at": 1.5, "to": 6, "lines": ["Every section", "is a barangay."] }
     ]
   },
   {
-    "shot": "map",
+    "shot": "sail",
     "beats": 8,
     "says": [
-      { "at": 1.5, "to": 7.2, "low": true, "lines": ["My story is", "a road map."] }
+      { "at": 3.25, "to": 7.5, "top": 1316, "size": 104, "lines": ["Sail all of", "Laguna de Bay."] }
+    ]
+  },
+  {
+    "shot": "windmills",
+    "beats": 4,
+    "says": [
+      { "at": 0.5, "to": 3.7, "top": 1396, "loud": true, "lines": ["Windmills."] }
+    ]
+  },
+  {
+    "shot": "carvers",
+    "beats": 4,
+    "says": [
+      { "at": 0.5, "to": 3.7, "top": 1396, "loud": true, "lines": ["Woodcarvers."] }
+    ]
+  },
+  {
+    "shot": "manila",
+    "beats": 4,
+    "says": [
+      { "at": 0.5, "to": 3.7, "top": 1396, "loud": true, "lines": ["Metro Manila."] }
+    ]
+  },
+  {
+    "shot": "fish",
+    "beats": 8,
+    "says": [
+      { "at": 0.25, "to": 3.1, "lines": ["Go fishing."] },
+      { "at": 4.4, "to": 7.7, "top": 690, "lines": ["My notes come", "in bottles."] }
     ]
   },
   {

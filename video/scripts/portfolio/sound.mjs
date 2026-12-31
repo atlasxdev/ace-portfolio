@@ -273,7 +273,7 @@ const TUNE = {
     bandurria(at, [[78, h], [83, h], [81, h], [78, h], [81, 1.5], [78, h], [79, h], [78, h], [79, h], [83, h], [81, 1], [76, h], [73, h]]);
     [4, 4.5, 6, 6.5].forEach((b, i) => lyre(at + b, [86, 83, 88, 85][i], 0.09));
   },
-  approach(at) {
+  city(at) {
     crash(at, 0.14);
     march(at, ["G", "A", "Bm", "G"]);
     bandurria(at, [[79, h], [79, h], [83, h], [79, h], [81, h], [81, h], [85, h], [81, h], [86, 1], [83, h], [78, h], [79, h], [83, h], [81, 1]]);
@@ -332,11 +332,55 @@ const TUNE = {
     bandurria(at, [[82, 2], [84, 2], [86, 2], [90, 2]].slice(0, beats / 2), { gain: 0.26 });
     roll(at + beats - 1, 1, 0.26);
   },
-  map(at) {
+  // out over the water: long notes, and the guitars rocking underneath
+  sail(at) {
+    ["G", "D", "Em", "A"].forEach((name, i) => {
+      const [root, up] = CHORDS[name];
+      const b = at + i * 2;
+      tuba(b, root, 1.6, 0.4);
+      warm(b, up, 2, 0.06);
+      [0, 0.5, 1, 1.5].forEach((q, k) => pluck(b + q, up[[0, 2, 3, 1][k]], 0.9, { gain: 0.26, bright: 0.5, ring: 1.4, pan: k % 2 ? 0.35 : -0.3 }));
+      bombo(b, 0.7);
+      clap(b + 1, 0.16);
+      for (const q of [0, 0.5, 1, 1.5]) shaker(b + q, 0.09);
+    });
+    bandurria(at, [[83, 1.5], [81, h], [78, 1], [74, 1], [79, 1.5], [83, h], [85, 1], [81, 1]], { gain: 0.32 });
+    [[4, [59, 64, 67]], [6, [61, 64, 69]]].forEach(([b, notes]) => brass(at + b, notes, 1.7, 0.08));
+    roll(at + 7, 1, 0.24);
+  },
+  // three towns, a line of the tune each, and each line higher than the last
+  windmills(at) {
     crash(at, 0.2);
-    march(at, ["D", "A", "Bm", "G"], { drums: 1.05 });
-    bandurria(at, [[81, h], [81, 0.25], [81, 0.25], [86, h], [81, h], [85, h], [81, h], [76, 1], [78, h], [83, h], [86, h], [83, h], [79, h], [83, h], [79, h], [81, h]]);
-    [[0, [62, 66, 69]], [2, [61, 64, 69]], [4, [59, 62, 66]], [6, [59, 62, 67]]].forEach(([b, notes]) => brass(at + b, notes, 0.4, 0.09));
+    march(at, ["D", "A"]);
+    bandurria(at, [[81, h], [78, h], [81, h], [86, h], [85, h], [81, h], [76, 1]]);
+    brass(at, [62, 66, 69], 0.4, 0.1);
+  },
+  carvers(at) {
+    march(at, ["Bm", "G"]);
+    bandurria(at, [[83, h], [78, h], [83, h], [86, h], [83, h], [79, h], [83, 1]]);
+    brass(at, [59, 62, 66], 0.4, 0.1);
+  },
+  manila(at) {
+    march(at, ["Em", "A"], { drums: 1.1 });
+    bandurria(at, [[83, h], [79, h], [83, h], [88, h], [85, h], [81, h], [85, 1]]);
+    [[0, [64, 67, 71]], [2, [61, 64, 69]], [3, [64, 67, 73]]].forEach(([b, notes]) => brass(at + b, notes, b === 3 ? 0.8 : 0.4, 0.11));
+    roll(at + 3, 1, 0.2);
+  },
+  // everybody holds still till something bites
+  fish(at, beats) {
+    ["D", "D", "G", "A7"].slice(0, beats / 2).forEach((name, i) => {
+      const [root, up] = CHORDS[name];
+      const b = at + i * 2;
+      pluck(b, root + 12, 1.4, { gain: 0.32, bright: 0.35, ring: 1.4 });
+      if (i < 2) [0.5, 1, 1.5].forEach((q, k) => pluck(b + q, up[[1, 2, 1][k]], 0.3, { gain: 0.2, bright: 0.4, ring: 0.5, pan: 0.25 }));
+      else {
+        warm(b, up, 2, 0.05);
+        [0, 0.5, 1, 1.5].forEach((q, k) => lyre(b + q, up[k] + 24, 0.08));
+        bombo(b, 0.6);
+      }
+      for (const q of [0.5, 1.5]) shaker(b + q, 0.07);
+    });
+    [[0.5, 78, 0.4], [1.5, 81, 0.4], [4, 83, 0.45], [4.5, 86, 0.45], [5, 83, h], [6, 81, 0.45], [6.5, 85, 0.45], [7, 88, 0.8]].forEach(([b, m, d]) => whistle(at + b, m, d));
   },
   // half as fast, as the sun goes
   night(at) {
@@ -429,10 +473,19 @@ const SAYS = {
     knock(b, 620, 0.16);
     lyre(b, [83, 86, 90][i], 0.1, effects);
   },
-  approach: (b, i) => {
-    knock(b, 900, 0.3);
-    [0.25, 0.5, 0.75].forEach((q, k) => knock(b + q, [330, 380, 440][k] + i * 25, 0.3));
-    if (i === 4) [0, 0.25, 0.5].forEach((q, k) => lyre(b + 0.25 + q, [81, 86, 90][k], 0.12, effects));
+  aerial: (b) => {
+    knock(b, 520, 0.2);
+    lyre(b, 86, 0.14, effects);
+  },
+  sail: (b, i) => {
+    knock(b, 620, 0.18);
+    lyre(b, [81, 88][i], 0.13, effects);
+  },
+  // up it comes
+  fish: (b) => {
+    swish(b, 0.45, 0.4, 600, 3400);
+    [0, 0.09, 0.2].forEach((late, k) => sweep(b, late, 520 + k * 160, 1250 + k * 260, 0.08, 0.2));
+    [86, 90, 93].forEach((m, k) => lyre(b + 0.5 + k / 4, m, 0.12, effects));
   },
   store: (b, i) => {
     sweep(b, 0, 420 + i * 70, 1150 + i * 160, 0.07, 0.24);
@@ -454,11 +507,6 @@ const SAYS = {
       sweep(b, 0.11, 800, 1200, 0.11, 0.26);
     }
   },
-  map: (b, i) => {
-    lyre(b, [81, 85, 86, 90, 95, 98][i], 0.17, effects);
-    engine(b, b + 0.7, 0.07);
-    knock(b, 520, 0.16);
-  },
   night: (b) => {
     // the mailbox: a creak, then its door
     sweep(b, 0, 240, 520, 0.2, 0.05, (p) => Math.tanh(Math.sin(p) * 3 + Math.sin(p * 7.1)));
@@ -477,7 +525,7 @@ const birds = (at) =>
 for (const [i, [shot, at]] of starts.entries()) {
   const { from, beats, take } = SHOTS[shot];
   TUNE[shot](at, beats);
-  const pressed = take.acts.filter(([b, a]) => !a.click && b >= from && b < from + beats);
+  const pressed = take.acts.filter(([b, a]) => !a.click && !a.skip && b >= from && b < from + beats);
   let n = 0;
   for (const [b, a] of pressed) {
     if (a.type) [...a.type].forEach((c, k) => c !== " " && knock(at + b - from + (k / a.type.length) * a.beats, 1500 + rand() * 500, 0.13));
@@ -496,13 +544,21 @@ horn(when.ride + 2, 0.11);
 horn(when.ride + 2.4, 0.2);
 swish(when.ride + 4.2, 0.35, 0.3, 500, 2600);
 swish(when.ride + 5.4, 0.35, 0.3, 500, 2600);
-swish(when.approach - 0.4, 1, 0.16, 300, 1500);
+swish(when.city - 0.4, 1, 0.16, 300, 1500);
+// each job's building goes up, floor by floor
+for (const [b, floors] of [[3.25, 3], [5, 5]]) for (let k = 0; k < floors; k++) knock(when.city + b + k / 4, 300 + k * 55, 0.32);
 // up through the flags, across, and down again
 swish(when.aerial - 0.35, 0.3, 0.3, 700, 4200);
 swish(when.aerial + 0.1, 0.75, 0.3, 350, 2400);
 birds(when.aerial + 2.2);
-swish(when.map - 1.5, 0.75, 0.3, 350, 2400);
-swish(when.map + 1.1, 0.25, 0.2, 500, 1800);
+// down to the landing, and water going by
+swish(when.aerial + 7.2, 0.6, 0.26, 350, 2400);
+swish(when.sail + 2.2, 0.8, 0.18, 250, 900);
+swish(when.sail + 3.9, 1.7, 0.24, 300, 1300);
+for (const town of ["windmills", "carvers", "manila"]) swish(when[town] - 0.15, 1.6, 0.22, 300, 1500);
+// the float goes under
+sweep(when.fish + 2.6, 0, 420, 150, 0.16, 0.4);
+knock(when.fish + 2.6, 190, 0.4);
 crickets(when.night + 3, 9);
 crickets(when.end, 5, 0.024);
 swish(when.night + 11, 0.5, 0.42, 500, 4800);

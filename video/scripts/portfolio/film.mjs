@@ -106,6 +106,30 @@ const cue = (page, times) =>
     }
   }, times);
 
+/** Presses things and waits, before a take starts: how it gets out on the lake. */
+async function prepare(town, steps) {
+  for (const s of steps) {
+    if (s.click) {
+      await find(town.page, s.click);
+      await town.page.evaluate((where) => {
+        const [sel, words] = where.split(" >> ");
+        [...document.querySelectorAll(sel)].find((e) => !words || e.textContent.includes(words)).click();
+      }, s.click);
+    }
+    if ("luck" in s) await town.luck(s.luck);
+    if (s.key) await town.page.keyboard.down(s.key);
+    const { until, wait = until ? 30_000 : 100 } = s;
+    for (let ms = 0; ms < wait; ms += 25) {
+      await town.step(25, null);
+      if (until && (await town.page.evaluate(`!!(${until})`))) break;
+      if (until && ms + 25 >= wait) throw new Error("never got to: " + until);
+      // what's still being downloaded comes in its own time
+      if (s.loads) await new Promise((r) => setTimeout(r, 10));
+    }
+    if (s.key) await town.page.keyboard.up(s.key);
+  }
+}
+
 /** Films shots that are in the same take, in one go: from its start, so that everybody is where they'd be. */
 async function film(names) {
   const first = SHOTS[names[0]];
@@ -117,11 +141,12 @@ async function film(names) {
     mkdirSync(dirs[name], { recursive: true });
   }
   const t0 = Date.now();
-  const town = await open({ base, w: take.w, h: take.h, dpr: draft ? 1 : first.dpr ?? take.dpr, hour: take.hour(take.start) });
+  const town = await open({ base, w: take.w, h: take.h, dpr: draft ? 1 : first.dpr ?? take.dpr, hour: take.hour(take.start), kept: take.kept });
   const at = await town.places();
   const ids = Object.keys(at);
   const far = ([id, on]) => at[id] + (on ? (at[ids[ids.indexOf(id) + 1]] - at[id]) * on : 0);
-  const road = (b) => take.road(b, (k) => (Array.isArray(k) ? far(k) : k));
+  // out on the lake nobody's on the road
+  const road = (b) => (!take.road || b >= take.leaves ? null : take.road(b, (k) => (Array.isArray(k) ? far(k) : k)));
   await town.style(first.css);
   if (take.cue) await cue(town.page, take.cue);
   const room = darkroom(3);
@@ -133,8 +158,10 @@ async function film(names) {
   };
   await light(take.start);
   // not so far at a time that the town thinks this computer can't keep up
+  if (take.loads) await prepare(town, take.loads);
   for (let age = await town.age(); age < AGE; age += 25) await town.step(Math.min(25, AGE - age), road(take.start));
   if ((await town.age()) > AGE + 1) throw new Error("It took too long to load: put AGE up");
+  if (take.before) await prepare(town, take.before);
 
   const acts = take.acts.map(([b, a]) => ({ b, ...a, done: false }));
   const letters = [];
@@ -143,6 +170,11 @@ async function film(names) {
     for (const a of acts) {
       if (a.done || b < a.b - 1e-6) continue;
       a.done = true;
+      if (a.skip) {
+        // time the film leaves out
+        for (let ms = 0; ms < a.skip; ms += 25) await town.step(25, null);
+        continue;
+      }
       if (a.type) {
         const [x, y] = await find(town.page, a.into);
         await town.page.mouse.click(x, y);
@@ -186,10 +218,10 @@ async function film(names) {
       await light(b);
       await act(b, i);
       // the page is a tenth of a second behind the scroll, so look at how fast it has been going
-      const pixels = (k) => road(b - k / BEAT + 1 / BEAT) - road(b - k / BEAT);
+      const pixels = (k) => (road(b) === null ? 0 : road(b - k / BEAT + 1 / BEAT) - road(b - k / BEAT));
       const [v, u] = [view(b), view(b + 1 / BEAT)];
       const speed = Math.max(...[0, 4, 8, 12].map((k) => Math.abs(pixels(k)))) / (shot.high ?? 1) + Math.hypot(u[0] - v[0], u[1] - v[1]);
-      const n = draft ? 1 : Math.min(MOST, Math.max(1, Math.ceil((speed * SHUTTER * W) / v[2] / SMEAR)));
+      const n = draft ? 1 : Math.min(MOST, Math.max(road(b) === null ? 3 : 1, Math.ceil((speed * SHUTTER * W) / v[2] / SMEAR)));
       const look = !draft || i % 5 === 0;
       const pictures = [];
       const shut = n > 1 ? 1 - SHUTTER : 0;

@@ -25,6 +25,9 @@ function clockwork(startHour, sharp) {
   const timers = new Map();
   const RealDate = Date;
   performance.now = () => t;
+  // chance is the same every time too, and it can be told what to say: the fish bite when the film needs them to
+  let seed = 11;
+  Math.random = () => window.__rig?.luck ?? (seed = (seed * 16807) % 2147483647) / 2147483647;
   window.Date = class extends RealDate {
     constructor(...a) {
       if (a.length) super(...a);
@@ -192,7 +195,7 @@ function clockwork(startHour, sharp) {
 }
 
 /** Opens the site at a size, `w` by `h` CSS pixels, with the clock held once the town is up. */
-export async function open({ base, w, h, dpr, hour, path = "/" }) {
+export async function open({ base, w, h, dpr, hour, path = "/", kept = {} }) {
   const size = { w, h };
   if (!existsSync(CHROME)) throw new Error(`No Chrome at ${CHROME}: set CHROME`);
   const puppeteer = createRequire(import.meta.url)("puppeteer-core");
@@ -207,6 +210,8 @@ export async function open({ base, w, h, dpr, hour, path = "/" }) {
   await page.setViewport({ width: w, height: h, deviceScaleFactor: dpr, isMobile: tall, hasTouch: tall });
   page.on("pageerror", (e) => console.log("  page error:", e.message.slice(0, 200)));
   await page.evaluateOnNewDocument(clockwork, hour, dpr > (tall ? 2 : 1.75));
+  // what somebody who's been here before would have
+  await page.evaluateOnNewDocument((kept) => Object.entries(kept).forEach(([k, v]) => localStorage.setItem(k, JSON.stringify(v))), kept);
   await page.evaluateOnNewDocument(() => {
     addEventListener("DOMContentLoaded", () => {
       const s = document.createElement("style");
@@ -228,6 +233,8 @@ export async function open({ base, w, h, dpr, hour, path = "/" }) {
     style: (css) =>
       page.evaluate((css) => void (document.querySelector("#film").textContent = css), `*{caret-color:transparent!important;cursor:none!important}${css}`),
     hour: (h) => page.evaluate((h) => window.__rig.hour(h), h),
+    /** What chance says from now on, 0 to 1, or null for anything. */
+    luck: (v) => page.evaluate((v) => void (window.__rig.luck = v ?? undefined), v),
     /**
      * The part of the page a 9:16 window looks at, at the size it will be in the film. The browser only cuts at
      * whole pixels, so this is a little more than was asked for, and says from where and how big it came out.
