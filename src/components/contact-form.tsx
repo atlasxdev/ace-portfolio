@@ -50,6 +50,9 @@ function loadTurnstile() {
   return turnstileLoad;
 }
 
+/** The narrowest Cloudflare draws the check, in px. */
+const NARROWEST = 300;
+
 /** How long to wait on the check before saying it isn't working, in ms. */
 const SLOW = 15_000;
 
@@ -92,6 +95,7 @@ export function ContactForm({
   const widgetEl = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
   const formEl = useRef<HTMLFormElement>(null);
+  const noteEl = useRef<HTMLParagraphElement>(null);
   // Without a site key there's no widget to wait for.
   const [check, setCheck] = useState<Check>(TURNSTILE_SITE_KEY ? "wait" : "pass");
   const [tries, setTries] = useState(0);
@@ -108,13 +112,17 @@ export function ContactForm({
     let cancelled = false;
     loadTurnstile()
       .then((turnstile) => {
-        if (cancelled || !widgetEl.current) return;
-        widgetId.current = turnstile.render(widgetEl.current, {
+        const el = widgetEl.current;
+        if (cancelled || !el) return;
+        // a phone's letter is narrower than that, so there it's drawn at its narrowest and shrunk to fit
+        const room = el.parentElement!.clientWidth;
+        if (room < NARROWEST) Object.assign(el.style, { width: `${NARROWEST}px`, scale: String(room / NARROWEST) });
+        widgetId.current = turnstile.render(el, {
           sitekey: TURNSTILE_SITE_KEY,
           theme: document.documentElement.dataset.t === "night" ? "dark" : "light",
           size: "flexible",
-          // most people never see it; it only takes up room when it has to ask
-          appearance: "interaction-only",
+          // always there to see: hidden, a check that's slow or stuck looks like a form that's broken
+          appearance: "always",
           callback: () => setCheck("pass"),
           "before-interactive-callback": () => setCheck("ask"),
           "expired-callback": () => setCheck("wait"),
@@ -138,6 +146,11 @@ export function ContactForm({
     if (check === "pass") return formEl.current?.requestSubmit();
     const late = setTimeout(() => setCheck((now) => (now === "wait" ? "fail" : now)), SLOW);
     return () => clearTimeout(late);
+  }, [status, check]);
+
+  // What it says about the check can come up under the edge of a phone's letter.
+  useEffect(() => {
+    if (status === "checking" || status === "error") noteEl.current?.scrollIntoView({ block: "nearest" });
   }, [status, check]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -239,14 +252,15 @@ export function ContactForm({
         </label>
       </div>
 
-      {TURNSTILE_SITE_KEY && <div ref={widgetEl} className="w-full" />}
+      {/* As tall as the check is from the start, so nothing moves when it comes. */}
+      {TURNSTILE_SITE_KEY && <div ref={widgetEl} className="min-h-[65px] w-full origin-top-left" />}
 
       <Button type="submit" disabled={sending}>
         {sending && <Loader2 className="size-4 animate-spin" aria-hidden />}
         {sending ? "Sending" : "Send message"}
       </Button>
 
-      <p id="contact-note" role="status" className="letter-note">
+      <p ref={noteEl} id="contact-note" role="status" className="letter-note">
         {missing && NEEDED[missing]}
         {!missing && checking && check === "ask" && "Tick the box above and it sends."}
         {!missing && stuck && (
