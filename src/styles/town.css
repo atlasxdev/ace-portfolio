@@ -144,7 +144,7 @@
     transition: background 0.5s;
   }
 
-  .clock-button[hidden] {
+  .clock-button[data-home] {
     display: none;
   }
 
@@ -158,7 +158,7 @@
   }
 
   .town-nav + .clock-button,
-  .clock-button[hidden] + .ask-ag {
+  .clock-button[data-home] + .ask-ag {
     margin-left: auto;
   }
 
@@ -1457,6 +1457,87 @@
 
     .panel :is(h1, h2) {
       font-size: 26px;
+    }
+  }
+}
+
+/* Laptops: a smaller clock, clear of the name on the hill. */
+@layer components {
+  @media (max-height: 820px) and (min-width: 1181px) {
+    .clock-card {
+      width: 300px;
+      padding: 14px 20px 8px;
+    }
+
+    .clock-time {
+      font-size: 40px;
+    }
+
+    .clock-sky {
+      height: 46px;
+      margin-top: 8px;
+    }
+
+    .clock-foot {
+      min-height: 44px;
+    }
+  }
+}
+
+/* No room for both the clock and the name: the time is in the header from the start, and opens from there. */
+@layer components {
+  @media (max-height: 880px) and (max-aspect-ratio: 1/1),
+    (max-height: 480px),
+    (max-width: 960px) and (min-aspect-ratio: 1/1) {
+    .clock-button[data-home] {
+      display: flex;
+    }
+
+    .clock-card:not([data-open]) {
+      opacity: 0;
+      translate: 0 -8px;
+      visibility: hidden;
+    }
+  }
+}
+
+/* A phone on its side, or a small window: the logo goes home too, so the menu starts at Projects. */
+@layer components {
+  @media (max-width: 960px) and (min-aspect-ratio: 1/1) {
+    .town-head {
+      gap: 8px;
+      padding-inline: 16px;
+    }
+
+    .town-nav {
+      padding: 0 6px;
+    }
+
+    .town-nav-link {
+      padding: 0 7px;
+    }
+
+    .town-nav-link:first-child {
+      display: none;
+    }
+  }
+
+  @media (max-width: 830px) and (min-aspect-ratio: 1/1) {
+    .town-nav-link {
+      padding: 0 5px;
+    }
+
+    .clock-button {
+      padding: 0 12px;
+    }
+  }
+}
+
+/* A phone on its side has no room for Ag's card, as when it's upright. */
+@layer components {
+  @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+    .ag-bubble[data-guide] {
+      display: none;
     }
   }
 }

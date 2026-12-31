@@ -10,7 +10,13 @@ import { BARANGAYS, HERO, hrefOf, projectHref, PROJECTS, slug, stopAt } from "@/
  * above and taps a building. It's the same copy the stops use, all of it, as
  * plain lists. There's no 3D in here.
  */
-export type Go = { label: string; href: string; about?: string };
+export type Go = {
+  label: string;
+  href: string;
+  about?: string;
+  /** It downloads, under this name. */
+  file?: string;
+};
 export type Entry = {
   id: string;
   title: string;
@@ -63,22 +69,41 @@ const READS: Record<string, { holds: string; title: string; lead?: string; parts
           links: [project(p.title)],
         })),
       },
+      {
+        id: "code",
+        entries: [
+          { id: "github", title: "My code on GitHub", links: [{ label: "", href: DATA.contact.social.GitHub.url }] },
+        ],
+      },
     ],
   },
   experience: {
     holds: count(DATA.work.length, "job"),
     title: "Where I’ve worked",
-    parts: DATA.work.map((job, j) => ({
-      id: `work${j}`,
-      title: job.company,
-      lines: job.roles.map((r) => ({ what: r.title, when: `${r.start} to ${r.end.replace("Present", "now")}` })),
-      entries: didIn(job).map((did, i) => ({
-        id: `did${j}-${i}`,
-        title: did.headline,
-        text: did.text,
-        links: did.project ? [project(did.project)] : [],
+    parts: [
+      ...DATA.work.map((job, j) => ({
+        id: `work${j}`,
+        title: job.company,
+        lines: job.roles.map((r) => ({ what: r.title, when: `${r.start} to ${r.end.replace("Present", "now")}` })),
+        entries: didIn(job).map((did, i) => ({
+          id: `did${j}-${i}`,
+          title: did.headline,
+          text: did.text,
+          links: did.project ? [project(did.project)] : [],
+        })),
       })),
-    })),
+      {
+        id: "resume",
+        entries: [
+          {
+            id: "cv",
+            title: "Download my resume",
+            meta: "PDF, one page",
+            links: [{ label: "", href: DATA.resume.href, file: DATA.resume.file }],
+          },
+        ],
+      },
+    ],
   },
   recognition: {
     holds: count(DATA.awards.length, "award"),

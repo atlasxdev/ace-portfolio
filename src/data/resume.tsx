@@ -16,6 +16,8 @@ export const DATA = {
     { href: "/", icon: HomeIcon, label: "Home" },
     { href: "/blog", icon: NotebookIcon, label: "Blog" },
   ],
+  /** The full-stack one from resume/, printed without the phone number: this copy is public. */
+  resume: { href: "/ace-guevarra-resume.pdf", file: "Ace Guevarra Resume.pdf" },
   contact: {
     email: "aceguevarra.dev@gmail.com",
     tel: "0907 925 1189",

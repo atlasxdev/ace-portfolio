@@ -68,6 +68,35 @@
     font-weight: 600;
   }
 
+  .intro-start {
+    display: flex;
+    flex-direction: column;
+    gap: inherit;
+    font-weight: 600;
+  }
+
+  /* The short way to what each kind of visitor came for. */
+  .intro-for {
+    display: grid;
+    gap: 5px;
+    padding-top: 11px;
+    border-top: 2px solid color-mix(in srgb, currentColor, transparent 65%);
+  }
+
+  .intro-for a {
+    text-decoration: none;
+  }
+
+  .intro-for span {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  .intro-for a:hover span {
+    text-decoration-thickness: 3px;
+  }
+
   /* ── The fiesta tarpaulin: its text is laid on the cloth, so it's all in em ── */
   .tarp {
     display: grid;
@@ -447,6 +476,103 @@
   }
 }
 
+/* No height for a column of three: the shortcuts are a row along the foot. */
+@layer components {
+  @media (max-width: 1180px) and (min-aspect-ratio: 1/1), (max-height: 680px) and (min-aspect-ratio: 1/1) {
+    .intro {
+      flex-wrap: wrap;
+      row-gap: 12px;
+    }
+
+    .intro > div:first-child {
+      flex: 1;
+    }
+
+    .intro-go {
+      display: contents;
+    }
+
+    .intro-start {
+      flex: none;
+    }
+
+    .intro-for {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 32px;
+      width: 100%;
+      padding-top: 9px;
+      font-weight: 600;
+    }
+  }
+}
+
+/* A small phone: everything a little closer, so the name stays clear of the words. */
+@layer components {
+  @media (max-height: 700px) and (max-aspect-ratio: 1/1) {
+    .town .intro {
+      bottom: 72px;
+      gap: 10px;
+    }
+
+    .town .intro-lead {
+      margin-bottom: 9px;
+      font-size: 20px;
+    }
+
+    .town .intro-go {
+      gap: 4px;
+    }
+
+    .town .intro .tools li {
+      min-height: 26px;
+      font-size: 13.5px;
+    }
+
+    .intro-start button {
+      min-height: 46px;
+    }
+
+    .town .intro-for a {
+      min-height: 40px;
+    }
+  }
+}
+
+/* A phone on its side. */
+@layer components {
+  @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+    .town .intro {
+      bottom: 72px;
+      gap: 8px 20px;
+    }
+
+    .town .intro-kind {
+      display: none;
+    }
+
+    .town .intro-lead {
+      margin-bottom: 8px;
+      font-size: 19px;
+    }
+
+    .intro .tools li {
+      min-height: 26px;
+      padding: 0 8px 0 6px;
+      font-size: 13.5px;
+    }
+
+    .intro .tools :is(img, svg) {
+      height: 14px;
+    }
+
+    .intro-for {
+      padding-top: 6px;
+      font-size: 15px;
+    }
+  }
+}
+
 /* ── Short wide screens ──────────────────────────────────────────────────── */
 @layer components {
   @media (max-height: 680px) and (min-aspect-ratio: 1/1) {
@@ -572,6 +698,35 @@
     .intro-go {
       gap: 8px;
       text-align: center;
+    }
+
+    /* Just the questions, side by side, each tall enough for a thumb. */
+    .intro-for {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0 12px;
+      margin-bottom: -10px;
+      padding-top: 0;
+    }
+
+    .intro-for a {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      font-size: 15.5px;
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 4px;
+    }
+
+    .intro-for span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
 
     .intro .tools li {

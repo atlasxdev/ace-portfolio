@@ -1641,8 +1641,11 @@ export class Drive implements Town {
       if (guide) {
         const taken = [...this.sections[near].querySelectorAll(WORDS)].map((el) => el.getBoundingClientRect());
         taken.push(arch.sign);
-        // the name on the hill is as wide as this
-        if (!near) taken.push(new DOMRect(w * 0.14, h * 0.32, w * 0.67, h * 0.26));
+        // the name on the hill is as wide as this, and higher up the more there is to read under it
+        if (!near) taken.push(new DOMRect(w * 0.14, h * (0.31 - this.lift[0]), w * 0.67, h * 0.26));
+        const clock = document.getElementById("clock");
+        if (!near && clock && getComputedStyle(clock).visibility === "visible")
+          taken.push(clock.getBoundingClientRect());
         // the whole of the map, not only the flags on it
         const map = [...this.sections[near].querySelectorAll(".flags li, .map-print")].map((el) =>
           el.getBoundingClientRect(),

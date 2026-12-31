@@ -49,7 +49,7 @@ export function ClockButton() {
       type="button"
       data-clock=""
       className="clock-button"
-      hidden={!away}
+      data-home={!away || undefined}
       aria-expanded={open}
       aria-controls="clock"
       onClick={() => setOpen(!open)}>
@@ -92,6 +92,7 @@ export function ClockCard() {
       data-clock=""
       className="clock-card"
       data-shut={(away && !open) || undefined}
+      data-open={open || undefined}
       aria-label="Time in Calamba">
       <p className="clock-time">{time || " "}</p>
       <div className="clock-sky">

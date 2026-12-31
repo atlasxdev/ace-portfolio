@@ -11,6 +11,7 @@ import { Stop, Title } from "@/components/town/stop";
 import { useLoading } from "@/components/town/stops/nearby";
 import { ProjectLinks, ProjectPage, years } from "@/components/town/stops/work/project-page";
 import { Tools } from "@/components/town/tools";
+import { DATA } from "@/data/resume";
 import { type Project, projectHref, PROJECTS, slug, stillOf } from "@/town/road";
 
 /**
@@ -51,7 +52,13 @@ export function Cinema() {
       <div className="bill" data-scrolls>
         <div className="marquee" data-pin="marquee" data-em="38">
           <Title of="cinema">Everything I&rsquo;ve built</Title>
-          <p>{PROJECTS.length} projects, now showing. Press a poster.</p>
+          <p>
+            {PROJECTS.length} projects, now showing. Press a poster, or{" "}
+            <a href={DATA.contact.social.GitHub.url} target="_blank" rel="noopener">
+              see my code on GitHub
+            </a>
+            .
+          </p>
         </div>
         <ul className="posters" data-pin="posters" data-em="68">
           {PROJECTS.map((p) => (

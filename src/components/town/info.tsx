@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, ChevronDown, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Download, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
 
@@ -157,6 +157,13 @@ function Row({ id, title, meta, text, links = [] }: Entry) {
         <button type="button" className="info-row" onClick={() => writeToAce()}>
           {words}
         </button>
+      );
+    if (go.file)
+      return (
+        <a href={go.href} download={go.file} className="info-row">
+          {words}
+          <Download aria-hidden />
+        </a>
       );
     return (
       <To href={go.href} className="info-row">

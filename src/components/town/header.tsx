@@ -15,6 +15,7 @@ import { stopAt } from "@/town/road";
 const NAV = [
   { label: "Home", href: "/", brgy: undefined },
   { label: "Projects", href: "/projects", brgy: "projects" },
+  { label: "Experience", href: "/#experience", brgy: "experience" },
   { label: "Journey", href: "/journey", brgy: "journey" },
   { label: "Stacks", href: "/tech-stacks", brgy: "stacks" },
   { label: "Blog", href: "/blog", brgy: "blog" },

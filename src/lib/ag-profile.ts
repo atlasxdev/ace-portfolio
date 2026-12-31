@@ -30,6 +30,7 @@ export const AG_PROFILE = [
     .filter((s) => s.navbar)
     .map((s) => `${s.name} ${s.url}`)
     .join("; ")}; a free 15-minute call can be booked on the site's /schedule page.`,
+  `Resume: a one-page PDF. The "Download my resume" button in Experience has it, and so does ${DATA.url}${DATA.resume.href}`,
 
   section(
     "Work experience",

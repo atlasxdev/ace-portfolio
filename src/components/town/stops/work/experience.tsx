@@ -1,5 +1,6 @@
 "use client";
 
+import { Download } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -8,6 +9,7 @@ import { useTap, useTown, useTownState } from "@/components/town/context";
 import { Rich } from "@/components/town/rich";
 import { Panel, Stop, Title } from "@/components/town/stop";
 import { Spot } from "@/components/town/stops/work/spot";
+import { Button } from "@/components/ui/button";
 import { BUILT, CITY, didIn, FLOORS, SIGHTS, YEARS } from "@/data/career";
 import { DATA } from "@/data/resume";
 import { cn } from "@/lib/utils";
@@ -135,6 +137,15 @@ export function Jobs() {
       <Panel className="career">
         <div className="career-top">
           <Title of="office">Where I&rsquo;ve worked</Title>
+          <Button
+            asChild
+            size="sm"
+            className="career-resume min-h-8.5 px-3.5 text-[15px] tall:min-h-11 tall:text-[16px] [@media(max-height:680px)_and_(min-aspect-ratio:1/1)]:min-h-7 [@media(max-height:480px)]:px-2.5 [@media(max-height:480px)]:text-[14px]">
+            <a href={DATA.resume.href} download={DATA.resume.file}>
+              <Download className="size-4.5" aria-hidden />
+              Download my resume
+            </a>
+          </Button>
           <div className="years" role="group" aria-label="The city in">
             {YEARS.map((y) => (
               <button key={y} type="button" aria-pressed={y === year} onClick={() => see(y)}>
