@@ -335,7 +335,14 @@ export class Drive implements Town {
     this.off = new AbortController();
     const { road, view, slider } = parts;
     this.sections = IDS.map((id) => view.querySelector<HTMLElement>(`[data-stop="${id}"]`)!);
-    this.cold = IDS.map((_, i) => i).slice(1);
+    this.cold = IDS.flatMap((_, n) =>
+      n
+        ? [
+            { n, as: "flat" as const },
+            { n, as: "tilted" as const },
+          ]
+        : [],
+    );
     const owner = (el: Element) => this.sections.indexOf(el.closest<HTMLElement>("[data-stop]")!);
     this.pins = [...view.querySelectorAll<HTMLElement>("[data-pin]")].map((el) => ({ el, at: owner(el), size: null }));
     this.spots = [...view.querySelectorAll<HTMLElement>("[data-spot]")].map((el) => ({ el, at: owner(el) }));
@@ -718,14 +725,15 @@ export class Drive implements Town {
     this.idle = setTimeout(this.settle, ms);
   };
 
-  /** Stops whose words have never been drawn, nearest first. */
-  private cold: number[] = [];
+  /** Stops whose words have never been drawn, or not in this way yet, nearest first. */
+  private cold: { n: number; as: "flat" | "tilted" }[] = [];
   private warming: ReturnType<typeof setTimeout> | undefined;
 
   /**
    * While you're parked, draws the words at the other stops one by one, too
-   * faint to see. A browser is slow the first time it draws a logo or a font at
-   * a new size, and otherwise that would be as the jeepney pulls up.
+   * faint to see. A browser is slow the first time it draws anything of a new
+   * kind, and otherwise that would be as the jeepney pulls up. Something at an
+   * angle is another kind, and that's how they come into view.
    */
   private readonly warmUp = () => {
     clearTimeout(this.warming);
@@ -734,18 +742,19 @@ export class Drive implements Town {
     if (!this.world || this.state.plain || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData)
       return;
     const here = this.nearest();
-    this.cold = this.cold.filter((i) => i !== here).sort((a, b) => Math.abs(a - here) - Math.abs(b - here));
-    const s = this.sections[this.cold[0]];
-    if (!s) return;
+    this.cold = this.cold.filter(({ n }) => n !== here).sort((a, b) => Math.abs(a.n - here) - Math.abs(b.n - here));
+    if (!this.cold.length) return;
+    const { n, as } = this.cold[0];
+    const s = this.sections[n];
     this.warming = setTimeout(() => {
       if (!this.state.parked || document.hidden) return;
-      s.dataset.warm = "";
+      s.dataset.warm = as;
       this.cold.shift();
       this.warming = setTimeout(() => {
         delete s.dataset.warm;
         this.warmUp();
-      }, 160);
-    }, 90);
+      }, 130);
+    }, 70);
   };
 
   /** Let go between stops and the jeepney rolls on to the next one; at a stop, it parks. */

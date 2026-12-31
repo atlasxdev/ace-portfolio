@@ -4,8 +4,9 @@ import { slug } from "@/town/road";
 
 /**
  * Logos shown from their file in public/logos: the ones that only come as a
- * picture, and the elephant, whose outline Chrome paints as a white box when
- * it's small and tilted.
+ * picture, the elephant, whose outline Chrome paints as a white box when it's
+ * small and tilted, and the ones made of blurs and see-through colours, which
+ * are slow enough to draw that they'd hold up the drive.
  */
 const FILES: Record<string, string> = {
   zustand: "zustand.png",
@@ -14,6 +15,11 @@ const FILES: Record<string, string> = {
   manatal: "manatal.png",
   fathom: "fathom.png",
   postgresql: "postgresql.svg",
+  gemini: "gemini.png",
+  vite: "vite.png",
+  vitest: "vitest.png",
+  zod: "zod.png",
+  supabase: "supabase.png",
 };
 
 const LOGO_OF = new Map(STACK_GROUPS.flatMap((g) => g.items.map((tool) => [tool.name, tool.logo])));

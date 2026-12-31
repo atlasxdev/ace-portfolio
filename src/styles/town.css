@@ -79,6 +79,14 @@
     pointer-events: none;
   }
 
+  .stop[data-off][data-warm="tilted"] {
+    scale: 1.06;
+  }
+
+  .stop[data-off][data-warm="tilted"] [data-pin] {
+    transform: perspective(3000px) rotateY(3deg) !important;
+  }
+
   @keyframes warm {
     from {
       opacity: 0;
