@@ -73,9 +73,9 @@ const EYES = {
     { high: 50, look: 0, ahead: -5, pan: 2, fit: 78, sy: 0.075, jeep: -21 },
   ],
   lot: [
-    { high: 14, look: 10.4, pan: -2.6, fit: 64, tall: 31, jeep: -27 },
+    { high: 14, look: 10.4, pan: -2.6, fit: 64, tall: 31, jeep: -24.6 },
     { high: 17, look: 5, side: -4, pan: 10, fit: 31, sy: 0.225, jeep: 4 },
-    { high: 14, look: 12, pan: -2.6, fit: 64, tall: 29, jeep: -27 },
+    { high: 14, look: 12, pan: -2.6, fit: 64, tall: 29, jeep: -24.6 },
   ],
   office: [
     { high: 36, look: 2.4, ahead: -5, pan: 2, fit: 83, tall: 43, sy: 0.07, jeep: -27 },

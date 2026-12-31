@@ -1,5 +1,7 @@
 import {
   AdditiveBlending,
+  BoxGeometry,
+  CanvasTexture,
   ConeGeometry,
   DoubleSide,
   Float32BufferAttribute,
@@ -8,11 +10,13 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
+  SRGBColorSpace,
 } from "three";
 import { aside, Build, clamp, mix } from "./kit";
 import { roadZ } from "./land";
 import type { Light } from "./light";
 import { stopAt } from "./road";
+import type { Route } from "./routes";
 import { banga, jeepney, wheel, WHEELS } from "./things";
 import { route } from "./touchables";
 
@@ -73,8 +77,75 @@ function makeBeam() {
   return beam;
 }
 
+/** The signboard on its side: a route's, painted as it is on the page. */
+function makeBoard(onload: () => void) {
+  const canvas = document.createElement("canvas");
+  const [w, h] = [(canvas.width = 768), (canvas.height = 208)];
+  const face = new CanvasTexture(canvas);
+  face.colorSpace = SRGBColorSpace;
+  face.anisotropy = 4;
+  const front = new MeshLambertMaterial({ map: face, emissiveMap: face });
+  const edge = new MeshLambertMaterial();
+  // its front is the fifth side of the box
+  const board = new Mesh(new BoxGeometry(4.6, 1.25, 0.12), [edge, edge, edge, edge, front, edge]);
+  board.position.set(-1, 1.32, 1.24);
+  board.visible = false;
+
+  const draw = ({ side, paint }: Route, font: string) => {
+    const g = canvas.getContext("2d")!;
+    g.fillStyle = paint.board;
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = paint.lit;
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(w * 0.54, 0);
+    g.lineTo(w * 0.4, h);
+    g.lineTo(0, h);
+    g.fill();
+    g.strokeStyle = paint.letters;
+    g.lineWidth = 7;
+    g.strokeRect(13, 13, w - 26, h - 26);
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    const size = side.length > 1 ? 78 : 118;
+    g.font = `600 ${size}px ${font}`;
+    side.forEach((line, i) => {
+      const y = h / 2 + (i - (side.length - 1) / 2) * size * 0.98 + size * 0.04;
+      g.fillStyle = paint.shade;
+      g.fillText(line, w / 2 + 5, y + 5, w - 60);
+      g.fillStyle = paint.letters;
+      g.fillText(line, w / 2, y, w - 60);
+    });
+    edge.color.set(paint.shade);
+    face.needsUpdate = true;
+    onload();
+  };
+
+  let on: Route | null = null;
+  return {
+    board,
+    front,
+    wear(route: Route | null) {
+      on = route;
+      board.visible = route !== null;
+      if (!route) return;
+      const font = getComputedStyle(document.documentElement).getPropertyValue("--font-display");
+      draw(route, font);
+      // the first time, the letters may still be on their way
+      document.fonts?.load(`600 78px ${font}`).then(
+        () => on === route && draw(route, font),
+        () => {},
+      );
+    },
+    dispose() {
+      on = null;
+      face.dispose();
+    },
+  };
+}
+
 /** The jeepney, with Ag on the roof. */
-export function makeJeep(paint: Material, glass: Material) {
+export function makeJeep(paint: Material, glass: Material, onload = () => {}) {
   const jeep = new Group();
   const b = new Build();
   const g = new Build();
@@ -113,14 +184,19 @@ export function makeJeep(paint: Material, glass: Material) {
 
   const beam = makeBeam();
   jeep.add(beam);
+  const { board, front, wear, dispose } = makeBoard(onload);
+  jeep.add(board);
   jeep.userData.id = "jeep";
   const roadmap = stopAt("roadmap")!;
 
   return {
     o: jeep,
     ag,
+    wear,
+    dispose,
     light(p: Light) {
       agPaint.emissive.set(p.ag);
+      front.emissive.set(p.ag);
       beam.visible = p.beam > 0.01;
       beam.material.opacity = p.beam;
     },

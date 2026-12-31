@@ -13,6 +13,7 @@ import { ClockCard, ClockProvider } from "@/components/town/clock-card";
 import { TownContext, type TownState } from "@/components/town/context";
 import { Header } from "@/components/town/header";
 import { RoadBar } from "@/components/town/road-bar";
+import { HandOver } from "@/components/town/signs";
 import { StopAt } from "@/components/town/stops";
 import type { PostCard } from "@/components/town/stops/blog";
 import { DATA } from "@/data/resume";
@@ -206,7 +207,12 @@ export function Town({ posts, children }: { posts: PostCard[]; children: React.R
             </button>
             <span className="ag-line" role="status" />
             <span className="ag-does">
-              <button type="button" className="ag-ask" onClick={() => openChat(tourOf(town.getState().near)?.ask)} />
+              <button
+                type="button"
+                className="ag-ask"
+                onClick={() => openChat(tourOf(town.getState().near, town.getState().route)?.ask)}
+              />
+              <HandOver className="ag-hand" />
               <button type="button" className="ag-care" aria-label="Feed Ag" title="Feed Ag" onClick={town.feed}>
                 <svg viewBox="0 0 24 24" aria-hidden>
                   <path d="M3 12 6 5l4-3 5 1 4 4 2 5z" fill="#fff" />

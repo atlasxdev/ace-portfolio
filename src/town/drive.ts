@@ -8,6 +8,7 @@ import { hourInCalamba, phaseOf } from "./clock";
 import { type Side, tourOf } from "./guide";
 import type { JeepMood } from "./jeep";
 import { BARANGAYS, CLOSED, HERO, hrefOf, STOPS, stopAt, X0, X1 } from "./road";
+import { callsAt, endsAt, nextStop, type RouteId, routeOf } from "./routes";
 import type { Ground, makeWorld, Shot, World } from "./world";
 
 /** The page elements the town is drawn in and driven with. */
@@ -256,6 +257,7 @@ export class Drive implements Town {
       near: opened,
       parked: null,
       tall: false,
+      route: null,
       ready: false,
       plain: false,
       lost: false,
@@ -375,6 +377,7 @@ export class Drive implements Town {
     this.car.t = scenery.stopsAt[this.mark];
     this.car.x = scenery.marks[this.mark][1];
     this.world.stage(this.stage, true);
+    this.world.wear(routeOf(this.state.route));
     this.layout();
     if (this.state.parked) this.warmUp();
   }
@@ -441,7 +444,8 @@ export class Drive implements Town {
       const foot = parseFloat(i ? getComputedStyle(s).paddingBottom : getComputedStyle(words).bottom);
       const top = h - words.offsetHeight - foot;
       const shore = !i ? (tall ? 0.62 : 0.7) : tall ? 0.5 : s.classList.contains("at-arch") && h > 679 ? 0.66 : 0.7;
-      return clamp((h * shore + 12 - top) / h, 0, 0.2);
+      // a phone's first screen has the most to read, and nothing but hills over the name
+      return clamp((h * shore + 12 - top) / h, 0, !i && tall ? 0.25 : 0.2);
     });
     for (const el of p.view.querySelectorAll<HTMLElement>(".panel > .in")) {
       const more = el.scrollHeight > el.clientHeight + 6 && getComputedStyle(el).overflowY === "auto";
@@ -505,9 +509,18 @@ export class Drive implements Town {
   };
 
   step = (by: 1 | -1) => {
-    const i = clamp((this.headed >= 0 ? this.headed : this.nearest()) + by, 0, LAST);
-    if (this.state.above) this.goTo(i);
-    else this.go(IDS[i]);
+    const id = nextStop(this.state.route, this.heading(), by) ?? this.heading();
+    if (this.state.above) this.goTo(IDS.indexOf(id));
+    else this.go(id);
+  };
+
+  take = (route: RouteId | null) => {
+    if (route === this.state.route) return;
+    this.set({ route });
+    this.called = "";
+    this.world?.wear(routeOf(route));
+    if (route) this.say("Hop in!", { ms: 1300, happy: true });
+    this.wake();
   };
 
   setAbove = (on: boolean) => {
@@ -634,15 +647,31 @@ export class Drive implements Town {
       if (this.state.lost || this.covers.size) return;
       this.set({ parked: IDS[i] });
       this.onPark(IDS[i]);
+      this.callOut(IDS[i]);
       this.warmUp();
       return;
     }
     if (this.headed >= 0) return this.goTo(this.headed);
     if (this.calm?.matches) return;
+    // with a signboard up, it rolls on past the stops that aren't on the route
+    const calls = (n: number) => callsAt(this.state.route, IDS[n]);
     const next =
-      this.dir > 0 ? this.at.findIndex((x) => x > here + 4) : this.at.findLastIndex((x: number) => x < here - 4);
+      this.dir > 0
+        ? this.at.findIndex((x, n) => x > here + 4 && calls(n))
+        : this.at.findLastIndex((x, n) => x < here - 4 && calls(n));
     this.goTo(next < 0 ? i : next);
   };
+
+  /** The stop Ag last called out, on a phone. */
+  private called = "";
+  /** A phone has no room for Ag's card, so on a route it says its line as the jeepney pulls up. */
+  private callOut(id: string) {
+    const { route, tall } = this.state;
+    if (!tall || !route || this.called === id || !callsAt(route, id) || endsAt(route, id)) return;
+    this.called = id;
+    const told = id !== HERO && tourOf(id, route);
+    if (told) this.say(told.line, { ms: 3400 });
+  }
 
   private left = 0;
   private readonly scrolled = () => {
@@ -1588,12 +1617,15 @@ export class Drive implements Town {
     ag.style.transform = `translate(${x}px,${y + 38}px)`;
     if (Math.abs(speed) > 2.4 && now > this.lineUntil) this.say(speed > 0 ? "Wheee!" : "Backing up!", { ms: 700 });
     // Between stops it only calls out. At one it's your guide, and stays up as long as you're there.
-    const told = still && !lost && !tall ? tourOf(IDS[near]) : null;
+    const { route } = this.state;
+    const told = still && !lost && !tall ? tourOf(IDS[near], route) : null;
     const talking = now < this.lineUntil;
     const line = talking ? this.line : lost ? "Wrong way!" : told && this.asleep ? "Zzz…" : (told?.line ?? "");
     const guide = line && (!talking || this.aboutAg) ? told : null;
     const words = bubble.querySelector(".ag-line")!;
     const ask = bubble.querySelector(".ag-ask")!;
+    // at the end of a route the card has what you came for on it, instead of a question
+    if (guide) bubble.toggleAttribute("data-end", endsAt(route, IDS[near]));
     if (line && this.said && guide && ask.textContent === guide.ask) {
       // the same card with other words on it, so it stays where it is under your finger
       if (this.said !== line) words.textContent = this.said = line;

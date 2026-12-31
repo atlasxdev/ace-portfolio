@@ -149,7 +149,9 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
   });
   const name = makeName(paint);
   scene.add(...name.objects);
-  const jeep = makeJeep(paint, glass);
+  const jeep = makeJeep(paint, glass, () => {
+    if (!gone) onload();
+  });
   scene.add(jeep.o);
   const sky = makeSky(scene, shadow);
   const { things, pins } = lots;
@@ -324,6 +326,7 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
       for (const m of Array.isArray(material) ? material : [material]) m.dispose();
     });
     lots.dispose();
+    jeep.dispose();
     life.dispose();
     sky.dispose();
     renderer.resetState();
@@ -346,6 +349,8 @@ export function makeWorld(canvas: HTMLCanvasElement, { shadow = 4096, onload = (
     /** How far back from the start of the road the view is centred, at a place along it. */
     depthAt: depth,
     poke,
+    /** Hangs a route's signboard on the jeepney, or takes it off. */
+    wear: jeep.wear,
     jump: motion.jump,
     run: motion.run,
     lay: motion.lay,

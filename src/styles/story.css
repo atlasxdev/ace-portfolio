@@ -37,7 +37,7 @@
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 20px 56px;
+    gap: 20px 36px;
     color: var(--ink);
     transition: color 0.25s;
   }
@@ -61,40 +61,15 @@
   }
 
   .intro-go {
-    display: flex;
     flex: none;
-    flex-direction: column;
-    gap: 12px;
-    font-weight: 600;
+    width: 450px;
+    margin-bottom: 6px;
   }
 
-  .intro-start {
-    display: flex;
-    flex-direction: column;
-    gap: inherit;
-    font-weight: 600;
-  }
-
-  /* The short way to what each kind of visitor came for. */
-  .intro-for {
-    display: grid;
-    gap: 5px;
-    padding-top: 11px;
-    border-top: 2px solid color-mix(in srgb, currentColor, transparent 65%);
-  }
-
-  .intro-for a {
-    text-decoration: none;
-  }
-
-  .intro-for span {
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 4px;
-  }
-
-  .intro-for a:hover span {
-    text-decoration-thickness: 3px;
+  .intro-go h2 {
+    margin-bottom: 12px;
+    font: 600 20px/1.1 var(--font-display);
+    letter-spacing: -0.015em;
   }
 
   /* ── The fiesta tarpaulin: its text is laid on the cloth, so it's all in em ── */
@@ -448,6 +423,23 @@
 
 /* ── Narrower wide screens ───────────────────────────────────────────────── */
 @layer components {
+  /* Laptops: the tools fit in one row beside the signboards. */
+  @media (max-width: 1420px) and (min-aspect-ratio: 1/1) {
+    .intro-lead {
+      font-size: 28px;
+    }
+
+    .intro .tools li {
+      min-height: 29px;
+      padding: 0 9px 0 7px;
+      font-size: 14.5px;
+    }
+
+    .intro .tools :is(img, svg) {
+      height: 15px;
+    }
+  }
+
   @media (max-width: 1180px) and (min-aspect-ratio: 1/1) {
     .intro {
       inset-inline: 24px;
@@ -476,7 +468,7 @@
   }
 }
 
-/* No height for a column of three: the shortcuts are a row along the foot. */
+/* No height for two rows of signboards: they're one along the foot. */
 @layer components {
   @media (max-width: 1180px) and (min-aspect-ratio: 1/1), (max-height: 680px) and (min-aspect-ratio: 1/1) {
     .intro {
@@ -489,20 +481,7 @@
     }
 
     .intro-go {
-      display: contents;
-    }
-
-    .intro-start {
-      flex: none;
-    }
-
-    .intro-for {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px 32px;
       width: 100%;
-      padding-top: 9px;
-      font-weight: 600;
     }
   }
 }
@@ -520,21 +499,24 @@
       font-size: 20px;
     }
 
-    .town .intro-go {
-      gap: 4px;
-    }
-
     .town .intro .tools li {
       min-height: 26px;
       font-size: 13.5px;
     }
 
-    .intro-start button {
-      min-height: 46px;
+    /* the boards say it by themselves */
+    .town .intro-go h2 {
+      position: absolute;
+      clip-path: inset(50%);
     }
 
-    .town .intro-for a {
-      min-height: 40px;
+    .town .intro .placard {
+      min-height: 46px;
+      padding-block: 6px 7px;
+    }
+
+    .town .intro .placard b {
+      font-size: 16px;
     }
   }
 }
@@ -564,11 +546,6 @@
 
     .intro .tools :is(img, svg) {
       height: 14px;
-    }
-
-    .intro-for {
-      padding-top: 6px;
-      font-size: 15px;
     }
   }
 }
@@ -696,37 +673,7 @@
     }
 
     .intro-go {
-      gap: 8px;
-      text-align: center;
-    }
-
-    /* Just the questions, side by side, each tall enough for a thumb. */
-    .intro-for {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 0 12px;
-      margin-bottom: -10px;
-      padding-top: 0;
-    }
-
-    .intro-for a {
-      display: flex;
-      align-items: center;
-      min-height: 44px;
-      font-size: 15.5px;
-      text-decoration: underline;
-      text-decoration-thickness: 2px;
-      text-underline-offset: 4px;
-    }
-
-    .intro-for span {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
+      width: auto;
     }
 
     .intro .tools li {

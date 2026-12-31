@@ -2,6 +2,8 @@
 
 import { createContext, useContext, useEffect, useEffectEvent, useSyncExternalStore } from "react";
 
+import type { RouteId } from "@/town/routes";
+
 /**
  * What a stop's words can ask of the town around them. One stable object for
  * the whole visit: every call is safe before the 3D has loaded (and if it
@@ -18,8 +20,10 @@ export type Town = {
   pick(id: string | null, stay?: boolean): void;
   /** From above, goes in closer or further out. */
   zoom(by: number): void;
-  /** Drives one stop on or back. */
+  /** Drives one stop on or back: on a route, to the next one it calls at. */
   step(by: 1 | -1): void;
+  /** Hangs a route's signboard on the jeepney, so it only pulls up at that route's stops, or takes it off. */
+  take(route: RouteId | null): void;
   /** Makes a thing in the town hop: a landmark, a machine, the tindera. */
   hop(id: string, height?: number): void;
   /** Sends the jeepney to a landmark on the Experience map. */
@@ -58,6 +62,8 @@ export type TownState = {
   parked: string | null;
   /** A tall, narrow screen: words go under the town rather than beside it. */
   tall: boolean;
+  /** The route whose signboard is on the jeepney, if one is. */
+  route: RouteId | null;
   /** The 3D is up. */
   ready: boolean;
   /** There's no 3D and never will be: the page reads as an ordinary one. */

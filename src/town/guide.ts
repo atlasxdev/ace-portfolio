@@ -1,5 +1,6 @@
 import { DATA } from "@/data/resume";
 import { HERO } from "./road";
+import { type RouteId, routeOf } from "./routes";
 
 /** Where Ag's card goes: over Ag, leaning on or back; under the jeepney; off either end of it; or under the arch. */
 export type Side = "up" | "back" | "down" | "under" | "ahead" | "behind" | "arch";
@@ -8,7 +9,7 @@ export type Side = "up" | "back" | "down" | "under" | "ahead" | "behind" | "arch
 export type Told = { line: string; ask: string; side: Side };
 
 const TOUR: Record<string, Told> = {
-  [HERO]: { line: "I’m Ag, your guide. Scroll and I’ll drive.", ask: "Who is Ace?", side: "down" },
+  [HERO]: { line: "I’m Ag, your guide. Pick a sign, or just scroll.", ask: "Who is Ace?", side: "down" },
   home: { line: "This is Calamba, Ace’s hometown.", ask: "What does Ace do?", side: "ahead" },
   cinema: {
     line: `${DATA.projects.length} projects, all showing now.`,
@@ -32,5 +33,10 @@ const TOUR: Record<string, Told> = {
   lot: { line: "Drop Ace a letter here.", ask: "Is Ace open to new work?", side: "down" },
 };
 
-/** Ag's part of the tour at a stop. */
-export const tourOf = (id: string): Told | null => TOUR[id] ?? null;
+/** Ag's part of the tour at a stop, said for whoever the route on the jeepney is for. */
+export function tourOf(id: string, route: RouteId | null = null): Told | null {
+  const told = TOUR[id];
+  if (!told) return null;
+  const { line = told.line, ask = told.ask } = routeOf(route)?.stops.find((s) => s.id === id) ?? {};
+  return { line, ask, side: told.side };
+}

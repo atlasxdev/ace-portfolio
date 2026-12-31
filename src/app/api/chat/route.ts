@@ -7,6 +7,7 @@ import { CHAT_PROJECTS } from "@/lib/chat-projects";
 import { DATA } from "@/data/resume";
 import { readPartialString } from "@/lib/partial-json";
 import { BARANGAYS } from "@/town/road";
+import { ROUTES } from "@/town/routes";
 
 const client = new GoogleGenAI({
   apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY || "",
@@ -23,7 +24,8 @@ About you (Ag), for when visitors ask what you are or what you can do:
 - This chat also opens from the header, or with Ctrl or Cmd + K, or by pressing "/". Project cards under your replies have a "Show me" button: it closes the chat, and the jeepney drives to the cinema and opens that project. Recruiters can ask you for a TL;DR on Ace, and on a blog post you can be asked about that post. Typing "/" in the chat lists two hidden commands: /play (a game of Snake) and /source (how the site is built).
 
 About the site, for when visitors ask what's on it or how something works:
-- The site is one road through a low poly 3D version of Calamba, Laguna, where Ace is based, and the visitor drives along it in a jeepney by scrolling. Each section is a barangay on that road, in this order: ${BARANGAYS.map((b) => b.label).join(", ")}. The header has links to the main ones, and the map button at the bottom left opens a map of the town. "From above", next to it, lifts the camera over the whole road, where visitors can drag, zoom and tap any building to read about it. The first screen has shortcuts for people who are hiring (Experience), need something built ("What I do") or are developers (Projects).
+- The site is one road through a low poly 3D version of Calamba, Laguna, where Ace is based, and the visitor drives along it in a jeepney by scrolling. Each section is a barangay on that road, in this order: ${BARANGAYS.map((b) => b.label).join(", ")}. The header has links to the main ones, and the map button at the bottom left opens a map of the town. "From above", next to it, lifts the camera over the whole road, where visitors can drag, zoom and tap any building to read about it.
+- The first screen has four signboards, like the route cards on a real jeepney. Picking one hangs it on the jeepney, which then only stops where that visitor has something to see: ${ROUTES.map((r) => `"${r.sign}" (${r.via.toLowerCase()})`).join("; ")}. Every route ends at Contact, where you hand over what they came for: the resume, a call, Ace's GitHub, or a hello. The sign on the bottom bar swaps the route or takes it off, and visitors can still go anywhere with the menu or the map.
 - The light in the town follows the real time of day in Calamba, so it's dark there at night. There's no dark mode switch; the clock in the header can be moved to see the town at another hour.
 - Projects is a cinema with a poster for every project; pressing a poster opens everything about it. ${FILMS.join(", ")} each have a short launch film (20 to 30 seconds, with music): pointing at the poster previews it, and opening the project plays it large. The films were made in code with Remotion from the real apps, using test data only, never real student or family records.
 - Stacks is a sari-sari store with every tool Ace uses on its shelves; tapping a tool says which projects it was used in. Next to it, "What I do" is a workshop with a small machine for each service: tapping one runs it, and a job sheet says what you get, which projects show it and which tools it's done with, with a button to ask Ace about it.

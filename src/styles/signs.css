@@ -1,0 +1,349 @@
+/* The jeepney's signboards: on the first screen, on the road bar, and what Ag
+   hands over at the end of a route. Their paints come from src/town/routes.ts. */
+
+@layer components {
+  .placards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 10px;
+  }
+
+  .placards li {
+    display: grid;
+  }
+
+  /* A painted board with a stripe round it and a thick edge under it. */
+  .placard {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    min-height: 78px;
+    padding: 11px 14px 12px;
+    background: linear-gradient(118deg, var(--lit) 0 46%, var(--board) 46%);
+    box-shadow:
+      inset 0 0 0 4px var(--board),
+      inset 0 0 0 6px var(--letters),
+      0 6px 0 color-mix(in srgb, var(--board), #000 45%);
+    color: var(--words);
+    font-size: 14.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    transition: translate 0.15s;
+  }
+
+  .placard b,
+  .route-sign b {
+    color: var(--letters);
+    font: 600 19px/1 var(--font-display);
+    letter-spacing: -0.015em;
+    text-shadow: 0.07em 0.07em 0 var(--shade);
+  }
+
+  .placard:hover {
+    translate: 0 -4px;
+  }
+
+  .placard:active {
+    translate: 0 3px;
+  }
+
+  .placard:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+  }
+
+  /* The one on the jeepney is off its hook. */
+  .placard[aria-current] {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+  }
+
+  /* ── On the road bar ─────────────────────────────────────────────────── */
+  .route-sign {
+    display: flex;
+    flex: none;
+    align-items: baseline;
+    gap: 10px;
+    height: 40px;
+    margin-right: 14px;
+    padding: 11px 14px 0;
+    background: linear-gradient(118deg, var(--lit) 0 46%, var(--board) 46%);
+    box-shadow:
+      inset 0 0 0 2px var(--board),
+      inset 0 0 0 3.5px var(--letters);
+    color: var(--words);
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    animation: sign-on 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+
+  .route-sign b {
+    font-size: 17px;
+  }
+
+  @keyframes sign-on {
+    from {
+      scale: 0.6;
+      opacity: 0;
+    }
+  }
+
+  .route-swap {
+    display: grid;
+    gap: 18px;
+    width: min(500px, calc(100vw - 32px));
+    padding: 16px;
+    background: var(--panel);
+    color: var(--ink);
+  }
+
+  .route-swap .placard:is([aria-current], :focus-visible) {
+    outline-color: var(--ink);
+  }
+
+  /* Only the arches it calls at stand out. */
+  .road-strip[data-route] i:not([data-calls]) {
+    opacity: 0.28;
+    filter: grayscale(1);
+  }
+
+  .road-strip[data-route] i[data-calls] {
+    scale: 1.24;
+    transform-origin: 50% 100%;
+  }
+
+  .road-step:has(span) {
+    display: flex;
+    gap: 14px;
+    justify-content: flex-end;
+    width: 148px;
+    padding-right: 16px;
+    font: 600 17px/1.05 var(--font-display);
+    letter-spacing: -0.02em;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .road-step small {
+    display: block;
+    margin-bottom: 3px;
+    font: 600 14px/1.05 var(--font-sans);
+    letter-spacing: 0;
+  }
+
+  /* ── The end of a route ──────────────────────────────────────────────── */
+  .ag-hand,
+  .end-hand {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .ag-hand {
+    margin-right: auto;
+  }
+
+  .ag-bubble:not([data-end]) .ag-hand,
+  .ag-bubble[data-end] .ag-ask {
+    display: none;
+  }
+
+  .end-card {
+    display: none;
+  }
+}
+
+/* ── Laptops ─────────────────────────────────────────────────────────────── */
+@layer components {
+  @media (max-width: 1240px) and (min-aspect-ratio: 1/1) {
+    .road-step:has(span) {
+      display: grid;
+      width: 48px;
+      padding: 0;
+    }
+
+    .road-step span {
+      display: none;
+    }
+  }
+
+  /* No height for two rows of boards: they're one along the foot. */
+  @media (max-width: 1180px) and (min-aspect-ratio: 1/1), (max-height: 680px) and (min-aspect-ratio: 1/1) {
+    .intro .placards {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .placard {
+      min-height: 62px;
+      padding: 9px 13px 10px;
+    }
+
+    .placard b {
+      font-size: 18px;
+    }
+
+    .road-bar:has(.route-sign) .road-above span {
+      display: none;
+    }
+
+    .route-swap .placards {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  @media (max-height: 680px) and (min-aspect-ratio: 1/1) {
+    .placard {
+      min-height: 54px;
+      padding-block: 7px 8px;
+      gap: 3px;
+    }
+
+    /* the boards say it by themselves */
+    .intro-go h2 {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+  }
+
+  @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+    /* The one card of Ag's there has to be room for: only what it hands over, in the sky over the arch. */
+    .ag-bubble[data-guide][data-end] {
+      display: grid;
+      grid-template-columns: 1fr;
+      width: 306px !important;
+      padding: 8px 10px 9px;
+      white-space: normal;
+      translate: 10px 72px !important;
+    }
+
+    .ag-bubble[data-end] :is(.ag-bubble-face, .ag-care),
+    .ag-bubble[data-end]::after {
+      display: none;
+    }
+
+    /* the board at the top of the post is too small there for more than its title */
+    .sign-head p {
+      display: none;
+    }
+
+    .placard {
+      min-height: 44px;
+    }
+
+    .placard span {
+      display: none;
+    }
+
+    .route-sign b {
+      display: none;
+    }
+  }
+}
+
+/* ── Phones ──────────────────────────────────────────────────────────────── */
+@layer components {
+  @media (max-aspect-ratio: 1/1) {
+    .placards {
+      gap: 11px 8px;
+    }
+
+    .placard {
+      min-height: 56px;
+      padding: 9px 13px 10px;
+      font-size: 13.5px;
+    }
+
+    .placard b {
+      font-size: 17px;
+      text-wrap: balance;
+    }
+
+    /* no room for what's on the way as well */
+    .intro .placard span {
+      display: none;
+    }
+
+    /* The bar makes room for the sign between everything it had already. */
+    .road-bar:has(.route-sign) {
+      gap: 0;
+      padding: 0 8px 0 12px;
+    }
+
+    .road-bar:has(.route-sign) .road-here {
+      gap: 7px;
+      font-size: 17px;
+    }
+
+    .road-bar:has(.route-sign) .road-here::before {
+      display: none;
+    }
+
+    .road-bar:has(.route-sign) .road-here small {
+      font-size: 13px;
+    }
+
+    .road-bar:has(.route-sign) .road-above {
+      margin-inline: 6px;
+      padding: 0 9px;
+    }
+
+    .route-sign {
+      margin-right: auto;
+      padding: 12px 9px 0;
+      font-size: 14px;
+    }
+
+    .route-sign b,
+    .road-step span {
+      display: none;
+    }
+
+    .road-step:has(span) {
+      display: grid;
+      width: 48px;
+      padding: 0;
+    }
+
+    .road-bar:has(.route-sign) .road-strip {
+      display: none;
+    }
+
+    .road-bar:has(.route-sign) .road-step {
+      width: 40px;
+    }
+
+    /* What it calls out can take two lines. */
+    .ag-bubble {
+      width: max-content;
+      max-width: min(290px, calc(100vw - 34px));
+      white-space: normal;
+    }
+
+    /* Ag's own card, where the board at the top of the post was. */
+    .end-card {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 12px 14px;
+      align-items: center;
+      margin-bottom: 6px;
+      padding: 14px 16px 16px;
+      background: #ffc22e;
+      box-shadow: 0 5px 0 #a86a00;
+      color: #0d2f3a;
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+
+    .end-hand {
+      grid-column: 1 / -1;
+    }
+
+    .end-hand [data-slot="button"] {
+      flex: 1;
+    }
+  }
+}

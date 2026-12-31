@@ -7,6 +7,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 
 import { CalendlyEmbed } from "@/components/calendly-embed";
 import { useCover, useTap } from "@/components/town/context";
+import { EndCard } from "@/components/town/signs";
 import { Stop, Title } from "@/components/town/stop";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DATA } from "@/data/resume";
@@ -28,6 +29,7 @@ export function Signpost() {
   return (
     <Stop id="lot" still>
       <div className="signs" data-pin="signs" data-em="56">
+        <EndCard />
         <div className="sign-head">
           <Title of="lot">Have a system that needs building?</Title>
           <p>A role, a project, or a process that should run itself.</p>

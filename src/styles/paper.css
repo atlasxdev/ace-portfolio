@@ -1039,6 +1039,11 @@
       padding: 16px 18px;
     }
 
+    /* on a route, Ag's card is there instead */
+    .end-card + .sign-head {
+      display: none;
+    }
+
     .sign-head :is(h1, h2) {
       font-size: 27px;
     }
