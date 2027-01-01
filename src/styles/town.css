@@ -1834,10 +1834,18 @@
       height: auto;
       padding: 0;
       overflow: visible;
+      /* the road only takes sideways swipes; this page has to take the ones that scroll it */
+      touch-action: auto;
       transform: none;
       opacity: 1;
       visibility: visible;
       color: var(--ink);
+    }
+
+    /* nothing scrolls inside these here, so they mustn't keep a swipe to themselves */
+    .town :is(.in, .bill, .shelves, [data-scrolls]) {
+      overscroll-behavior: auto;
+      touch-action: auto;
     }
 
     .road-length {
